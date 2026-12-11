@@ -17,7 +17,7 @@ trap 'rm -rf "$TMP"' EXIT
 FAILS=0
 IEC_INC=()
 if [ -d "$SRC" ]; then
-    for d in src/common/inc src/goose src/iec61850/inc src/mms/inc src/logging hal/inc; do IEC_INC+=(-I"$SRC/$d"); done
+    for d in src/common/inc src/goose src/r_session src/iec61850/inc src/mms/inc src/logging hal/inc; do IEC_INC+=(-I"$SRC/$d"); done
 fi
 
 {
@@ -53,8 +53,8 @@ if [ ${#IEC_INC[@]} -gt 0 ]; then
     gcc -std=c99 -fanalyzer -Wall -Wextra "${IEC_INC[@]}" -I"$WORK/build/host/config" -c apps/relay/mmsctl.c -o "$TMP/x.o" 2>> "$TMP/an-host.txt"
 fi
 cat "$TMP/an-host.txt" >> "$OUT"
-NA=$(grep -c 'warning:' "$TMP/an-host.txt")
-echo "gcc -fanalyzer (host): $NA warnings" >> "$OUT"
+NA=$(grep -c -E 'warning:|error:' "$TMP/an-host.txt")
+echo "gcc -fanalyzer (host): $NA warnings or compile errors" >> "$OUT"
 [ "$NA" -eq 0 ] || FAILS=$((FAILS + 1))
 
 if [ -f "$QNX_SDP/qnxsdp-env.sh" ] && [ ${#IEC_INC[@]} -gt 0 ]; then
@@ -68,8 +68,9 @@ if [ -f "$QNX_SDP/qnxsdp-env.sh" ] && [ ${#IEC_INC[@]} -gt 0 ]; then
     done
     sed "s|$QNX_SDP|\$QNX_SDP|g" "$TMP/an-qnx.txt" >> "$OUT"
     NQ=$(grep -c 'warning:' "$TMP/an-qnx.txt")
-    echo "gcc -fanalyzer (qcc): $NQ warnings" >> "$OUT"
-    [ "$NQ" -eq 0 ] || FAILS=$((FAILS + 1))
+    NE=$(grep -c 'error:' "$TMP/an-qnx.txt")
+    echo "gcc -fanalyzer (qcc): $NQ warnings, $NE files that did not compile" >> "$OUT"
+    [ "$NQ" -eq 0 ] && [ "$NE" -eq 0 ] || FAILS=$((FAILS + 1))
 fi
 scripts/notime.py fix "$OUT"
 grep -E '^(cppcheck|gcc -fanalyzer)' "$OUT"

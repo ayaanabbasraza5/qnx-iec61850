@@ -1,4 +1,12 @@
-# 2026-12-11 libFuzzer + ASan + UBSan on the Linux host, 20000 runs per target
-# Library: libiec61850 v1.6.2.1 with patches 0001-0007, clang 18.1.3.
-# Columns: target, runs done, coverage (edges), features, corpus files, crashes.
+# 2026-12-11 libFuzzer + ASan + UBSan on the Linux host, 1000000 runs per target
+# (fuzz_mms_server_decode_mms_pdu: 25000 runs, see the script)
+# Library: libiec61850 v1.6.2.1 with patches 0001 0002 0003 0004 0005 0006 0007 0008 and clang 18.1.3. Upstream fuzz/ targets.
+# Columns: target, runs done, coverage (edges), features, corpus files, crashes,
+# slow units (inputs libFuzzer flagged as slow; their times are not recorded here).
 # Rates and times are not recorded (see evidence/qnx-licence-check.txt).
+fuzz_goose_subscriber regression goose-empty-apdu.bin: pass
+fuzz_goose_subscriber              runs=1000000   cov=139    ft=310    corpus=526    crashes=0 slow-units=0 rc=0
+fuzz_mms_decode                    runs=1000000   cov=189    ft=971    corpus=716    crashes=0 slow-units=0 rc=0
+fuzz_mms_server_decode_mms_pdu     runs=25000     cov=1702   ft=2276   corpus=386    crashes=0 slow-units=0 rc=0
+fuzz_acse_parse                    runs=1000000   cov=138    ft=547    corpus=680    crashes=0 slow-units=0 rc=0
+fuzz_pres_userdata                 runs=1000000   cov=89     ft=397    corpus=567    crashes=0 slow-units=0 rc=0

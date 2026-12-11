@@ -12,7 +12,10 @@
  *            Blocks unless O_NONBLOCK; select()/poll() work. Frames whose
  *            GOOSE header cannot be parsed, and frames that go backwards in
  *            stNum/sqNum for an APPID already seen, are dropped (unless -R).
- *   devctl() the commands below.
+ *   devctl() the commands below. DCMD_GOOSE_GET_APPIDS returns, per APPID
+ *            seen on the interface, the last stNum/sqNum passed to readers,
+ *            its TAL, whether that frame is still inside its TAL, and the
+ *            numbers of frames passed and dropped as old (used by goose_top).
  *
  * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -39,8 +42,26 @@ struct goose_stats {
     uint32_t rxReplayDropped; /* received frames that went backwards in stNum/sqNum */
 };
 
+#define GOOSE_MAX_APPIDS 32
+
+struct goose_appid_entry {
+    uint16_t appid;
+    uint8_t  inTal;         /* 1 if the last frame passed is still inside its TAL */
+    uint8_t  pad;
+    uint32_t stNum, sqNum;  /* of the last frame passed to readers */
+    uint32_t tal;           /* its timeAllowedToLive in ms (0: none in the frame) */
+    uint32_t passed;        /* frames of this APPID passed to readers */
+    uint32_t dropped;       /* frames of this APPID dropped as old or replayed */
+};
+
+struct goose_appids {
+    uint32_t count;
+    struct goose_appid_entry e[GOOSE_MAX_APPIDS];
+};
+
 #define DCMD_GOOSE_GET_MAC   __DIOF(_DCMD_MISC, 0x60, struct goose_mac)
 #define DCMD_GOOSE_GET_STATS __DIOF(_DCMD_MISC, 0x61, struct goose_stats)
+#define DCMD_GOOSE_GET_APPIDS __DIOF(_DCMD_MISC, 0x62, struct goose_appids)
 
 #define GOOSE_FRAME_MAX 1518
 
