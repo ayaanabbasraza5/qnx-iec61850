@@ -17,7 +17,8 @@ then applies a few small patches kept in [`patches/`](patches/README.md).
 | Example-based self-test on QNX (MMS server/client) | 25/25 | [`evidence/qnx-selftest.txt`](evidence/qnx-selftest.txt) (Linux reference: [`evidence/linux-selftest.txt`](evidence/linux-selftest.txt)) |
 | Linux MMS client reads and controls the QNX MMS server (port 102) | PASS | [`evidence/mms-demo-client.txt`](evidence/mms-demo-client.txt), [`evidence/mms-demo-server.txt`](evidence/mms-demo-server.txt) |
 | tshark decodes the captured traffic as MMS | PASS | [`evidence/mms-demo.pcap`](evidence/mms-demo.pcap), [`evidence/mms-demo-tshark.txt`](evidence/mms-demo-tshark.txt) |
-| GOOSE (raw Ethernet via BPF) | in progress | [`evidence/goose-bpf-probe.txt`](evidence/goose-bpf-probe.txt) |
+| GOOSE publish + subscribe in one QNX guest (BPF on vtnet0, patches 0005/0006) | PASS | [`evidence/goose-1guest.txt`](evidence/goose-1guest.txt), [`evidence/goose-1guest.pcap`](evidence/goose-1guest.pcap), [`evidence/goose-1guest-tshark.txt`](evidence/goose-1guest-tshark.txt) |
+| GOOSE between two QNX guests | in progress | |
 
 ## Requirements
 
