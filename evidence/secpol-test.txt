@@ -1,6 +1,6 @@
 # 2026-12-11 security policy test, image built with mkqnximage --secpol=secure --policy=policy/secpol.txt
 ## guest A: policy file in the boot image, no policy generator running
--r-xr-xr-x  1 root root 8288 2026-12-11 13:53 /proc/boot/secpol.bin
+-r-xr-xr-x  1 root root 8400 2026-12-11 14:29 /proc/boot/secpol.bin
 ls: /dev/secpolgenerate: No such file or directory
 ## guest A: our processes (pid uid gid type name)
      pid        uid        gid type             name              
@@ -17,8 +17,8 @@ goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1
 B: goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 983061 uid 1101, SCHED_FIFO 40
 ## /dev/bpf and /dev/goose on guest A (owner, mode and ACL come from mount_point rules in the policy)
-crw-rw----+ 1 33   33   0,   1 2026-12-11 14:08 /dev/bpf
-crw-rw----+ 1 1101 1100 0,   1 2026-12-11 14:08 /dev/goose
+crw-rw----+ 1 33   33   0,   1 2026-12-11 14:45 /dev/bpf
+crw-rw----+ 1 1101 1100 0,   1 2026-12-11 14:46 /dev/goose
 # file: /dev/bpf
 # owner: 33
 # group: 33
@@ -53,7 +53,7 @@ allow goose_guard_t self:ability {
     prot_exec
     map_fixed
     public_channel
-    channel_connect:slogger_t,io_sock_t
+    channel_connect:slogger_t,io_sock_t,devb_t   # ADDED devb_t: the slm log file on /data (production image, slm started at boot)
     network/jailroot
 };
 
@@ -74,7 +74,7 @@ allow relay_t self:ability {
     mem_lock   # ADDED: mlockall() (a no-op on QNX 8.0, but the ability is checked)
     prot_exec
     map_fixed
-    channel_connect:slogger_t,io_sock_t,goose_guard_t
+    channel_connect:slogger_t,io_sock_t,devb_t,goose_guard_t   # ADDED devb_t: the slm log file on /data (production image, slm started at boot)
     network/privport
     network/jailroot
 };
@@ -85,7 +85,7 @@ allow breaker_t self:ability {
     mem_lock   # ADDED: mlockall() (a no-op on QNX 8.0, but the ability is checked)
     prot_exec
     map_fixed
-    channel_connect:slogger_t,io_sock_t,goose_guard_t
+    channel_connect:slogger_t,io_sock_t,devb_t,goose_guard_t   # ADDED devb_t: the slm log file on /data (production image, slm started at boot)
     network/privport
     network/jailroot
 };
@@ -150,3 +150,13 @@ breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
 breaker: GOOSE state change stNum=2 trip=true current=800.0 A
 breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
 breaker: SUMMARY messages=12 sequenceErrors=0 publisherRestarts=0 alarms=0 position=open opCnt=1
+
+## ssh to port 2222 with password or keyboard-interactive only
+Warning: Permanently added '[127.0.0.1]:2222' (ED25519) to the list of known hosts.
+root@127.0.0.1: Permission denied (publickey).
+PASS  ssh port 2222: password and keyboard-interactive login refused (server offers publickey only)
+
+## ssh to port 2223 with password or keyboard-interactive only
+Warning: Permanently added '[127.0.0.1]:2223' (ED25519) to the list of known hosts.
+root@127.0.0.1: Permission denied (publickey).
+PASS  ssh port 2223: password and keyboard-interactive login refused (server offers publickey only)

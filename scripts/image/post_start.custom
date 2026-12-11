@@ -2,7 +2,12 @@
 # scripts/build-image.sh). Runs as root at the end of the boot script.
 # Output goes to the serial console, which QEMU writes to console.log on the host.
 echo "---> qnx-iec61850: Demonstration only. Not for use in a real substation or any safety-related system."
-ifconfig vtnet1 up
+# io-sock may attach the second NIC (vtnet1, the GOOSE network) a little later.
+i=0
+while ! ifconfig vtnet1 up 2>/dev/null; do
+    i=$((i + 1)); [ $i -ge 40 ] && { echo "---> qnx-iec61850: vtnet1 not found"; break; }
+    sleep 0.25
+done
 echo "---> qnx-iec61850: starting slm (/data/demo/slm.xml)"
 on -T slm_t /data/demo/slm -R 20/min /data/demo/slm.xml &
 waitfor /dev/goose 20
@@ -12,3 +17,11 @@ on -T intruder_t /data/demo/net_probe
 echo "net_probe as uid 1102 (the relay's uid), type relay_t:"
 on -T relay_t -u 1102:1100 /data/demo/net_probe
 echo "---> qnx-iec61850: boot done"
+# Only on an image built with --secpol=open (policy development): print the
+# rules recorded so far to the console after the programs have run a while.
+if [ -e /dev/secpolgenerate/policy ]; then
+    sleep 20
+    echo "---> qnx-iec61850: secpolgenerate begin"
+    cat /dev/secpolgenerate/policy
+    echo "---> qnx-iec61850: secpolgenerate end"
+fi

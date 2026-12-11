@@ -6,7 +6,7 @@
 #                                     root has a random password nobody knows, no other users
 #   scripts/build-image.sh prod-a     production image for guest A ($WORK/vm-prod-a)
 #   scripts/build-image.sh prod-b     production image for guest B ($WORK/vm-prod-b)
-#                                     no sshd and no qconn; at boot slm starts goose_guard,
+#                                     no sshd, no qconn, no console shell; at boot slm starts goose_guard,
 #                                     waits for /dev/goose, then starts the relay (A) or the
 #                                     breaker (B), and restarts them if they die
 # Extra arguments go to mkqnximage. Both kinds enforce policy/secpol.txt.
@@ -15,9 +15,12 @@
 # $VM_DIR/local/snippets):
 #   data_files.custom  our programs, slm and the slm configuration under /data/demo
 #   post_start.custom  brings up vtnet1 and starts slm (scripts/image/post_start.custom)
+#   ifs_files.custom   libexpat.so.2 in /proc/boot (slm needs it at boot)
 #   generate.custom    regenerates startup.sh from a copy of the SDP's
 #                      inputs/startup.sh with the sshd/qconn/gdbserver block
-#                      removed (sed at build time; no SDP file is kept in git)
+#                      removed (awk at build time; no SDP file is kept in git)
+# The dev image uses generate.custom too: system.build from a copy of the SDP
+# template with "KbdInteractiveAuthentication no" added to sshd_config.
 # --build forces a rebuild: mkqnximage does not notice a changed policy file.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -45,10 +48,20 @@ if [ "$KIND" = dev ]; then
     mkdir -p "$(dirname "$SSH_KEY")"
     [ -f "$SSH_KEY" ] || ssh-keygen -q -t ed25519 -N '' -C qnx-guest -f "$SSH_KEY"
     chmod 600 "$SSH_KEY"
-    # A dev image built before by this script must not keep production snippets.
-    rm -f "$DIR/local/snippets/generate.custom"
+    rm -f "$DIR/local/snippets/ifs_files.custom"
+    # Key-only ssh: the SDP's sshd_config sets PasswordAuthentication no but
+    # leaves keyboard-interactive (PAM) on. Regenerate system.build from a copy
+    # of the SDP template with KbdInteractiveAuthentication no added.
+    sed 's/^PasswordAuthentication no$/PasswordAuthentication no\nKbdInteractiveAuthentication no/' \
+        "$TOOL_DIR/inputs/system.build" > "$DIR/local/system-dev.build"
+    grep -q '^KbdInteractiveAuthentication no$' "$DIR/local/system-dev.build" || { echo "sshd_config edit failed"; exit 1; }
+    cat > "$DIR/local/snippets/generate.custom" <<EOF
+# Key-only ssh for the development image (scripts/build-image.sh).
+generate_file $DIR/local/system-dev.build output/build/system.build
+EOF
     cd "$DIR"
     mkqnximage "${COMMON[@]}" --ssh-ident="$SSH_KEY.pub" --build "$@"
+    grep -q '^KbdInteractiveAuthentication no$' output/build/system.build || { echo "ERROR: keyboard-interactive login still on"; exit 1; }
 else
     APPS="$WORK/build/apps-qnx"
     [ -x "$APPS/$APP" ] && [ -x "$APPS/goose_guard" ] && [ -x "$APPS/net_probe" ] || {
@@ -57,9 +70,11 @@ else
     for b in goose_guard "$APP" net_probe; do ntox86_64-strip -o "$ST/$b" "$APPS/$b"; done
     cp "$QNX_TARGET/x86_64/usr/sbin/slm" "$ST/slm"
     cp "scripts/guest/slm-$ROLE.xml" "$ST/slm.xml"
-    # startup.sh without the remote-access services.
+    # startup.sh without the remote-access services (sshd, qconn, gdbserver)
+    # and without the root shells on the serial consoles.
     awk '/^echo "---> Starting sshd"/ {skip=1; print "# sshd, qconn and gdbserver removed for the production image (scripts/build-image.sh)"}
          /^echo "---> Starting misc"/ {skip=0}
+         /ksh -l/ {print "# console shell removed for the production image (scripts/build-image.sh)"; next}
          !skip' "$TOOL_DIR/inputs/startup.sh" > "$DIR/local/startup-prod.sh"
     grep -q 'bin/sshd' "$DIR/local/startup-prod.sh" && { echo "sshd still in startup-prod.sh"; exit 1; }
     cat > "$DIR/local/snippets/generate.custom" <<EOF
@@ -68,8 +83,8 @@ generate_file $DIR/local/startup-prod.sh output/build/startup.sh
 EOF
     cat > "$DIR/local/snippets/data_files.custom" <<EOF
 # Demo programs for the production image (scripts/build-image.sh).
-[uid=0 gid=0 perms=755 type=dir] demo
-[uid=0 gid=1100 perms=770 type=dir] demo/log
+[uid=0 gid=0 dperms=755 type=dir] demo
+[uid=0 gid=1100 dperms=770 type=dir] demo/log
 [uid=0 gid=0 perms=555] demo/goose_guard=$ST/goose_guard
 [uid=0 gid=0 perms=555] demo/$APP=$ST/$APP
 [uid=0 gid=0 perms=555] demo/net_probe=$ST/net_probe
@@ -77,8 +92,16 @@ EOF
 [uid=0 gid=0 perms=444] demo/slm.xml=$ST/slm.xml
 EOF
     cp scripts/image/post_start.custom "$DIR/local/snippets/post_start.custom"
+    # slm needs libexpat. Started from the boot script with a security type,
+    # the dynamic loader does not use LD_LIBRARY_PATH (the library in
+    # /system/lib is not found), so the library also goes into the IFS.
+    cat > "$DIR/local/snippets/ifs_files.custom" <<EOF
+# libexpat for slm (scripts/build-image.sh)
+libexpat.so.2=usr/lib/libexpat.so.2
+EOF
     cd "$DIR"
     mkqnximage "${COMMON[@]}" --ssh-ident=none --build "$@"
     grep -q 'bin/sshd' output/build/startup.sh && { echo "ERROR: sshd in the built startup.sh"; exit 1; }
+    grep -q 'ksh -l' output/build/startup.sh && { echo "ERROR: console shell in the built startup.sh"; exit 1; }
 fi
 ls -l "$DIR/output" | grep -E 'ifs.bin|disk-qemu$'
