@@ -25,15 +25,17 @@ OUT="$EV/selfheal.txt"
 FAILS=0
 
 [ -x "$M" ] || scripts/build-apps.sh host >/dev/null
-stage_apps relay breaker
+stage_apps relay breaker goose_guard
 guests_up
-gscp a "$WORK/stage/apps/relay" "$QNX_TARGET/x86_64/usr/sbin/slm" scripts/guest/relay-slm.xml root@127.0.0.1:/data/demo/
-gscp b "$WORK/stage/apps/breaker" root@127.0.0.1:/data/demo/
+gscp a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" "$QNX_TARGET/x86_64/usr/sbin/slm" scripts/guest/relay-slm.xml root@127.0.0.1:/data/demo/
+gscp b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" root@127.0.0.1:/data/demo/
+start_guard a > /dev/null
+start_guard b > /dev/null
 
-gssh b 'exec /data/demo/breaker' > "$EV/selfheal-breaker.txt" 2>&1 &
+gssh b 'exec /data/demo/breaker -i /dev/goose' > "$EV/selfheal-breaker.txt" 2>&1 &
 BRK=$!
 sleep 1
-gssh a 'cd /data/demo && rm -f relay.log && ./slm -R 20/min relay-slm.xml > slm.out 2>&1 &'
+gssh a 'cd /data/demo && rm -f relay.log && ./slm -R 20/min relay-slm.xml < /dev/null > slm.out 2>&1 &'
 sleep 3
 
 {

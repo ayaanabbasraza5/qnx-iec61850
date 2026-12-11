@@ -261,13 +261,6 @@ protectionThread(void* arg)
     return NULL;
 }
 
-static void
-onSignal(int sig)
-{
-    (void) sig;
-    running = 0;
-}
-
 int
 main(int argc, char** argv)
 {
@@ -291,8 +284,13 @@ main(int argc, char** argv)
     }
 
     setvbuf(stdout, NULL, _IOLBF, 0);
-    signal(SIGINT, onSignal);
-    signal(SIGTERM, onSignal);
+    /* Block SIGINT/SIGTERM before any thread exists, so every thread inherits
+     * the mask and only the main thread receives them, in sigwait() below. */
+    sigset_t stopSignals;
+    sigemptyset(&stopSignals);
+    sigaddset(&stopSignals, SIGINT);
+    sigaddset(&stopSignals, SIGTERM);
+    pthread_sigmask(SIG_BLOCK, &stopSignals, NULL);
     rt_log_init("relay");
     rt_log(SLOG2_INFO, "relay: starting pid %d uid %d, GOOSE on %s, MMS port %d, heartbeat %u ms",
            (int) getpid(), (int) getuid(), ifName, tcpPort, heartbeatMs);
@@ -364,8 +362,9 @@ main(int argc, char** argv)
         return 4;
     }
 
-    while (running)
-        pause();
+    int sig;
+    sigwait(&stopSignals, &sig);
+    running = 0;
 
     pthread_join(th, NULL);
     rt_log(SLOG2_INFO, "relay: stopping, last stNum=%u sqNum=%u, GOOSE send errors %u", stNum,

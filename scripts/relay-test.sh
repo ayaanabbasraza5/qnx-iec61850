@@ -22,10 +22,12 @@ FAILS=0
 
 [ -x "$M" ] || scripts/build-apps.sh host >/dev/null
 [ -x "$WORK/build/apps-qnx/relay" ] || scripts/build-apps.sh qnx >/dev/null
-stage_apps relay breaker
+stage_apps relay breaker goose_guard
 guests_up
-gscp a "$WORK/stage/apps/relay" root@127.0.0.1:/data/demo/
-gscp b "$WORK/stage/apps/breaker" root@127.0.0.1:/data/demo/
+gscp a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" root@127.0.0.1:/data/demo/
+gscp b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" root@127.0.0.1:/data/demo/
+start_guard a > /dev/null
+start_guard b > /dev/null
 
 # check <file> <description> <expected regex> <command...>: run, log, compare.
 check() {
@@ -42,10 +44,10 @@ check() {
 relay() { "$M" 127.0.0.1 10102 "$@"; }
 brk()   { "$M" 127.0.0.1 10103 "$@"; }
 
-gssh b 'exec /data/demo/breaker' > "$EV/relay-run-breaker.txt" 2>&1 &
+gssh b 'exec /data/demo/breaker -i /dev/goose' > "$EV/relay-run-breaker.txt" 2>&1 &
 BRK=$!
 sleep 1
-gssh a 'exec /data/demo/relay' > "$EV/relay-run-relay.txt" 2>&1 &
+gssh a 'exec /data/demo/relay -i /dev/goose' > "$EV/relay-run-relay.txt" 2>&1 &
 REL=$!
 sleep 3
 

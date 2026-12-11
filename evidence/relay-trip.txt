@@ -2,14 +2,14 @@
 # Each line: PASS/FAIL, what was checked, then the mmsctl output.
 # Threads (pidin): the protection and supervision threads run SCHED_FIFO at prio 40 ('40f')
 #   A      pid tid name                         prio STATE          Blocked                     
-#   A   802836   1 data/demo/relay               10r SIGWAITINFO                                
-#   A   802836   2 data/demo/relay               10r SIGWAITINFO                                
-#   A   802836   3 data/demo/relay               40f RECEIVE        1                           
+#   A   884756   1 data/demo/relay               10r SIGWAITINFO                                
+#   A   884756   2 data/demo/relay               10r SIGWAITINFO                                
+#   A   884756   3 data/demo/relay               40f RECEIVE        1                           
 #   B      pid tid name                         prio STATE          Blocked                     
-#   B   819220   1 data/demo/breaker             10r SIGWAITINFO                                
-#   B   819220   2 data/demo/breaker             10r SIGWAITINFO                                
-#   B   819220   3 data/demo/breaker             10r SIGWAITINFO                                
-#   B   819220   4 data/demo/breaker             40f RECEIVE        1                           
+#   B   868372   1 data/demo/breaker             10r SIGWAITINFO                                
+#   B   868372   2 data/demo/breaker             10r SIGWAITINFO                                
+#   B   868372   3 data/demo/breaker             10r SIGWAITINFO                                
+#   B   868372   4 data/demo/breaker             40f RECEIVE        1                           
 
 PASS  relay not tripped at start
       QNXRelayA/PTOC1.Op.general [ST] = false
