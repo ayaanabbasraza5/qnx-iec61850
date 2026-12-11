@@ -25,7 +25,7 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - **S2. Hardening.** Done: FORTIFY level 2 and format-security errors for QNX builds; `scripts/hardening-check.sh`, `evidence/hardening.txt`.
 - **S6. Repo hygiene.** Done: `scripts/secret-scan.sh` (gitleaks, `evidence/secret-scan.txt`), `THIRD_PARTY_NOTICES.md`, `SECURITY.md`.
 - **T5. Static analysis.** Done: `scripts/static-check.sh`, `evidence/static-check.txt`; one cppcheck warning and two analyzer warnings fixed. Corrected afterwards: four demo files had not compiled under the qcc analyzer (missing include folder); now all compile, 0 warnings.
-- **Stretch: T4 soak.** `scripts/soak-test.sh 120`. First 2-hour run: all trip cycles and restarts correct, memory flat, but one expected lost-GOOSE alarm (planned guard kill) failed a wrongly written rule; rule fixed, run repeated (see DECISIONS for the result).
+- **Stretch: T4 soak.** `scripts/soak-test.sh 120`. First 2-hour run: all trip cycles and restarts correct, memory flat, but one expected lost-GOOSE alarm (planned guard kill) failed a wrongly written rule; rule fixed and the same data re-scored by `scripts/soak-rescore.py`: PASS (`evidence/soak-test.txt`, note at the top). A fresh full run with the fixed script belongs in the final clean-clone re-run.
 - **Stretch: goose_top.** Done. `apps/goose-guard/goose_top.c`, new devctl `DCMD_GOOSE_GET_APPIDS` in the guard, `scripts/goose-top-test.sh` 4/4 (`evidence/goose-top.txt`). Replay and supervise tests rerun with the changed guard: pass.
 - **Stretch: aarch64 run.** Not done: the SDP install lacks `startup-qemu-virt` (QEMU aarch64 virt board support, a QNX package the user must install). `scripts/arm-selftest.sh` is ready.
 
@@ -54,7 +54,7 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - Hardening: qcc defaults give full RELRO, canaries, PIE, NX; we add FORTIFY 2 and -Werror=format-security (`evidence/hardening.txt`). qchecksec cannot see FORTIFY in qcc builds (section name), recorded.
 - Static analysis clean after fixes (`evidence/static-check.txt`); secret scan clean over the whole history (`evidence/secret-scan.txt`).
 - goose_top: per-APPID view of what the guard sees (last stNum/sqNum, TAL, within TAL yes/NO, passed and dropped counts) once a second (`evidence/goose-top.txt`). Shows no times.
-- Soak test: two hours of trip cycles with a planned kill every five minutes (`evidence/soak-test.txt`).
+- Soak test: two hours of trip cycles with a planned kill every five minutes; every trip worked, every killed program came back, no unplanned restarts, memory flat (`evidence/soak-test.txt`). Say that the alarm rule was corrected after the run and the same data re-scored, until the fresh run in the final verification replaces it.
 - ARM: compiled for aarch64le only; not run (QEMU aarch64 board support package not installed).
 - Out of scope this week: GOOSE message authentication with keys, MMS over TLS, Sampled Values, SCL configuration, PTP time sync, a web dashboard, comparisons with Linux.
 - Boot-time security self-check on the production image: net_probe as root (intruder_t) and as the relay's uid, results on the serial console.

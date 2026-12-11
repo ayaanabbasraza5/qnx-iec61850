@@ -1,0 +1,71 @@
+# NOTE: re-scored data. This is the first 2-hour soak run (logs/soak-run1.txt, not in git).
+# Its lost-GOOSE alarm rule was wrong and was corrected AFTER the run (docs/DECISIONS.md);
+# the same data was then scored again with the corrected rule by scripts/soak-rescore.py.
+# Nothing was measured again. A fresh full run with the fixed scripts/soak-test.sh is planned
+# for the final clean-clone re-run.
+#
+# 2026-12-11 soak test, development image, 120 minutes, a trip cycle every 60 s, a planned kill every 5 cycles
+# memory = pidin data size in KB per program instance (allowed growth 64 KB after the second sample)
+
+cycle 5: planned kill of goose_guard on A, restarted (pid 1101847 -> 1450004)
+cycle 10: planned kill of relay on A, restarted (pid 1110040 -> 1712150)
+cycle 15: planned kill of goose_guard on B, restarted (pid 1089559 -> 1900566)
+cycle 20: planned kill of breaker on B, restarted (pid 1097752 -> 2162711)
+cycle 25: planned kill of goose_guard on A, restarted (pid 1450004 -> 2506772)
+cycle 30: planned kill of relay on A, restarted (pid 1712150 -> 2850838)
+cycle 35: planned kill of goose_guard on B, restarted (pid 1900566 -> 2961428)
+cycle 40: planned kill of breaker on B, restarted (pid 2162711 -> 3301399)
+cycle 45: planned kill of goose_guard on A, restarted (pid 2506772 -> 3645460)
+cycle 50: planned kill of relay on A, restarted (pid 2850838 -> 3903510)
+cycle 55: planned kill of goose_guard on B, restarted (pid 2961428 -> 4100116)
+cycle 60: planned kill of breaker on B, restarted (pid 3301399 -> 4362262)
+cycle 65: planned kill of goose_guard on A, restarted (pid 3645460 -> 4702228)
+cycle 70: planned kill of relay on A, restarted (pid 3903510 -> 5042198)
+cycle 75: planned kill of goose_guard on B, restarted (pid 4100116 -> 5238804)
+cycle 80: planned kill of breaker on B, restarted (pid 4362262 -> 5496854)
+cycle 85: planned kill of goose_guard on A, restarted (pid 4702228 -> 5922836)
+cycle 90: planned kill of relay on A, restarted (pid 5042198 -> 6266902)
+cycle 95: planned kill of goose_guard on B, restarted (pid 5238804 -> 6377492)
+cycle 100: planned kill of breaker on B, restarted (pid 5496854 -> 6717462)
+cycle 105: planned kill of goose_guard on A, restarted (pid 5922836 -> 7057431)
+cycle 110: planned kill of relay on A, restarted (pid 6266902 -> 7323668)
+cycle 115: planned kill of goose_guard on B, restarted (pid 6377492 -> 7598100)
+cycle 120: planned kill of breaker on B, restarted (pid 6717462 -> 7860246)
+
+## memory per program instance (data KB: second sample -> last sample)
+a.goose_guard.1101847: 356 -> 356 (4 samples)
+a.goose_guard.1450004: 356 -> 356 (20 samples)
+a.goose_guard.2506772: 356 -> 356 (20 samples)
+a.goose_guard.3645460: 356 -> 356 (20 samples)
+a.goose_guard.4702228: 356 -> 356 (20 samples)
+a.goose_guard.5922836: 356 -> 356 (20 samples)
+a.goose_guard.7057431: 356 -> 356 (16 samples)
+a.relay.1110040: 592 -> 592 (9 samples)
+a.relay.1712150: 592 -> 592 (20 samples)
+a.relay.2850838: 592 -> 592 (20 samples)
+a.relay.3903510: 592 -> 592 (20 samples)
+a.relay.5042198: 592 -> 592 (20 samples)
+a.relay.6266902: 592 -> 592 (20 samples)
+a.relay.7323668: 592 -> 592 (11 samples)
+b.breaker.1097752: 596 -> 596 (19 samples)
+b.breaker.2162711: 596 -> 596 (20 samples)
+b.breaker.3301399: 596 -> 596 (20 samples)
+b.breaker.4362262: 596 -> 596 (20 samples)
+b.breaker.5496854: 596 -> 596 (20 samples)
+b.breaker.6717462: 596 -> 596 (20 samples)
+b.breaker.7860246: one sample only (340)
+b.goose_guard.1089559: 356 -> 356 (14 samples)
+b.goose_guard.1900566: 484 -> 484 (20 samples)
+b.goose_guard.2961428: 484 -> 484 (20 samples)
+b.goose_guard.4100116: 356 -> 356 (20 samples)
+b.goose_guard.5238804: 484 -> 484 (20 samples)
+b.goose_guard.6377492: 484 -> 484 (20 samples)
+b.goose_guard.7598100: 356 -> 356 (6 samples)
+
+cycles: 120, trip cycles passed: 120, planned kills: 24, unplanned restarts: 0
+last breaker summary before the end: breaker: SUMMARY messages=72 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=0 position=closed opCnt=1
+
+## re-scored with the corrected rule
+expected  cycle 35: lost-GOOSE alarm after the planned kill of goose_guard on B (expected: no GOOSE while it restarts)
+alarms after planned kills: 1, failures: 0
+RESULT: PASS
