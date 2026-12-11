@@ -5,7 +5,8 @@
  *   2. open /dev/goose for writing
  *   3. if 2 worked: write a frame that is not GOOSE (EtherType 0x0800)
  * Usage: net_probe [/dev/goose]   the three attempts above
- *        net_probe -s              print goose_guard's counters (devctl, needs read access)
+ *        net_probe -s              print goose_guard's counters (devctl, needs read access);
+ *                                  with authentication on (goose_guard -k) one more line
  *        net_probe -A              write a well-formed GOOSE frame for APPID 0x3001 (the
  *                                  relay's); refused with EACCES unless an allowlist rule
  *                                  gives this uid that APPID
@@ -65,6 +66,12 @@ printStats(const char* dev)
            "rxMalformed=%u rxReplayDropped=%u rxDropped=%u openCount=%u\n",
            st.ifname, st.txFrames, st.txRejected, st.txDenied, st.txRateLimited, st.rxFrames, st.rxMalformed,
            st.rxReplayDropped, st.rxDropped, st.openCount);
+    struct goose_auth_stats au;
+    if (devctl(fd, DCMD_GOOSE_GET_AUTH, &au, sizeof(au), NULL) == EOK && au.enabled == 1)
+        printf("goose_guard authentication on (key id %02x%02x%02x%02x): txSigned=%u rxAuthOk=%u rxNoExt=%u "
+               "rxBadExt=%u rxBadMac=%u rxDenied=%u rxRateLimited=%u replayStore=%u\n",
+               au.keyId[0], au.keyId[1], au.keyId[2], au.keyId[3], au.txSigned, au.rxAuthOk, au.rxNoExt,
+               au.rxBadExt, au.rxBadMac, au.rxDenied, au.rxRateLimited, au.replayStore);
     close(fd);
     return 0;
 }

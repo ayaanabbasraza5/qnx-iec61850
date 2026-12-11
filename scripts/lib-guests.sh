@@ -12,6 +12,12 @@
 #                          the relay (a) or the breaker (b), all restarted by slm when they die
 #   slm_test_config a|b <out>  slm-a|b.xml with the guard's test hang hook on (-H)
 #   gpid a|b <name>        pid of /data/demo/<name> on the guest (empty if not running)
+# Optional GOOSE authentication (docs/GOOSE_AUTH.md): with GOOSE_AUTH=1 every
+# guard is started with -k /data/demo/goose.key and the receive allowlist for
+# the relay's APPID ($AUTH_ARGS: RUN_GUARD, and slm-a|b.xml as install_apps
+# copies them), and install_apps installs the key (owner 1101, mode 400). The
+# key is made once in $GOOSE_KEY_FILE (outside the repository). Unset or 0:
+# every command is as without authentication.
 # The image enforces policy/secpol.txt, so each program starts with its own
 # security type and a non-root uid (see RUN_* below and the policy header).
 # Guest A: ssh 127.0.0.1:2222, MMS 127.0.0.1:10102. Guest B: 2223 and 10103.
@@ -50,7 +56,16 @@ guests_up() {
     done
 }
 
-RUN_GUARD="on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1"
+GOOSE_KEY_FILE="${GOOSE_KEY_FILE:-${WORK:-$HOME/qnx-work}/goose-auth/goose.key}"
+AUTH_ARGS=""
+if [ "${GOOSE_AUTH:-0}" = 1 ]; then
+    AUTH_ARGS="-k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30"
+    if [ ! -f "$GOOSE_KEY_FILE" ]; then
+        mkdir -p "$(dirname "$GOOSE_KEY_FILE")"
+        ( umask 077; head -c 32 /dev/urandom > "$GOOSE_KEY_FILE" )
+    fi
+fi
+RUN_GUARD="on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1${AUTH_ARGS:+ $AUTH_ARGS}"
 # Guest A's guard lets only the relay's uid write the trip APPID to its multicast address.
 GUARD_A_RULES="-W 1102:0x3001:01:0c:cd:01:00:30"
 # MMS password: relay and breaker read it from /data/demo/mms.pw (installed by
@@ -72,15 +87,39 @@ slm_test_config() {
     grep -q -- '<SLM:args>-H -i vtnet1' "$2"
 }
 
+# slm_auth_config <in> <out>: the slm configuration with the guard's
+# authentication options added (GOOSE_AUTH=1).
+slm_auth_config() {
+    sed "s#<SLM:args>\(-H \)\{0,1\}-i vtnet1#&${AUTH_ARGS:+ $AUTH_ARGS}#" "$1" > "$2"
+    grep -q -- "-i vtnet1 -k /data/demo/goose.key" "$2"
+}
+
 install_apps() {
     local g=$1; shift
-    gscp "$g" "$@" root@127.0.0.1:/data/demo/
+    local files=() f
+    for f in "$@"; do
+        if [ "${GOOSE_AUTH:-0}" = 1 ] && [[ "$(basename "$f")" =~ ^slm-[ab]\.xml$ ]]; then
+            mkdir -p "$WORK/stage/auth"
+            slm_auth_config "$f" "$WORK/stage/auth/$(basename "$f")" || { echo "slm_auth_config failed for $f" >&2; return 1; }
+            f="$WORK/stage/auth/$(basename "$f")"
+        fi
+        files+=("$f")
+    done
+    gscp "$g" "${files[@]}" root@127.0.0.1:/data/demo/
     # Programs readable and executable by all; relay log directory owned by the relay's uid.
     gssh "$g" 'chmod 755 /data/demo /data/demo/*; mkdir -p /data/demo/log;
                chown 0:1100 /data/demo/log; chmod 770 /data/demo/log'
     # MMS password file: readable by group 1100 (relay and breaker) only.
     gscp "$g" "$MMS_PW_FILE" root@127.0.0.1:/data/demo/mms.pw
     gssh "$g" 'chown 0:1100 /data/demo/mms.pw; chmod 440 /data/demo/mms.pw'
+    # GOOSE authentication key: owner the guard's uid 1101, group 0, mode 400.
+    # Not group 1100: the relay and breaker are in that group.
+    if [ "${GOOSE_AUTH:-0}" = 1 ]; then
+        gscp "$g" "$GOOSE_KEY_FILE" root@127.0.0.1:/data/demo/goose.key
+        gssh "$g" 'chown 1101:0 /data/demo/goose.key; chmod 400 /data/demo/goose.key'
+    else
+        gssh "$g" 'rm -f /data/demo/goose.key' >/dev/null
+    fi
 }
 
 start_guard() {

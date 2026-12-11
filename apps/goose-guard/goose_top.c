@@ -5,7 +5,8 @@
  * (DCMD_GOOSE_GET_APPIDS) from /dev/goose and prints, for each APPID: the
  * last stNum and sqNum passed to readers, whether the last frame is still
  * inside its time allowed to live (TAL), the TAL itself, and how many frames
- * were passed and dropped as old or replayed. Then the guard's drop counters.
+ * were passed and dropped as old or replayed. Then the guard's drop counters,
+ * and, only if the guard runs with authentication (-k), its counters.
  * It shows no times: only whether the last frame is within its TAL.
  *
  * Needs read access to /dev/goose (the breaker's uid and type on guest B, for
@@ -68,6 +69,13 @@ main(int argc, char** argv)
                "allowlist %u, rate %u | open fds %u\n",
                st.rxFrames, st.rxMalformed, st.rxReplayDropped, st.rxDropped, st.txFrames, st.txRejected,
                st.txDenied, st.txRateLimited, st.openCount);
+        struct goose_auth_stats au;
+        if (devctl(fd, DCMD_GOOSE_GET_AUTH, &au, sizeof(au), NULL) == EOK && au.enabled == 1)
+            printf("authentication on (key id %02x%02x%02x%02x): signed %u | MAC ok %u, no extension %u, "
+                   "bad extension %u, bad MAC %u, not allowed %u, rate %u | replay state %s\n",
+                   au.keyId[0], au.keyId[1], au.keyId[2], au.keyId[3], au.txSigned, au.rxAuthOk, au.rxNoExt,
+                   au.rxBadExt, au.rxBadMac, au.rxDenied, au.rxRateLimited,
+                   au.replayStore ? "in shared memory" : "in the guard only");
         fflush(stdout);
         if (count < 0 || n + 1 < count)
             sleep(1);

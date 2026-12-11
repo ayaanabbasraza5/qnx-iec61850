@@ -46,7 +46,8 @@ if [ -d "$SRC" ]; then
 fi
 
 echo >> "$OUT"; echo "## gcc -fanalyzer, host gcc: host-buildable files" >> "$OUT"
-for f in apps/goose-guard/goose_hdr.c tests/test_goose_hdr.c; do
+for f in apps/goose-guard/goose_hdr.c tests/test_goose_hdr.c apps/goose-guard/goose_auth.c \
+         apps/goose-guard/goose_mac_openssl.c tests/test_goose_auth.c; do
     gcc -std=c99 -fanalyzer -Wall -Wextra -I apps/goose-guard -c "$f" -o "$TMP/x.o" 2>> "$TMP/an-host.txt"
 done
 if [ ${#IEC_INC[@]} -gt 0 ]; then

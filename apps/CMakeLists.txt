@@ -55,8 +55,11 @@ if(CMAKE_SYSTEM_NAME MATCHES "QNX")
         target_link_libraries(${app} PRIVATE ${IEC_LIBS} slog2)
         target_compile_options(${app} PRIVATE -Wall -Wextra)
     endforeach()
-    add_executable(goose_guard goose-guard/goose_guard.c goose-guard/goose_hdr.c)
-    target_link_libraries(goose_guard PRIVATE socket slog2 secpol)
+    # goose_auth.c and goose_mac_openssl.c: optional GOOSE authentication (-k),
+    # HMAC-SHA256 from the SDP's OpenSSL 3 libcrypto (Apache-2.0).
+    add_executable(goose_guard goose-guard/goose_guard.c goose-guard/goose_hdr.c goose-guard/goose_auth.c
+                   goose-guard/goose_mac_openssl.c)
+    target_link_libraries(goose_guard PRIVATE socket slog2 secpol crypto)
     target_compile_options(goose_guard PRIVATE -Wall -Wextra)
     add_executable(goose_top goose-guard/goose_top.c)
     target_compile_options(goose_top PRIVATE -Wall -Wextra)

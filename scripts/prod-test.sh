@@ -9,11 +9,21 @@
 # MMS, trip out on the wire, breaker opens over MMS, close over MMS.
 # Writes evidence/prod-test.txt, evidence/prod-console-{a,b}.txt,
 # evidence/prod.pcap and evidence/prod-tshark.txt. Pass/fail only.
+# GOOSE_AUTH=1: images built with authentication on (scripts/build-image.sh);
+# evidence goes to evidence/auth-on/ instead, with four more checks: both
+# consoles show the guard's authentication line with the host key's id; every
+# relay frame in the capture carries the extension and goose_inject.py verify
+# accepts it; a forged unsigned trip from the host does not open the breaker,
+# and a real trip afterwards still does.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh >/dev/null
 source scripts/lib-guests.sh
 EV=evidence
+AUTH="${GOOSE_AUTH:-0}"
+if [ "$AUTH" = 1 ]; then EV=evidence/auth-on; mkdir -p "$EV"; fi
+GOOSE_KEY_FILE="${GOOSE_KEY_FILE:-$WORK/goose-auth/goose.key}"
+INJ=scripts/inject/goose_inject.py
 OUT="$EV/prod-test.txt"
 M="$WORK/build/apps-host/mmsctl"
 PCAP_B="$WORK/prod-b.pcap"
@@ -47,6 +57,7 @@ CA="$WORK/vm-prod-a/output/console.log"; CB="$WORK/vm-prod-b/output/console.log"
 {
   echo "# $(date -u +%F) production images: no sshd, slm starts server-monitor and goose_guard, then the relay (A) / breaker (B)"
   echo "# Observed from outside only: serial console log, MMS on 127.0.0.1:10102/10103, GOOSE capture."
+  [ "$AUTH" = 1 ] && echo "# GOOSE authentication on (GOOSE_AUTH=1): goose_guard -k in slm.xml, key in the image (uid 1101, mode 400)."
   echo
 } > "$OUT"
 
@@ -65,6 +76,13 @@ for g in a b; do
     ok "guest ${g^^}: boot-time probe as the relay's uid: /dev/bpf refused, non-GOOSE frame refused" \
        "$(c '[[ "$P" == *"/dev/bpf O_RDWR: refused"* ]] && [[ "$P" == *"non-GOOSE frame to /dev/goose: refused"* ]]')"
 done
+if [ "$AUTH" = 1 ]; then
+    HID=$(python3 -I -c 'import hmac,hashlib,sys; k=open(sys.argv[1],"rb").read()[:32]; print(hmac.new(k,b"goose_guard key id v1",hashlib.sha256).hexdigest()[:8])' "$GOOSE_KEY_FILE")
+    IA=$(tr -d '\r' < "$CA" | sed -n 's/.*authentication on: HMAC-SHA256, 56-byte extension, key id \([0-9a-f]*\).*/\1/p' | tail -1)
+    IB=$(tr -d '\r' < "$CB" | sed -n 's/.*authentication on: HMAC-SHA256, 56-byte extension, key id \([0-9a-f]*\).*/\1/p' | tail -1)
+    ok "both consoles show the guard's line \"authentication on\" with the same key id as the host's copy of the key" \
+       "$(c '[ -n "$IA" ] && [ "$IA" = "$IB" ] && [ "$IA" = "$HID" ]')" "guard A $IA, guard B $IB, host $HID"
+fi
 
 for port in 2222 2223; do
     R=$(ssh -i "$SSH_KEY" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
@@ -90,8 +108,21 @@ ok "fault in over MMS (800 A): relay tripped" "$(c '[ "$(relay read QNXRelayA/PT
 ok "breaker opened on the GOOSE trip" "$(c '[ "$(pos)" = "off (open)" ]')"
 relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 100 >/dev/null; sleep 0.5
 brk operate QNXBreakerB/XCBR1.Pos true >/dev/null; sleep 0.3
-relay operate QNXRelayA/LLN0.Mod 1 >/dev/null
 ok "fault cleared, breaker closed over MMS" "$(c '[ "$(pos)" = "on (closed)" ]')"
+if [ "$AUTH" = 1 ]; then
+    R=$(python3 -I "$INJ" forge 100000 0 true 2>&1 || true)
+    sleep 1
+    ok "forged trip from the host (stNum 100000, no key) did not open the breaker" "$(c '[ "$(pos)" = "on (closed)" ]')" "$R"
+    sleep 2
+    ok "breaker supervision still healthy after the forgery (relay not locked out)" \
+       "$(c '[ "$(brk read QNXBreakerB/LGOS1.St.stVal ST | val)" = true ]')"
+    relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 800 >/dev/null; sleep 0.5
+    ok "a real trip afterwards still opens the breaker" "$(c '[ "$(pos)" = "off (open)" ]')"
+    relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 100 >/dev/null; sleep 0.5
+    brk operate QNXBreakerB/XCBR1.Pos true >/dev/null; sleep 0.3
+    ok "fault cleared again, breaker closed over MMS" "$(c '[ "$(pos)" = "on (closed)" ]')"
+fi
+relay operate QNXRelayA/LLN0.Mod 1 >/dev/null
 sleep 1
 
 prod b scripts/stop-qemu.sh >/dev/null
@@ -102,6 +133,18 @@ tshark -r "$PCAP_B" -2 -R goose -w "$EV/prod.pcap" 2>/dev/null
 scripts/notime.py pcap "$EV/prod.pcap" "$EV/prod.pcap"
 TRIP=$(tshark -r "$EV/prod.pcap" -Y 'goose.stNum==2 && goose.sqNum==0' -T fields -e goose.boolean 2>/dev/null | head -1)
 ok "capture on B's NIC has the trip message (stNum 2, sqNum 0, trip true)" "$(c '[[ "$TRIP" == True* ]]')" "first boolean: $TRIP"
+if [ "$AUTH" = 1 ]; then
+    NR=$(tshark -r "$EV/prod.pcap" -Y 'goose && eth.src == 52:54:00:61:85:0a' 2>/dev/null | wc -l)
+    NX=$(tshark -r "$EV/prod.pcap" -Y 'goose && eth.src == 52:54:00:61:85:0a && goose.reserve1 == 0x0038' -T fields \
+             -e vlan.trailer 2>/dev/null | awk 'length($1) == 112' | wc -l)
+    ok "every relay frame in the capture carries the 56-byte extension (Reserved1 0x0038)" \
+       "$(c '[ "$NR" -gt 0 ] && [ "$NX" = "$NR" ]')" "$NX of $NR"
+    tshark -r "$EV/prod.pcap" -Y 'eth.src == 52:54:00:61:85:0a' -F pcap -w "$WORK/prod-relay.pcap" 2>/dev/null || true
+    VER=$(python3 -I "$INJ" verify "$GOOSE_KEY_FILE" "$WORK/prod-relay.pcap")
+    NV=$(grep -c 'accepted (MAC ok)' <<< "$VER" || true)
+    ok "goose_inject.py verify with the host's copy of the key accepts every relay frame" "$(c '[ "$NV" = "$NR" ]')" "$NV of $NR accepted"
+    find scripts/inject -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
+fi
 {
   echo "# evidence pcap = vtnet1 of guest B (production image), capture times replaced by frame numbers"
   echo

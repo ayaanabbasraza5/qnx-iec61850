@@ -26,6 +26,22 @@ the QNX binaries and images needs your own SDP installation and licence. Built
 images and binaries are not published (see `.gitignore` and
 `evidence/qnx-licence-check.txt`).
 
+## OpenSSL libcrypto (optional GOOSE authentication only)
+
+- Project: OpenSSL, version 3.0.22 as shipped in the QNX SDP 8.0
+  (`$QNX_TARGET/usr/include/openssl`, `libcrypto.so.3`).
+- Licence: Apache License 2.0 (stated in the SDP's OpenSSL headers). The FSF
+  licence list says of Apache 2.0: "This is a free software license, compatible
+  with version 3 of the GNU GPL" (not with GPLv2; checked 2026-12-12,
+  https://www.gnu.org/licenses/license-list.html#apache2).
+- Use: `goose_guard` links dynamically to it for HMAC-SHA256
+  (`apps/goose-guard/goose_mac_openssl.c`: `HMAC()`, `EVP_sha256()`,
+  `CRYPTO_memcmp()`, `OPENSSL_cleanse()`). On the Linux host the unit test
+  links to the system's `libcrypto.so.3`.
+- Linked from the QNX SDP, not distributed by this repository: no OpenSSL
+  source, header or library is in this repository. The library is already in
+  the IFS of the QEMU images that `mkqnximage` builds.
+
 ## Tools used, not distributed
 
 QEMU, Wireshark/tshark, clang/LLVM (libFuzzer, sanitizers), cppcheck, gitleaks

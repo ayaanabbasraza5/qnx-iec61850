@@ -11,6 +11,10 @@
 #   3  full: tier 2 + QNX images and every QEMU test (two guests; this rewrites
 #      the files in evidence/ with the new run)
 # Logs: logs/test-all-<step>.log. Exit 0 only if every step passed.
+# GOOSE_AUTH=1 runs every guard with the optional GOOSE authentication on
+# (docs/GOOSE_AUTH.md). The evidence files this run writes or changes are then
+# moved to evidence/auth-on/ and the committed files in evidence/ are restored,
+# so evidence/ keeps the run with authentication off. Needs a clean evidence/.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p logs
@@ -18,6 +22,11 @@ TIER="${1:-$(scripts/preflight.sh | sed -n 's/^Highest tier available: \([0-9]\)
 [[ "$TIER" =~ ^[123]$ ]] || { echo "usage: $0 [1|2|3]  (preflight found tier ${TIER:-0})"; exit 1; }
 WORK="${QNX_WORK:-$HOME/qnx-work}"
 ROWS=(); FAILS=0
+AUTH="${GOOSE_AUTH:-0}"
+evidence_changes() { git status --porcelain --untracked-files=all -- evidence | grep -v ' evidence/auth-on/' || true; }
+if [ "$AUTH" = 1 ] && [ -n "$(evidence_changes)" ]; then
+    echo "GOOSE_AUTH=1 needs a clean evidence/ (commit or restore first):"; evidence_changes; exit 1
+fi
 
 step() {   # step <name> <command...>
     local name=$1; shift
@@ -63,7 +72,7 @@ if command -v clang >/dev/null; then
     step fuzz-short env FUZZ_SUMMARY=logs/test-all-fuzz-summary.txt scripts/fuzz.sh 20000
 fi
 command -v tshark >/dev/null && step redecode redecode_check
-step notime        scripts/notime.py check evidence/*
+step notime        bash -c 'scripts/notime.py check $(find evidence -type f | sort)'
 # Tier 2
 if [ "$TIER" -ge 2 ]; then
     step lib-qnx       scripts/build-libiec61850.sh qnx
@@ -86,12 +95,24 @@ if [ "$TIER" -ge 3 ]; then
     step secpol        scripts/secpol-test.sh
     step supervise     scripts/supervise-test.sh
     step replay        scripts/replay-test.sh after
+    step auth          scripts/auth-test.sh
     step access        scripts/access-test.sh
     step demo          env DEMO_PAUSE=0 scripts/demo.sh
     step prod          scripts/prod-test.sh
 fi
 
+if [ "$AUTH" = 1 ]; then   # keep evidence/ as the authentication-off run
+    mkdir -p evidence/auth-on
+    evidence_changes | while read -r code path; do
+        [ -f "$path" ] || continue
+        mv "$path" "evidence/auth-on/$(basename "$path")"
+        [ "$code" = "??" ] || git checkout -- "$path"
+    done
+    step notime-auth   scripts/notime.py check evidence/auth-on/*
+fi
+
 echo
+[ "$AUTH" = 1 ] && echo "GOOSE authentication ON for every guard (GOOSE_AUTH=1); evidence of this run: evidence/auth-on/"
 echo "Step           Result Detail"
 printf '%s\n' "${ROWS[@]}"
 echo

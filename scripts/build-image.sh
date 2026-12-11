@@ -11,6 +11,13 @@
 #                                     starts the relay (A) or the breaker (B), and restarts them
 #                                     if they die; server-monitor kills a hung guard
 # Extra arguments go to mkqnximage. Both kinds enforce policy/secpol.txt.
+# GOOSE_AUTH=1 (production images only; optional GOOSE authentication,
+# docs/GOOSE_AUTH.md): the guard gets -k /data/demo/goose.key and the receive
+# allowlist in slm.xml, and the key from $GOOSE_KEY_FILE (default
+# $WORK/goose-auth/goose.key, 32 random bytes made here if missing, never in
+# the repository) goes into the image with owner uid 1101, group 0, mode 400.
+# The boot script then also prints the guard's authentication line. Without
+# GOOSE_AUTH=1 the build files are the same as without this feature.
 #
 # How the production image is made (mkqnximage's documented hooks, files in
 # $VM_DIR/local/snippets):
@@ -74,6 +81,18 @@ else
     cp "scripts/guest/slm-$ROLE.xml" "$ST/slm.xml"
     # The production guard never gets the test hook (-H, DCMD_GOOSE_TEST_HANG).
     grep -q '<SLM:args>-H' "$ST/slm.xml" && { echo "ERROR: test hook -H in slm.xml"; exit 1; }
+    KEYLINE=""
+    if [ "${GOOSE_AUTH:-0}" = 1 ]; then
+        GOOSE_KEY_FILE="${GOOSE_KEY_FILE:-$WORK/goose-auth/goose.key}"
+        if [ ! -f "$GOOSE_KEY_FILE" ]; then
+            mkdir -p "$(dirname "$GOOSE_KEY_FILE")"
+            ( umask 077; head -c 32 /dev/urandom > "$GOOSE_KEY_FILE" )
+        fi
+        [ "$(stat -c %s "$GOOSE_KEY_FILE")" = 32 ] || { echo "ERROR: $GOOSE_KEY_FILE is not 32 bytes"; exit 1; }
+        sed -i 's#<SLM:args>-i vtnet1#<SLM:args>-i vtnet1 -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30#' "$ST/slm.xml"
+        grep -q -- '<SLM:args>-i vtnet1 -k /data/demo/goose.key' "$ST/slm.xml" || { echo "ERROR: -k not in slm.xml"; exit 1; }
+        KEYLINE="[uid=1101 gid=0 perms=400] demo/goose.key=$GOOSE_KEY_FILE"
+    fi
     # startup.sh without the remote-access services (sshd, qconn, gdbserver)
     # and without the root shells on the serial consoles.
     awk '/^echo "---> Starting sshd"/ {skip=1; print "# sshd, qconn and gdbserver removed for the production image (scripts/build-image.sh)"}
@@ -97,7 +116,14 @@ EOF
 [uid=0 gid=0 perms=444] demo/slm.xml=$ST/slm.xml
 [uid=0 gid=1100 perms=440] demo/mms.pw=$MMS_PW_FILE
 EOF
+    [ -n "$KEYLINE" ] && echo "$KEYLINE" >> "$DIR/local/snippets/data_files.custom"
     cp scripts/image/post_start.custom "$DIR/local/snippets/post_start.custom"
+    if [ -n "$KEYLINE" ]; then
+        # Show the guard's authentication line (or its refusal) on the console.
+        sed -i 's#^echo "---> qnx-iec61850: boot done"#echo "---> qnx-iec61850: goose_guard authentication"\ngrep -h -e "authentication on" -e "not starting" -e "replay state" /data/demo/log/goose_guard.log\n&#' \
+            "$DIR/local/snippets/post_start.custom"
+        grep -q 'goose_guard authentication' "$DIR/local/snippets/post_start.custom" || { echo "ERROR: post_start edit failed"; exit 1; }
+    fi
     # slm needs libexpat. Started from the boot script with a security type,
     # the dynamic loader does not use LD_LIBRARY_PATH (the library in
     # /system/lib is not found), so the library also goes into the IFS.
