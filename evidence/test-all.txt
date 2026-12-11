@@ -1,5 +1,6 @@
-# 2026-12-11 scripts/test-all.sh on the development machine (WSL2, KVM, QNX SDP 8.0)
-## tier 3 (full)
+# 2026-12-11 scripts/test-all.sh 3 on the development machine (WSL2, KVM, QNX SDP 8.0), run after the
+# QNX packages com.qnx.qnx800.target.qemuvirt and com.qnx.qnx800.osr.libyuv were installed: rebuilds the
+# library, apps and dev image and reruns every test.
 Step           Result Detail
 lib-host       PASS  Build OK: ~/qnx-work/build/host
 apps-host      PASS  
@@ -8,7 +9,7 @@ host-tests     PASS  RESULT: PASS
 static         PASS  RESULT: PASS
 secret-scan    PASS  RESULT: PASS
 fuzz-short     PASS  
-redecode       FAIL  RESULT: FAIL
+redecode       PASS  RESULT: PASS
 notime         PASS  
 lib-qnx        PASS  Build OK: ~/qnx-work/build/qnx
 apps-qnx       PASS  
@@ -28,20 +29,4 @@ access         PASS  RESULT: PASS
 demo           PASS  Done: 14 of 14 steps ok. Logs: ~/qnx-work/demo
 prod           PASS  RESULT: PASS
 
-25 of 26 steps passed (tier 3).
-
-# The redecode step above ran an older copy of its check, which did not know that
-# relay-run and selfheal print a frame table; the fixed check passed in this tier 1 rerun:
-## tier 1 (rerun right after)
-Step           Result Detail
-lib-host       PASS  Build OK: ~/qnx-work/build/host
-apps-host      PASS  
-host-selftest  PASS  # SUMMARY: 25 passed, 0 failed.
-host-tests     PASS  RESULT: PASS
-static         PASS  RESULT: PASS
-secret-scan    PASS  RESULT: PASS
-fuzz-short     PASS  
-redecode       PASS  RESULT: PASS
-notime         PASS  
-
-9 of 9 steps passed (tier 1).
+26 of 26 steps passed (tier 3).

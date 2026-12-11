@@ -7,9 +7,11 @@
 # Needs: scripts/build-libiec61850.sh qnx-aarch64le, qemu-system-aarch64.
 # Image: $QNX_WORK/vm-arm (not in git). ssh: 127.0.0.1:2224.
 # Writes evidence/arm-selftest.txt and evidence/arm-boot.txt (console, no times).
-# Not run yet (2026-12-11): mkqnximage stops with "Host file 'startup-qemu-virt'
-# not available". Our SDP install has no aarch64le startup program; the QEMU
-# virt board support package has to be installed in QNX Software Center first.
+# Needs, for aarch64le in the SDP: startup-qemu-virt (QNX package
+# com.qnx.qnx800.target.qemuvirt) and devb-virtio, the virtio block driver
+# that mkqnximage's QEMU image starts to mount its disk (not installed here on
+# 2026-12-11: the guest boots the IFS but cannot mount /system or /data).
+# The ARM image has no security policy: it only runs the library self-test.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh >/dev/null
@@ -20,6 +22,9 @@ SRC="$WORK/src/libiec61850-1.6.2.1"
 STAGE="$WORK/stage/iec61850-arm"
 EV=evidence
 command -v qemu-system-aarch64 >/dev/null || { echo "qemu-system-aarch64 not installed: skipped"; exit 2; }
+for f in boot/sys/startup-qemu-virt sbin/devb-virtio; do
+    [ -e "$QNX_TARGET/aarch64le/$f" ] || { echo "\$QNX_TARGET/aarch64le/$f not installed (QNX package needed): skipped"; exit 2; }
+done
 [ -d "$BUILD/examples" ] || scripts/build-libiec61850.sh qnx-aarch64le > "$WORK/arm-lib.log" 2>&1
 
 if [ "${SKIP_IMAGE:-0}" != 1 ]; then
@@ -59,6 +64,7 @@ ssh "${SSHA[@]}" root@127.0.0.1 "rm -rf /data/iec61850 && mkdir -p /data/iec6185
 tar -C "$STAGE" -cf - . | ssh "${SSHA[@]}" root@127.0.0.1 "cd /data/iec61850 && tar -xf -"
 {
   echo "# $(date -u +%F) libiec61850 self-test on QNX 8.0 aarch64le under qemu-system-aarch64 ($MACH, $CPU, TCG, no KVM)"
+  echo "# Image: mkqnximage --arch=aarch64le, no security policy; upstream examples built by scripts/build-libiec61850.sh qnx-aarch64le"
   ssh "${SSHA[@]}" root@127.0.0.1 'uname -a; sh /data/iec61850/selftest.sh'
 } > "$EV/arm-selftest.txt" 2>&1 || true
 kill "$(cat "$DIR/qemu.pid")" 2>/dev/null || true

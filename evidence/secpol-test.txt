@@ -9,19 +9,19 @@ ls: /dev/secpolgenerate: No such file or directory
  1155074       1102       1100 relay_t          relay             
 ## guest B: our processes
      pid        uid        gid type             name              
- 1064981       1101       1100 goose_guard_t    goose_guard       
- 1114132       1103       1100 breaker_t        breaker           
+ 1060886       1101       1100 goose_guard_t    goose_guard       
+ 1110036       1103       1100 breaker_t        breaker           
 ## guard start lines
 A: goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1081365 uid 1101, SCHED_FIFO 40
 goose_guard: write rule: uid 1102 may send APPID 0x3001 to 01:0c:cd:01:00:30
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 B: goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1064981 uid 1101, SCHED_FIFO 40
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1060886 uid 1101, SCHED_FIFO 40
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 ## /dev/bpf and /dev/goose on guest A (owner, mode and ACL come from mount_point rules in the policy)
-crw-rw----+ 1 33   33   0,   1 2026-12-11 16:13 /dev/bpf
-crw-rw----+ 1 1101 1100 0,   1 2026-12-11 16:13 /dev/goose
+crw-rw----+ 1 33   33   0,   1 2026-12-11 18:57 /dev/bpf
+crw-rw----+ 1 1101 1100 0,   1 2026-12-11 18:57 /dev/goose
 # file: /dev/bpf
 # owner: 33
 # group: 33
@@ -146,7 +146,7 @@ relay.1155074                relay      0  relay: starting pid 1155074 uid 1102,
 ## breaker output (guest B)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1114132 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1110036 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
@@ -155,7 +155,7 @@ breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)
 breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
 breaker: GOOSE state change stNum=2 trip=true current=800.0 A
 breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
-breaker: SUMMARY messages=11 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=0 position=open opCnt=1
+breaker: SUMMARY messages=12 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=0 position=open opCnt=1
 
 ## ssh to port 2222 with password or keyboard-interactive only
 Warning: Permanently added '[127.0.0.1]:2222' (ED25519) to the list of known hosts.

@@ -1,0 +1,20 @@
+# 2026-12-11 serial console of the aarch64le QEMU guest (mkqnximage --arch=aarch64le, qemu-system-aarch64, TCG).
+# The IFS boots; devb-virtio is not installed for aarch64le, so /system and /data cannot be mounted.
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+---> Starting devb
+/proc/boot/startup.sh[26]: devb-virtio: cannot execute - No such file or directory
+# Unable to access /dev/hd0
+---> Mounting file systems
+---> Mounting file systems
+mount: Can't mount /boot (type qnx6) 
+mount: Possible reason: Invalid argument 
+mount: Can't mount /system (type qnx6) 
+mount: Possible reason: Invalid argument 
+mount: Can't mount /data (type qnx6) 
+mount: Possible reason: Invalid argument 
+/proc/boot/mount_fs.sh[54]: /system/bin/cleanup_tmp: cannot execute - No such file or directory
+No system file system, giving up.
+Startup complete
+Unable to start "uname" (2)
