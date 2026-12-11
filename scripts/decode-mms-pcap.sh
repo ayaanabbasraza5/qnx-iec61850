@@ -20,10 +20,10 @@ echo "## MMS PDU count: $N (tshark dissector errors: $BAD)"
 if [ "$BAD" -gt 0 ]; then
     echo "## Frames where tshark's MMS dissector stopped (sender, size):"
     tshark -r "$P" -Y '_ws.malformed && mms' -T fields -e frame.number -e ip.src -e tcp.len 2>/dev/null
-    echo "# Note: these are 'recursion_depth <= 100' assertions inside tshark's MMS dissector on"
-    echo "# nested structure/type-spec PDUs. They also occur on frames sent by the Linux client"
-    echo "# (10.0.2.2), and the libiec61850 peers decoded every message, so this is a tshark"
-    echo "# limitation, not malformed traffic. (Not re-checked with a newer Wireshark yet.)"
+    echo "# Note: with tshark 4.2.2 these were 'recursion_depth <= 100' assertions inside tshark's"
+    echo "# MMS dissector on nested structure/type-spec PDUs, also on frames sent by the Linux"
+    echo "# client (10.0.2.2); the libiec61850 peers decoded every message. tshark 4.6.9 decodes"
+    echo "# the same capture with 0 errors."
 fi
 echo
 echo "## Full decode of the first MMS read of GGIO1\$MX\$AnIn1\$mag\$f (request + response)"

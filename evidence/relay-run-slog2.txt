@@ -13,16 +13,16 @@ relay.1048596                relay      0  relay: GOOSE state change sent stNum=
 relay.1048596                relay      0  relay: stopping, last stNum=3 sqNum=10, GOOSE send errors 0
 
 # slog2info -b breaker (guest B)
-breaker.1024020              breaker*     0  breaker: starting pid 1024020 uid 1103, GOOSE on /dev/goose, MMS port 102
-breaker.1024020              breaker      0  breaker: MMS server listening on port 102, breaker CLOSED
-breaker.1024020              breaker      0  breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
-breaker.1024020              breaker      0  breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
-breaker.1024020              breaker      0  breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
-breaker.1024020              breaker      0  breaker: GOOSE state change stNum=2 trip=true current=800.0 A
-breaker.1024020              breaker      0  breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
-breaker.1024020              breaker      0  breaker: MMS close refused, trip still active
-breaker.1024020              breaker      0  breaker: GOOSE state change stNum=3 trip=false current=100.0 A
-breaker.1024020              breaker      0  breaker: CLOSED (MMS control)
-breaker.1024020              breaker      0  breaker: ALARM GOOSE lost: no valid message for <n> ms (TAL 2000 ms)
-breaker.1024020              breaker      0  breaker: GOOSE supervision OK again after a gap of <n> ms (alarm cleared)
-breaker.1024020              breaker      0  breaker: SUMMARY messages=22 sequenceErrors=0 publisherRestarts=0 alarms=1 maxGap=<n> ms position=closed opCnt=1
+breaker.1032212              breaker*     0  breaker: starting pid 1032212 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker.1032212              breaker      0  breaker: MMS server listening on port 102, breaker CLOSED
+breaker.1032212              breaker      0  breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
+breaker.1032212              breaker      0  breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
+breaker.1032212              breaker      0  breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
+breaker.1032212              breaker      0  breaker: GOOSE state change stNum=2 trip=true current=800.0 A
+breaker.1032212              breaker      0  breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
+breaker.1032212              breaker      0  breaker: MMS close refused, trip still active
+breaker.1032212              breaker      0  breaker: GOOSE state change stNum=3 trip=false current=100.0 A
+breaker.1032212              breaker      0  breaker: CLOSED (MMS control)
+breaker.1032212              breaker      0  breaker: ALARM GOOSE lost: no valid message for <n> ms (TAL 2000 ms)
+breaker.1032212              breaker      0  breaker: GOOSE supervision OK again after a gap of <n> ms (alarm cleared)
+breaker.1032212              breaker      0  breaker: SUMMARY messages=22 sequenceErrors=0 publisherRestarts=0 alarms=1 maxGap=<n> ms position=closed opCnt=1

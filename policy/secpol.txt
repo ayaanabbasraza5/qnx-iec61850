@@ -6,7 +6,8 @@
 # rules in /dev/secpolgenerate/policy. The system-service rules below are that
 # output from guest A, unchanged. Edited or added by hand, marked "# ADDED":
 #   - breaker_t (recorded on guest B), intruder_t (negative test)
-#   - user_root_t: may start the guard, breaker and intruder with their types
+#   - user_root_t: may start the guard, relay, breaker and intruder with their
+#     types, and may bind port 102 (upstream example servers in the earlier tests)
 #   - mount_point rules for /dev/bpf and /dev/goose (owner, mode, ACL)
 #
 # Our types and users (numeric uids, not in /etc/passwd):
@@ -597,6 +598,8 @@ allow user_root_t self:ability {
     settypeid:goose_guard_t,slm_t,breaker_t,intruder_t,relay_t   # ADDED breaker_t, intruder_t, relay_t
     iofunc/chown
     network/admin
+    network/privport   # ADDED: the upstream example servers in the self-test, MMS demo and
+                       # GOOSE demos are started from the root login and listen on port 102
 };
 allow user_root_t self:ability {
     gain_priv:pathspace,prot_exec,map_fixed,public_channel

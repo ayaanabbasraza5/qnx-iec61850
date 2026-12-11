@@ -64,35 +64,12 @@ RX=$(grep -c '^rx ' "$EV/goose-2guest-sub.txt" || true)
 NB=$(tshark -r "$EV/goose-2guest.pcap" 2>/dev/null | wc -l)
 NA=$(tshark -r "$PCAP_A" -Y goose 2>/dev/null | wc -l)
 {
-  echo "# tshark $(tshark --version | head -1 | awk '{print $3}'); evidence pcap = vtnet1 of guest B (receiver side)"
-  echo "# file sha256 $(sha256sum "$EV/goose-2guest.pcap" | cut -c1-64)"
+  echo "# evidence pcap = vtnet1 of guest B (receiver side)"
   echo "# publisher sent $TX messages; frames on B's NIC: $NB; subscriber printed $RX; subscriber exit code $SUB_RC"
   echo "# guest A's NIC capture has $NA GOOSE frames: filter-dump on A records each frame twice, once sent"
   echo "# and once looped back by the host multicast socket (not committed; see docs/DECISIONS.md)"
   echo
-  echo "# NOTE: tshark 4.2.2 marks these frames malformed. Its GOOSE dissector hits its own assertion"
-  echo "# (packet-goose.c: recursion_depth <= 100) inside allData after the first data value. All header"
-  echo "# fields (EtherType 0x88b8, APPID, gocbRef, TAL, stNum, sqNum, confRev) decode; the hex dump at the"
-  echo "# end shows allData (tag ab) = boolean (83), integer (85), utc-time (91). The same assertion hit"
-  echo "# the MMS capture (evidence/mms-demo-tshark.txt). Not re-checked with a newer Wireshark."
-  echo
-  echo "## Protocol hierarchy"
-  tshark -r "$EV/goose-2guest.pcap" -q -z io,phs 2>/dev/null | sed -n '/^eth/,/^=/p'
-  echo "## All frames: EtherType inside the 802.1Q tag, APPID, stNum, sqNum, value of data set member 0 (trip)"
-  tshark -r "$EV/goose-2guest.pcap" -T fields -E header=y -e frame.number -e frame.time_relative \
-      -e eth.src -e eth.dst -e vlan.etype -e goose.appid -e goose.stNum -e goose.sqNum -e goose.boolean 2>/dev/null
-  echo
-  echo "## stNum/sqNum check over the capture (same stNum -> sqNum+1; stNum+1 -> sqNum 0)"
-  tshark -r "$EV/goose-2guest.pcap" -T fields -e goose.stNum -e goose.sqNum 2>/dev/null | awk '
-      NR==1 {print "frame 1: stNum " $1 " sqNum " $2 " (first)"; s=$1; q=$2; next}
-      { r = ($1==s && $2==q+1) ? "ok" : ($1==s+1 && $2==0) ? "STATE CHANGE ok" : "ERROR"; if (r=="ERROR") e++;
-        if (r!="ok") print "frame " NR ": stNum " $1 " sqNum " $2 " -> " r; s=$1; q=$2 }
-      END {print "frames " NR ", sequence errors " e+0}'
-  echo
-  echo "## Full decode of the first state-change frame (stNum 2, sqNum 0)"
-  tshark -r "$EV/goose-2guest.pcap" -Y 'goose.stNum==2 && goose.sqNum==0' -O eth,vlan,goose 2>/dev/null
-  echo "## Hex dump of the same frame"
-  tshark -r "$EV/goose-2guest.pcap" -Y 'goose.stNum==2 && goose.sqNum==0' -x 2>/dev/null | sed -n '/^0000/,$p'
+  scripts/decode-goose-pcap.sh "$EV/goose-2guest.pcap"
 } > "$EV/goose-2guest-tshark.txt"
 
 echo "publisher sent $TX, B's NIC saw $NB, subscriber printed $RX"
