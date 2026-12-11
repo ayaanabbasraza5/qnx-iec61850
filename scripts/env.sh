@@ -3,8 +3,16 @@ QNX_SDP="${QNX_SDP:-$HOME/qnx800}"
 WORK="${QNX_WORK:-$HOME/qnx-work}"
 VM_DIR="$WORK/vm"                 # mkqnximage output (not in git)
 SSH_KEY="$WORK/ssh/id_ed25519"    # dedicated key for the guest (not in git)
-SSH_PORT="${SSH_PORT:-2222}"      # host port forwarded to guest :22
-MMS_PORT="${MMS_PORT:-10102}"     # host port forwarded to guest :102 (MMS)
+# GUEST=a (default) is the main guest (mkqnximage output); GUEST=b is a second guest
+# that boots the same kernel image from its own copy of the disk ($WORK/vm-b).
+GUEST="${GUEST:-a}"
+if [ "$GUEST" = b ]; then
+    SSH_PORT="${SSH_PORT:-2223}"; MMS_PORT="${MMS_PORT:-10103}"; STATE_DIR="$WORK/vm-b"
+else
+    SSH_PORT="${SSH_PORT:-2222}"; MMS_PORT="${MMS_PORT:-10102}"; STATE_DIR="$VM_DIR/output"
+fi
+# SSH_PORT: host port -> guest :22; MMS_PORT: host port -> guest :102 (MMS)
+# STATE_DIR: disk (disk-qemu.vmdk), qemu.pid and console.log of this guest
 VM_RAM="${VM_RAM:-1G}"
 VM_CPUS="${VM_CPUS:-2}"
 

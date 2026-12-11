@@ -1,4 +1,4 @@
-# tshark 4.2.2; file sha256 531d52308ab49d7387ace92bcadfe136865d9cbb1b436d261f2be26d6f78f868
+# tshark 4.2.2; file sha256 c835729d3a37d2809b0849ab4cfba68249b91295bbab548d9a0914d4ff99d956
 ## frames (all GOOSE, EtherType 0x88b8 inside an 802.1Q tag)
 frame.number	eth.src	eth.dst	vlan.priority	vlan.etype	goose.appid	goose.gocbRef	goose.stNum	goose.sqNum
 1	52:54:00:12:34:56	01:0c:cd:01:00:01	4	0x88b8	0x03e8	simpleIOGenericIO/LLN0$GO$gcbAnalogValues	1	0
