@@ -6,4 +6,11 @@ Applying 0002-hal-socket-bsd-use-POLLIN.patch
 patching file hal/socket/bsd/socket_bsd.c
 Applying 0003-hal-filesystem-QNX-no-d_type.patch
 patching file hal/filesystem/linux/file_provider_linux.c
+Applying 0004-examples-no-NULL-for-printf-s.patch
+patching file examples/server_example_basic_io/server_example_basic_io.c
+patching file examples/server_example_files/server_example_files.c
+Applying 0005-hal-ethernet-bsd-cloning-bpf-and-nonblock.patch
+patching file hal/ethernet/bsd/ethernet_bsd.c
+Applying 0006-hal-ethernet-bsd-bpf-filter-accept-vlan-tagged.patch
+patching file hal/ethernet/bsd/ethernet_bsd.c
 Source ready: /home/syedayaan/qnx-work/src/libiec61850-1.6.2.1

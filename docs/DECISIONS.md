@@ -10,3 +10,5 @@
 - 2026-12-11: Features off for now: TLS (mbedTLS is not fetched, so CONFIG_MMS_SUPPORT_TLS stays off), R-GOOSE, R-SMV and the SNTP client (all need mbedTLS or are out of scope). Upstream unit tests are not in the release tarball, so the upstream examples are run as the test suite (scripts/guest/selftest.sh).
 - 2026-12-11: Fix the upstream examples' printf("%s", NULL) (patch 0004) instead of working around it. glibc prints "(null)" but QNX libc crashes, and the crash made two QNX servers die.
 - 2026-12-11: Capture MMS with QEMU filter-dump on the guest NIC (no root; host dumpcap has no capture rights). The evidence pcap keeps only tcp/102.
+- 2026-12-11: GitHub repo ayaanabbasraza5/qnx-iec61850 is the remote. Its initial commit (GPL-3.0 LICENSE, README) was merged into our history; LICENSE is kept byte-identical so GitHub shows GPL-3.0. Commit identity uses the GitHub noreply address. Push at each working milestone.
+- 2026-12-11: GOOSE on QNX uses the upstream BSD BPF Ethernet HAL with two fixes (patches 0005, 0006) instead of a new QNX-specific HAL. The BPF filter fix (802.1Q tagged frames) applies to all BSDs, so it is an upstream candidate.

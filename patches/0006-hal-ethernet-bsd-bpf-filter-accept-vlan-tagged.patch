@@ -1,0 +1,59 @@
+--- a/hal/ethernet/bsd/ethernet_bsd.c	2026-12-11 <time> +0500
++++ b/hal/ethernet/bsd/ethernet_bsd.c	2026-12-11 <time> +0500
+@@ -153,8 +153,9 @@
+         /* Enable Ethertype filter. */
+         self->bpfProgram.bf_insns[6].k = 1;
+ 
+-        /* Set protocol. */
++        /* Set protocol (untagged frames and IEEE 802.1Q tagged frames). */
+         self->bpfProgram.bf_insns[9].k = etherType;
++        self->bpfProgram.bf_insns[12].k = etherType;
+ 
+         return activateBpdFilter(self);
+     }
+@@ -220,18 +221,23 @@
+ 
+         /* Load 4 bytes starting at offest 2 into the accu and compare it with 4 bytes of the destination address. */
+         {0x20, 0, 0, 0x00000002},   /* A1:  ld [2] */
+-        {0x15, 0, 7, 0x00000000},   /*      jeq #0, A2, KO */
++        {0x15, 0, 10, 0x00000000},  /*      jeq #0, A2, KO */
+ 
+         /* Load 2 bytes starting at offest 0 into the accu and compare it with 2 bytes of the destination address. */
+         {0x28, 0, 0, 0x00000000},   /* A2:  ldh [0] */
+-        {0x15, 0, 5, 0x00000000},   /*      jeq #0, P0, KO */
++        {0x15, 0, 8, 0x00000000},   /*      jeq #0, P0, KO */
+ 
+         /* Load 0 into accumulator. Change to 1 to enable ethernet protocol filter. */
+         {0x00, 0, 0, 0x00000000},   /* P0:  ld #0 */
+-        {0x15, 2, 0, 0x00000000},   /*      jeq #0, OK, P1 */
++        {0x15, 5, 0, 0x00000000},   /*      jeq #0, OK, P1 */
+ 
+         /* Load 2 bytes starting at offset 12 into the accu and compare it with the given ethertype. */
+         {0x28, 0, 0, 0x0000000c},   /* P1:  ldh [12] */
++        {0x15, 3, 0, 0x00000000},   /*      jeq #0, OK, V0 */
++
++        /* IEEE 802.1Q tagged frame (GOOSE/SV usually are): compare the ethertype after the tag. */
++        {0x15, 0, 3, 0x00008100},   /* V0:  jeq #0x8100, V1, KO */
++        {0x28, 0, 0, 0x00000010},   /* V1:  ldh [16] */
+         {0x15, 0, 1, 0x00000000},   /*      jeq #0, OK, KO */
+ 
+         /* Accept packet. */
+@@ -251,6 +257,9 @@
+          * P0: ld #0
+          *     jeq #0, OK, P1
+          * P1: ldh [12]
++         *     jeq #0, OK, V0
++         * V0: jeq #0x8100, V1, KO
++         * V1: ldh [16]
+          *     jeq #0, OK, KO
+          * OK: ret #65535
+          * KO: ret #0
+@@ -272,7 +281,7 @@
+         return NULL;
+     }
+     memcpy(self->bpfProgram.bf_insns, &destAddrFiltCode, sizeof(destAddrFiltCode));
+-    self->bpfProgram.bf_len = 12;
++    self->bpfProgram.bf_len = sizeof(destAddrFiltCode) / sizeof(destAddrFiltCode[0]);
+ 
+     /* Try the cloning BPF device first (FreeBSD, QNX io-sock), then fall back
+      * to the first unused numbered BPF device node (older BSDs, macOS). */
