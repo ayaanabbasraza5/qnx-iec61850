@@ -27,23 +27,23 @@ FAILS=0
 [ -x "$M" ] || scripts/build-apps.sh host >/dev/null
 stage_apps relay breaker goose_guard
 guests_up
-gscp a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" "$QNX_TARGET/x86_64/usr/sbin/slm" scripts/guest/relay-slm.xml root@127.0.0.1:/data/demo/
-gscp b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" root@127.0.0.1:/data/demo/
+install_apps a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" "$QNX_TARGET/x86_64/usr/sbin/slm" scripts/guest/relay-slm.xml
+install_apps b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard"
 start_guard a > /dev/null
 start_guard b > /dev/null
 
-gssh b 'exec /data/demo/breaker -i /dev/goose' > "$EV/selfheal-breaker.txt" 2>&1 &
+gssh b "exec $RUN_BREAKER" > "$EV/selfheal-breaker.txt" 2>&1 &
 BRK=$!
 sleep 1
-gssh a 'cd /data/demo && rm -f relay.log && ./slm -R 20/min relay-slm.xml < /dev/null > slm.out 2>&1 &'
+gssh a "rm -f /data/demo/log/relay.log; $RUN_SLM < /dev/null > /data/demo/slm.out 2>&1 &"
 sleep 3
 
 {
   echo "# $(date -u +%FT%TZ) self-healing: slm restarts the relay; relay killed $KILLS times with SIGKILL"
   echo "# slm: $(gssh a 'ls -l /data/demo/slm' | awk '{print $5" bytes"}') copied from \$QNX_TARGET/x86_64/usr/sbin/slm (SDP 8.0)"
-  echo "# slm config (scripts/guest/relay-slm.xml): repair=restart, slm -R 20/min"
+  echo "# slm config (scripts/guest/relay-slm.xml): repair=restart, relay as uid 1102 type relay_t; slm -R 20/min, type slm_t"
   echo "## processes before the first kill"
-  gssh a 'pidin -f an' | grep -E 'slm|relay'
+  gssh a 'pidin -f an_' | grep -E 'slm|relay'
   echo
 } > "$OUT"
 
@@ -55,7 +55,7 @@ for i in $(seq 1 "$KILLS"); do
 done
 echo >> "$OUT"
 echo "## processes after the last restart" >> "$OUT"
-gssh a 'pidin -f an' | grep -E 'slm|relay' >> "$OUT"
+gssh a 'pidin -f an_' | grep -E 'slm|relay' >> "$OUT"
 echo >> "$OUT"
 
 res=$("$M" 127.0.0.1 10102 read QNXRelayA/PTOC1.Op.general ST 2>&1 || true)
@@ -70,7 +70,7 @@ wait "$BRK" 2>/dev/null || true
   echo "# slog2info -b slm (guest A)"; gssh a 'slog2info -b slm'
   echo; echo "# slog2info -b relay (guest A, all relay processes)"; gssh a 'slog2info -b relay'
 } > "$EV/selfheal-slog2.txt" 2>&1
-gssh a 'slay slm' >/dev/null 2>&1 || true
+gssh a 'slay slm' >/dev/null 2>&1 || true   # slay exits with the number of processes signalled
 guests_down
 
 # Delay on A: each slm 'terminated by uncaught signal' line -> the next "first GOOSE message sent" line.

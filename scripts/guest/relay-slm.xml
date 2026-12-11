@@ -1,12 +1,16 @@
 <!-- System Launch Manager (slm) configuration for the relay on guest A.
-     slm starts the relay and restarts it when it dies abnormally (any death
-     not requested through slmctl). Start: slm -R 20/min relay-slm.xml -->
+     slm starts the relay as uid 1102 (group 1100) with security type relay_t
+     and restarts it when it dies abnormally (any death not requested through
+     slmctl). Start: on -T slm_t slm -R 20/min relay-slm.xml
+     On an image without a security policy the type is ignored. -->
 <SLM:system>
   <SLM:component name="relay">
     <SLM:command>/data/demo/relay</SLM:command>
     <SLM:args>-i /dev/goose</SLM:args>
-    <SLM:stdout iomode="a">/data/demo/relay.log</SLM:stdout>
-    <SLM:stderr iomode="a">/data/demo/relay.log</SLM:stderr>
+    <SLM:user>1102:1100</SLM:user>
+    <SLM:type>relay_t</SLM:type>
+    <SLM:stdout iomode="a">/data/demo/log/relay.log</SLM:stdout>
+    <SLM:stderr iomode="a">/data/demo/log/relay.log</SLM:stderr>
     <SLM:repair>restart</SLM:repair>
   </SLM:component>
 </SLM:system>

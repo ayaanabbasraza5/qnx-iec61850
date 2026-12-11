@@ -6,7 +6,10 @@
 #   guests_up              (re)boot both guests with the GOOSE NIC vtnet1;
 #                          set PCAP_A / PCAP_B first to record vtnet1 of each guest
 #   guests_down            stop both guests
+#   install_apps a|b <files...>  copy files to /data/demo, set owners for the demo uids
 #   start_guard a|b        start goose_guard (/dev/goose on vtnet1) from /data/demo
+# The image enforces policy/secpol.txt, so each program starts with its own
+# security type and a non-root uid (see RUN_* below and the policy header).
 # Guest A: ssh 127.0.0.1:2222, MMS 127.0.0.1:10102. Guest B: 2223 and 10103.
 GOOSE_NETSPEC="mcast=230.0.0.1:12345,localaddr=127.0.0.1"
 
@@ -31,7 +34,7 @@ guests_down() {
 
 guests_up() {
     guests_down
-    scripts/make-guest-b.sh >/dev/null
+    scripts/make-guest-b.sh --force >/dev/null   # B = fresh copy of A, so both run the same image
     rm -f "${PCAP_A:-/nonexistent}" "${PCAP_B:-/nonexistent}"
     ( unset SSH_PORT MMS_PORT STATE_DIR
       GUEST=a GOOSE_NET="$GOOSE_NETSPEC" GOOSE_MAC=52:54:00:61:85:0a GOOSE_PCAP="${PCAP_A:-}" scripts/start-qemu.sh )
@@ -43,7 +46,20 @@ guests_up() {
     done
 }
 
+RUN_GUARD="on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1"
+RUN_RELAY="on -T relay_t -u 1102:1100 /data/demo/relay -i /dev/goose"
+RUN_BREAKER="on -T breaker_t -u 1103:1100 /data/demo/breaker -i /dev/goose"
+RUN_SLM="on -T slm_t /data/demo/slm -R 20/min /data/demo/relay-slm.xml"
+
+install_apps() {
+    local g=$1; shift
+    gscp "$g" "$@" root@127.0.0.1:/data/demo/
+    # Programs readable and executable by all; relay log directory owned by the relay's uid.
+    gssh "$g" 'chmod 755 /data/demo /data/demo/*; mkdir -p /data/demo/log;
+               chown 1102:1100 /data/demo/log; chmod 770 /data/demo/log'
+}
+
 start_guard() {
-    gssh "$1" '/data/demo/goose_guard -i vtnet1 < /dev/null > /data/demo/guard.log 2>&1 &
-               waitfor /dev/goose 5 && cat /data/demo/guard.log'
+    gssh "$1" "$RUN_GUARD < /dev/null > /data/demo/guard.log 2>&1 &
+               waitfor /dev/goose 5 && cat /data/demo/guard.log"
 }

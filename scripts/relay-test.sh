@@ -24,8 +24,8 @@ FAILS=0
 [ -x "$WORK/build/apps-qnx/relay" ] || scripts/build-apps.sh qnx >/dev/null
 stage_apps relay breaker goose_guard
 guests_up
-gscp a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" root@127.0.0.1:/data/demo/
-gscp b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" root@127.0.0.1:/data/demo/
+install_apps a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard"
+install_apps b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard"
 start_guard a > /dev/null
 start_guard b > /dev/null
 
@@ -44,10 +44,10 @@ check() {
 relay() { "$M" 127.0.0.1 10102 "$@"; }
 brk()   { "$M" 127.0.0.1 10103 "$@"; }
 
-gssh b 'exec /data/demo/breaker -i /dev/goose' > "$EV/relay-run-breaker.txt" 2>&1 &
+gssh b "exec $RUN_BREAKER" > "$EV/relay-run-breaker.txt" 2>&1 &
 BRK=$!
 sleep 1
-gssh a 'exec /data/demo/relay -i /dev/goose' > "$EV/relay-run-relay.txt" 2>&1 &
+gssh a "exec $RUN_RELAY" > "$EV/relay-run-relay.txt" 2>&1 &
 REL=$!
 sleep 3
 
@@ -55,6 +55,9 @@ T="$EV/relay-trip.txt"
 {
   echo "# $(date -u +%FT%TZ) relay (guest A) and breaker (guest B), GOOSE on vtnet1, MMS from the host"
   echo "# Each line: PASS/FAIL, what was checked, then the mmsctl output."
+  echo "# Programs run as non-root with their own security type (policy/secpol.txt):"
+  gssh a 'pidin -f an_' | grep -E 'goose_guard|relay' | sed 's/^/#   A /'
+  gssh b 'pidin -f an_' | grep -E 'goose_guard|breaker' | sed 's/^/#   B /'
   echo "# Threads (pidin): the protection and supervision threads run SCHED_FIFO at prio 40 ('40f')"
   gssh a 'pidin -p relay' | sed 's/^/#   A /'
   gssh b 'pidin -p breaker' | sed 's/^/#   B /'
