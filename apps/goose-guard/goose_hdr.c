@@ -95,6 +95,7 @@ goose_hdr_parse(const uint8_t* b, size_t n, struct goose_hdr* h)
     end = p + pduLen;
 
     int have = 0;
+    h->tal = 0;
     while (p < end) {
         uint8_t tag = *p++;
         size_t len;
@@ -112,6 +113,10 @@ goose_hdr_parse(const uint8_t* b, size_t n, struct goose_hdr* h)
                 t = (t << 8) | p[i];
             h->t = t;
             have |= 1;
+        }
+        else if (tag == 0x81) {
+            if (uintValue(p, len, &h->tal) == -1)
+                return -1;
         }
         else if (tag == 0x85) {
             if (uintValue(p, len, &h->stNum) == -1)

@@ -24,7 +24,10 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - **S7. Threat model.** Done: `docs/THREAT_MODEL.md`.
 - **S2. Hardening.** Done: FORTIFY level 2 and format-security errors for QNX builds; `scripts/hardening-check.sh`, `evidence/hardening.txt`.
 - **S6. Repo hygiene.** Done: `scripts/secret-scan.sh` (gitleaks, `evidence/secret-scan.txt`), `THIRD_PARTY_NOTICES.md`, `SECURITY.md`.
-- **T5. Static analysis.** Done: `scripts/static-check.sh`, `evidence/static-check.txt`; one cppcheck warning and two analyzer warnings fixed.
+- **T5. Static analysis.** Done: `scripts/static-check.sh`, `evidence/static-check.txt`; one cppcheck warning and two analyzer warnings fixed. Corrected afterwards: four demo files had not compiled under the qcc analyzer (missing include folder); now all compile, 0 warnings.
+- **Stretch: T4 soak.** `scripts/soak-test.sh 120`. First 2-hour run: all trip cycles and restarts correct, memory flat, but one expected lost-GOOSE alarm (planned guard kill) failed a wrongly written rule; rule fixed, run repeated (see DECISIONS for the result).
+- **Stretch: goose_top.** Done. `apps/goose-guard/goose_top.c`, new devctl `DCMD_GOOSE_GET_APPIDS` in the guard, `scripts/goose-top-test.sh` 4/4 (`evidence/goose-top.txt`). Replay and supervise tests rerun with the changed guard: pass.
+- **Stretch: aarch64 run.** Not done: the SDP install lacks `startup-qemu-virt` (QEMU aarch64 virt board support, a QNX package the user must install). `scripts/arm-selftest.sh` is ready.
 
 ## Licence: what the user should know
 - History: older commits on the public GitHub repo still contain measured times (restart and gap figures, send offsets, slog2 and tshark time columns, real pcap times). Options: (a) leave history as is and rely on the current files; (b) ask BlackBerry or the hackathon organisers for written approval under 4.6(i), which also settles the pass/fail question; (c) rewrite history (git filter-repo over evidence/ and README, then force-push) and ask GitHub support to purge cached views; this breaks existing clones and links. Nothing was rewritten.
@@ -50,6 +53,9 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - Threat model `docs/THREAT_MODEL.md` (maps to IEC 62351 / IEC 62443 ideas, no compliance claim).
 - Hardening: qcc defaults give full RELRO, canaries, PIE, NX; we add FORTIFY 2 and -Werror=format-security (`evidence/hardening.txt`). qchecksec cannot see FORTIFY in qcc builds (section name), recorded.
 - Static analysis clean after fixes (`evidence/static-check.txt`); secret scan clean over the whole history (`evidence/secret-scan.txt`).
+- goose_top: per-APPID view of what the guard sees (last stNum/sqNum, TAL, within TAL yes/NO, passed and dropped counts) once a second (`evidence/goose-top.txt`). Shows no times.
+- Soak test: two hours of trip cycles with a planned kill every five minutes (`evidence/soak-test.txt`).
+- ARM: compiled for aarch64le only; not run (QEMU aarch64 board support package not installed).
 - Out of scope this week: GOOSE message authentication with keys, MMS over TLS, Sampled Values, SCL configuration, PTP time sync, a web dashboard, comparisons with Linux.
 - Boot-time security self-check on the production image: net_probe as root (intruder_t) and as the relay's uid, results on the serial console.
 - Supervision (`evidence/supervise-test.txt`): kill goose_guard, relay or breaker and slm starts it again; relay and breaker keep running through a guard restart and reopen /dev/goose; a trip still opens the breaker after each restart; frames dropped or delayed past the TAL raise the alarm, which clears when frames return. Limits shown by the same test: slm does not detect a hung program (SIGSTOP), and nothing restarts slm itself.

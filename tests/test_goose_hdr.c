@@ -46,6 +46,7 @@ build(unsigned char* f, unsigned stNum, unsigned sqNum, int vlan)
     const char* gocb = "QNXRelayA/LLN0$GO$gcbTrip";
     f[i++] = 0x80; f[i++] = (unsigned char) strlen(gocb);
     memcpy(f + i, gocb, strlen(gocb)); i += strlen(gocb);
+    f[i++] = 0x81; f[i++] = 2; f[i++] = 0x07; f[i++] = 0xd0;   /* TAL 2000 ms */
     f[i++] = 0x84; f[i++] = 8;
     for (int k = 0; k < 8; k++) f[i++] = (unsigned char) (0x10 + k);
     f[i++] = 0x85; f[i++] = 4;
@@ -89,6 +90,7 @@ main(void)
     n = build(f, 2, 0, 1);
     memset(f + n, 0, 20);
     expect("padded frame parses", goose_hdr_parse(f, n + 20, &h) == 0);
+    expect("TAL read from the frame (2000 ms)", h.tal == 2000);
 
     /* Every truncation of a good frame must be refused, read only inside the buffer. */
     n = build(f, 2, 1, 1);

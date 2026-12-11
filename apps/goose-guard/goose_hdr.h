@@ -18,6 +18,7 @@ struct goose_hdr {
     uint64_t t;        /* header time t as 8 raw bytes, big-endian (seconds, fraction, quality) */
     uint32_t stNum;
     uint32_t sqNum;
+    uint32_t tal;      /* timeAllowedToLive in ms, 0 if the frame has none */
 };
 
 /* Parse frame b[0..n). Returns 0 and fills h on success, -1 if the frame is

@@ -3,10 +3,9 @@ goose_guard: Demonstration only. Not for use in a real substation or any safety-
 goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1081365 uid 1101, SCHED_FIFO 40
 goose_guard: write rule: uid 1102 may send APPID 0x3001 to 01:0c:cd:01:00:30
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
-goose_guard: refused a 60-byte write from pid 1347608: not a GOOSE frame
-goose_guard: refused a 60-byte write from pid 1388568: not a GOOSE frame
+goose_guard: dropped GOOSE appId 0x3001 stNum 1 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 1 sqNum 7 (replay or old frame, 1 dropped so far)
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1048597 uid 1101, SCHED_FIFO 40
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1081365 uid 1101, SCHED_FIFO 40
 goose_guard: write rule: uid 1102 may send APPID 0x3001 to 01:0c:cd:01:00:30
 goose_guard: write rule: uid 0 may send APPID 0x3fff to 01:0c:cd:01:00:3f
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
@@ -23,41 +22,40 @@ goose_guard: dropped GOOSE appId 0x3001 stNum 3 sqNum 16 from 52:54:00:61:85:0a:
 goose_guard: dropped a 75-byte frame: GOOSE header cannot be parsed (1 so far)
 goose_guard: dropped a 1600-byte frame: truncated by BPF or above 1518 bytes (2 so far)
 goose_guard: dropped a 68-byte frame: GOOSE header cannot be parsed (3 so far)
-goose_guard: refused a write from pid 1118233 uid 0: APPID/destination not allowed for this uid
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (1 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (2 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (3 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (4 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (5 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (6 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (7 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (8 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (9 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (10 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (100 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (200 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (300 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (400 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (500 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (600 refused so far)
-goose_guard: refused a write from pid 1155097 uid 0: over 200 frames/s (700 refused so far)
+goose_guard: refused a write from pid 1151001 uid 0: APPID/destination not allowed for this uid
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (1 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (2 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (3 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (4 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (5 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (6 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (7 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (8 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (9 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (10 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (100 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (200 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (300 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (400 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (500 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (600 refused so far)
+goose_guard: refused a write from pid 1187865 uid 0: over 200 frames/s (700 refused so far)
 
 # goose_guard log, guest B
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1081365 uid 1101, SCHED_FIFO 40
 goose_guard: write rule: uid 1102 may send APPID 0x3001 to 01:0c:cd:01:00:30
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
-goose_guard: refused a 60-byte write from pid 1347608: not a GOOSE frame
-goose_guard: refused a 60-byte write from pid 1388568: not a GOOSE frame
+goose_guard: dropped GOOSE appId 0x3001 stNum 1 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 1 sqNum 7 (replay or old frame, 1 dropped so far)
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1032213 uid 1101, SCHED_FIFO 40
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1060886 uid 1101, SCHED_FIFO 40
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 goose_guard: dropped GOOSE appId 0x3001 stNum 2 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 3 sqNum 6 (replay or old frame, 1 dropped so far)
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1179672 uid 1101, SCHED_FIFO 40
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1228824 uid 1101, SCHED_FIFO 40
 goose_guard: write rate limit 200 frames/s per uid; receive replay check OFF (-R)
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1282072 uid 1101, SCHED_FIFO 40
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1314840 uid 1101, SCHED_FIFO 40
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 goose_guard: dropped a 75-byte frame: GOOSE header cannot be parsed (1 so far)
 goose_guard: dropped a 1600-byte frame: truncated by BPF or above 1518 bytes (2 so far)
@@ -70,7 +68,7 @@ goose_guard: dropped GOOSE appId 0x3001 stNum 5 sqNum 10 from 52:54:00:61:85:0a:
 # breaker output (guest B)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1073172 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1101845 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
@@ -82,7 +80,9 @@ breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
 breaker: GOOSE state change stNum=3 trip=false current=100.0 A
 breaker: CLOSED (MMS control)
 breaker: reopened /dev/goose (goose_guard restarted)
+breaker: ALARM GOOSE lost: no valid message within TAL (2000 ms)
 breaker: GOOSE sequence error: stNum 3->3 sqNum 7->9
+breaker: GOOSE supervision OK again (alarm cleared)
 breaker: GOOSE replay or old frame rejected: stNum 2 sqNum 0 trip=true, last accepted stNum 3 sqNum 10 (1 rejected so far)
 breaker: GOOSE message refused: confRev 7, expected 1 (stNum 1048576 sqNum 0, 1 refused so far)
 breaker: GOOSE message refused: data set reference QNXRelayA/LLN0$dsOther, expected QNXRelayA/LLN0$dsTrip (stNum 1048576 sqNum 0, 2 refused so far)
@@ -101,12 +101,12 @@ breaker: OPEN (GOOSE trip stNum=100000, current 800.0 A)
 breaker: ALARM GOOSE lost: no valid message within TAL (2000 ms)
 breaker: publisher restarted (stNum 100000 -> 1)
 breaker: GOOSE supervision OK again (alarm cleared)
-breaker: SUMMARY messages=53 sequenceErrors=3 publisherRestarts=1 replaysRejected=1 inputRefused=5 alarms=2 position=open opCnt=3
+breaker: SUMMARY messages=52 sequenceErrors=3 publisherRestarts=1 replaysRejected=1 inputRefused=5 alarms=3 position=open opCnt=3
 
 # relay output (guest A)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-relay: starting pid 1089556 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay: starting pid 1122324 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
 relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 relay: MMS server listening on port 102, mode TEST (-T)
@@ -129,7 +129,7 @@ relay: GOOSE state change sent stNum=5 trip=false
 relay: stopping, last stNum=5 sqNum=10, GOOSE send errors 0, MMS writes refused 0, associations refused 0
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-relay: starting pid 1277972 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay: starting pid 1310738 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
 relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 relay: MMS server listening on port 102, mode TEST (-T)

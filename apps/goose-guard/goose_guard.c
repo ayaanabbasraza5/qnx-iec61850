@@ -8,7 +8,7 @@
  *     01:0C:CD:01:xx:xx; the source MAC is replaced by the interface MAC.
  *     Anything else is refused with EINVAL and counted.
  *   - read(): receive GOOSE frames (each reader has its own queue of 64 frames).
- *   - devctl(): DCMD_GOOSE_GET_MAC, DCMD_GOOSE_GET_STATS (goose_dev.h).
+ *   - devctl(): DCMD_GOOSE_GET_MAC, DCMD_GOOSE_GET_STATS, DCMD_GOOSE_GET_APPIDS (goose_dev.h).
  * Clients never get the BPF descriptor, so they cannot send other frame types,
  * change the BPF filter or pick another interface.
  *
@@ -108,8 +108,10 @@ static int nRules;
 static struct { uid_t uid; double tokens; uint64_t lastNs; int used; } writers[MAX_WRITERS];
 static unsigned rateLimit = 200;     /* frames per second per writer uid */
 
-#define MAX_APPIDS 32
-static struct { uint16_t appid; uint32_t stNum, sqNum; uint64_t t; int used; } seen[MAX_APPIDS];
+#define MAX_APPIDS GOOSE_MAX_APPIDS
+static struct {
+    uint16_t appid; uint32_t stNum, sqNum, tal, passed, dropped; uint64_t t, lastNs; int used;
+} seen[MAX_APPIDS];
 static int rxCheck = 1;
 
 static const char* ifName;
@@ -293,6 +295,9 @@ rxAccept(const uint8_t* frame, size_t n)
             seen[freeSlot].stNum = h.stNum;
             seen[freeSlot].sqNum = h.sqNum;
             seen[freeSlot].t = h.t;
+            seen[freeSlot].tal = h.tal;
+            seen[freeSlot].lastNs = nowNs();
+            seen[freeSlot].passed = 1;
         }
         return 1;
     }
@@ -300,6 +305,7 @@ rxAccept(const uint8_t* frame, size_t n)
     int backwards = (h.stNum < seen[i].stNum) || (h.stNum == seen[i].stNum && h.sqNum <= seen[i].sqNum);
     if (rxCheck && backwards && !restart) {
         stats.rxReplayDropped++;
+        seen[i].dropped++;
         if (logThis(stats.rxReplayDropped))
             glog(SLOG2_WARNING,
                  "dropped GOOSE appId 0x%04x stNum %u sqNum %u from %02x:%02x:%02x:%02x:%02x:%02x: last passed "
@@ -313,6 +319,9 @@ rxAccept(const uint8_t* frame, size_t n)
         seen[i].sqNum = h.sqNum;
         seen[i].t = h.t;
     }
+    seen[i].tal = h.tal;
+    seen[i].lastNs = nowNs();
+    seen[i].passed++;
     return 1;
 }
 
@@ -525,6 +534,25 @@ ioDevctl(resmgr_context_t* ctp, io_devctl_t* msg, goose_ocb_t* o)
         n = sizeof(struct goose_stats);
         memcpy(data, &stats, n);
         break;
+    case DCMD_GOOSE_GET_APPIDS: {
+        struct goose_appids* t = data;
+        uint64_t now = nowNs();
+        n = sizeof(*t);
+        memset(t, 0, n);
+        for (int i = 0; i < MAX_APPIDS; i++) {
+            if (!seen[i].used)
+                continue;
+            struct goose_appid_entry* e = &t->e[t->count++];
+            e->appid = seen[i].appid;
+            e->stNum = seen[i].stNum;
+            e->sqNum = seen[i].sqNum;
+            e->tal = seen[i].tal;
+            e->inTal = seen[i].tal != 0 && now - seen[i].lastNs <= (uint64_t) seen[i].tal * 1000000u;
+            e->passed = seen[i].passed;
+            e->dropped = seen[i].dropped;
+        }
+        break;
+    }
     default:
         return ENOSYS;
     }
