@@ -11,6 +11,9 @@ done
 echo "---> qnx-iec61850: starting slm (/data/demo/slm.xml)"
 on -T slm_t /data/demo/slm -R 20/min /data/demo/slm.xml &
 waitfor /dev/goose 20
+sleep 1
+echo "---> qnx-iec61850: supervised programs (pid uid type name)"
+pidin -F "%a %U %_ %N" | grep -E "slm|server-monitor|goose_guard|relay|breaker"
 echo "---> qnx-iec61850: boot-time security check (net_probe)"
 echo "net_probe as root, type intruder_t:"
 on -T intruder_t /data/demo/net_probe

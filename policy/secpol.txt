@@ -6,6 +6,7 @@
 # rules in /dev/secpolgenerate/policy. The system-service rules below are that
 # output from guest A, unchanged. Edited or added by hand, marked "# ADDED":
 #   - breaker_t (recorded on guest B), intruder_t (negative test)
+#   - server_monitor_t (written by hand, see its rule), and slm_t may start it
 #   - user_root_t: may start the guard, relay, breaker and intruder with their
 #     types, and may bind port 102 (upstream example servers in the earlier tests)
 #   - mount_point rules for /dev/bpf and /dev/goose (owner, mode, ACL)
@@ -15,6 +16,7 @@
 #   relay_t        uid 1102  relay: MMS port 102, write /dev/goose
 #   breaker_t      uid 1103  breaker: MMS port 102, read /dev/goose
 #   slm_t          root      slm: starts and restarts the guard and the relay (A) or breaker (B)
+#   server_monitor_t uid 1104 server-monitor: kills a goose_guard that does not answer an unblock pulse
 #   intruder_t     any       net_probe: no channel to io-sock or the guard
 #   group 1100     owner group of /dev/goose
 
@@ -59,6 +61,7 @@ type random_t__run;
 type relay_t;
 type breaker_t;    # ADDED (recorded on guest B)
 type intruder_t;   # ADDED (negative test)
+type server_monitor_t;   # ADDED (hung-guard detection, started by slm)
 type slm_t;
 type slogger_t;
 type slogger_t__run;
@@ -502,13 +505,35 @@ allow breaker_t self:ability {
     network/jailroot
 };
 
+# === Rules for type server_monitor_t ============ (ADDED, written by hand)
+# server-monitor registers with procnto (server_monitor ability) and sends
+# SIGKILL to a goose_guard (uid 1101) that does not handle an unblock pulse
+# in time. Found by testing (scripts/supervise-test.sh) and, for signal:0, by
+# secpolgenerate on an image built with --secpol=open:
+#   xprocess_query: it queries the blocked client thread and the server
+#     (root for test tools, guard 1101, relay 1102, breaker 1103); without it,
+#     it exits with "Unexpected errno when querying client thread status".
+#   signal:0,9: it checks the server exists with signal 0 before it acts;
+#     without signal:0 it silently takes no action. Signal 9 is the action.
+# It runs as uid 1104, gid 1104 (no access to the demo group 1100) and logs
+# to slog2 (-v).
+allow server_monitor_t self:ability {
+    nonroot
+    server_monitor
+    signal:0,9
+    xprocess_query:0,1101-1103
+    prot_exec
+    map_fixed
+    channel_connect:slogger_t
+};
+
 # === Rules for type slm_t ============
 allow_attach slm_t {
     /dev/slm
 };
 allow slm_t self:ability {
-    spawn_setuid:1101-1103   # ADDED 1101 (guard), 1103 (breaker): slm-a.xml / slm-b.xml
-    spawn_setgid:1100
+    spawn_setuid:1101-1104   # ADDED 1101 (guard), 1103 (breaker), 1104 (server-monitor): slm-a.xml / slm-b.xml
+    spawn_setgid:1100,1104
     pathspace
     spawn
     prot_exec
@@ -517,7 +542,7 @@ allow slm_t self:ability {
     child_newapp
     public_channel
     channel_connect:slogger_t,random_t,goose_guard_t,devb_t   # ADDED goose_guard_t (waitfor /dev/goose), devb_t (config file when started at boot)
-    settypeid:goose_guard_t,relay_t,breaker_t   # ADDED goose_guard_t, breaker_t
+    settypeid:goose_guard_t,relay_t,breaker_t,server_monitor_t   # ADDED goose_guard_t, breaker_t, server_monitor_t
 };
 
 # === Rules for type slogger_t ============
@@ -596,7 +621,7 @@ allow user_root_t self:ability {
     signal:0,2,9,15,19,23,25
     pgrp
     map_fixed
-    xprocess_query:20-22,24-25,29-30,33-34,37-38,43-44,47-48,1101-1103   # ADDED 1103
+    xprocess_query:20-22,24-25,29-30,33-34,37-38,43-44,47-48,1101-1104   # ADDED 1103, 1104 (pidin shows server-monitor)
     channel_connect:slogger_t,devb_t,pipe_t,io_sock_t,goose_guard_t
     settypeid:goose_guard_t,slm_t,breaker_t,intruder_t,relay_t   # ADDED breaker_t, intruder_t, relay_t
     iofunc/chown

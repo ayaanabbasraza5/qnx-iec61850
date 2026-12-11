@@ -47,8 +47,8 @@ mem() {
 
 stage_apps relay breaker goose_guard
 guests_up >/dev/null
-install_apps a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" "$QNX_TARGET/x86_64/usr/sbin/slm" scripts/guest/slm-a.xml >/dev/null
-install_apps b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" "$QNX_TARGET/x86_64/usr/sbin/slm" scripts/guest/slm-b.xml >/dev/null
+install_apps a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" "$QNX_TARGET/x86_64/usr/sbin/slm" "$SERVMON" scripts/guest/slm-a.xml >/dev/null
+install_apps b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" "$QNX_TARGET/x86_64/usr/sbin/slm" "$SERVMON" scripts/guest/slm-b.xml >/dev/null
 start_slm a >/dev/null; start_slm b >/dev/null
 sleep 3
 

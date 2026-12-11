@@ -8,8 +8,9 @@
 #   guests_down            stop both guests
 #   install_apps a|b <files...>  copy files to /data/demo, set owners for the demo uids
 #   start_guard a|b        start goose_guard (/dev/goose on vtnet1) from /data/demo
-#   start_slm a|b          start slm with /data/demo/slm-a|b.xml: goose_guard, then the relay (a)
-#                          or the breaker (b), both restarted by slm when they die
+#   start_slm a|b          start slm with /data/demo/slm-a|b.xml: server-monitor, goose_guard, then
+#                          the relay (a) or the breaker (b), all restarted by slm when they die
+#   slm_test_config a|b <out>  slm-a|b.xml with the guard's test hang hook on (-H)
 #   gpid a|b <name>        pid of /data/demo/<name> on the guest (empty if not running)
 # The image enforces policy/secpol.txt, so each program starts with its own
 # security type and a non-root uid (see RUN_* below and the policy header).
@@ -61,6 +62,15 @@ RUN_RELAY_NORMAL="on -T relay_t -u 1102:1100 /data/demo/relay -i /dev/goose -a /
 RUN_RELAY="$RUN_RELAY_NORMAL -T"
 RUN_BREAKER="on -T breaker_t -u 1103:1100 /data/demo/breaker -i /dev/goose -a /data/demo/mms.pw"
 RUN_SLM="on -T slm_t /data/demo/slm -R 20/min"   # + /data/demo/slm-a.xml or slm-b.xml
+# server-monitor from the SDP; slm-a.xml and slm-b.xml start it from /data/demo.
+SERVMON="$QNX_TARGET/x86_64/sbin/server-monitor"
+# slm_test_config a|b <out>: slm-a|b.xml with the guard's test hook on (-H:
+# accepts DCMD_GOOSE_TEST_HANG, apps/goose-guard/goose_hang.c). Development
+# image tests only; the production images use slm-a|b.xml unchanged.
+slm_test_config() {
+    sed 's#<SLM:args>-i vtnet1#<SLM:args>-H -i vtnet1#' "scripts/guest/slm-$1.xml" > "$2"
+    grep -q -- '<SLM:args>-H -i vtnet1' "$2"
+}
 
 install_apps() {
     local g=$1; shift
@@ -84,7 +94,7 @@ start_slm() {
     local g=$1 app=relay
     [ "$g" = b ] && app=breaker
     gssh "$g" "rm -f /data/demo/log/*; $RUN_SLM /data/demo/slm-$g.xml < /dev/null > /data/demo/slm.out 2>&1 &
-               waitfor /dev/goose 10 && sleep 1 && pidin -f an | grep -E 'slm|goose_guard|$app' | grep -v grep"
+               waitfor /dev/goose 10 && sleep 1 && pidin -f an | grep -E 'slm|server-monitor|goose_guard|$app' | grep -v grep"
 }
 
 gpid() { gssh "$1" 'pidin -f an' | awk -v p="/data/demo/$2" '$2 == p || $2 == substr(p, 2) {print $1; exit}'; }

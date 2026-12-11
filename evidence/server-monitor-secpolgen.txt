@@ -1,0 +1,11 @@
+# 2026-12-11 server-monitor abilities: secpolgenerate on the development image built with --secpol=open
+# (scripts/build-image.sh dev --secpol=open; server-monitor run as uid 1104, type server_monitor_t; goose_hang made the guard hang).
+# secpolgenerate lists what the run used beyond the loaded policy/secpol.txt. At that point server_monitor_t already had
+# server_monitor, signal:9, xprocess_query:0,1101-1103, prot_exec, map_fixed, channel_connect:slogger_t; the run added signal:0.
+# Without signal:0 server-monitor received the kernel's notice and took no action, with nothing in its log.
+
+# === Rules for type server_monitor_t ============
+allow server_monitor_t self:ability {
+    nonroot
+    signal:0
+};

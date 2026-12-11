@@ -1,0 +1,69 @@
+# 2026-12-11 x86_64 images before and after the QNX package install (virtio drivers, libhyp)
+# Before: images built 2026-12-11/12 from commit 8b5fcfa, before the packages were installed.
+# After: the same three images rebuilt from the same commit with scripts/build-image.sh dev|prod-a|prod-b.
+# Compared: every file mkqnximage generated (output/build: ifs.build, system.build, data.build, startup.sh, ...),
+# the mkqnximage options, and the IFS file list with sizes (dumpifs).
+# shadow holds hashes of the random root password, which is new on every build; its lines are not shown.
+
+## Files installed by the new packages (from their assets.list)
+com.qnx.qnx800.target.driver.virtio 0.1.0.02005T202411230033L:
+com.qnx.qnx800.target.driver.virtio.devb 0.1.0.00011T202411230104L:
+  target/qnx/x86_64/sbin/devb-virtio
+  target/qnx/aarch64le/sbin/devb-virtio
+com.qnx.qnx800.target.driver.virtio.devc 0.1.4.00052T202606191407L:
+  target/qnx/x86_64/sbin/devc-virtio
+  target/qnx/aarch64le/sbin/devc-virtio
+com.qnx.qnx800.target.driver.virtio.startup 0.1.0.00021T202411230047L:
+  target/qnx/aarch64le/boot/sys/startup-armv8_fm
+com.qnx.qnx800.target.hypervisor.libhyp 2.1.0.00061T202512091306L:
+  target/qnx/x86_64/lib/libhyp.a
+  target/qnx/aarch64le/lib/libhyp.a
+  target/qnx/x86_64/lib/libhypS.a
+  target/qnx/aarch64le/lib/libhypS.a
+  target/qnx/usr/include/hyp_msi.h
+  target/qnx/usr/include/hyp_shm.h
+  target/qnx/usr/include/virtio.h
+  target/qnx/usr/include/virtio_audio.h
+  target/qnx/usr/include/virtio_blk.h
+  target/qnx/usr/include/virtio_console.h
+  target/qnx/usr/include/virtio_crypto.h
+  target/qnx/usr/include/virtio_drvr.h
+  target/qnx/usr/include/virtio_input.h
+  target/qnx/usr/include/virtio_net.h
+  target/qnx/usr/include/virtq.h
+  target/qnx/usr/include/vq.h
+  target/qnx/usr/include/qvm/vdevpeer.h
+  target/qnx/usr/include/qvm/vdevpeer-net.h
+  target/qnx/usr/include/qvm/guest_smmu.h
+  target/qnx/usr/include/sys/dcmd_qvm.h
+  target/qnx/usr/include/x86_64/ipi.h
+
+## Do the image build files name any of them? (grep virtio, libhyp, startup-armv8_fm, hyp_, virtq, vq.h)
+before: 0 files mention them
+after: 0 files mention them
+
+## vm (development image)
+build files that differ: build.date shadow 
+build.date: differs (build time; expected)
+shadow: differs (new random root password hashes; expected; lines not shown)
+all other build files: 0 differing lines
+mkqnximage options: 0 differing lines
+IFS listing (dumpifs: offset, size, name of every file; 121 lines): 0 differing lines; only the image SHA512 and checksum lines differ
+
+## vm-prod-a (production image A)
+build files that differ: build.date shadow 
+build.date: differs (build time; expected)
+shadow: differs (new random root password hashes; expected; lines not shown)
+all other build files: 0 differing lines
+mkqnximage options: 0 differing lines
+IFS listing (dumpifs: offset, size, name of every file; 122 lines): 0 differing lines; only the image SHA512 and checksum lines differ
+
+## vm-prod-b (production image B)
+build files that differ: build.date shadow 
+build.date: differs (build time; expected)
+shadow: differs (new random root password hashes; expected; lines not shown)
+all other build files: 0 differing lines
+mkqnximage options: 0 differing lines
+IFS listing (dumpifs: offset, size, name of every file; 122 lines): 0 differing lines; only the image SHA512 and checksum lines differ
+
+RESULT: the x86_64 images are unchanged by the package install (same files, same sizes, same build files apart from the build date and the random root password).
