@@ -3,18 +3,18 @@
 # Programs run as non-root with their own security type (policy/secpol.txt):
 #   A   999445 data/demo/goose_guard                                                            goose_guard_t    
 #   A  1048596 data/demo/relay                                                                  relay_t          
-#   B   974870 data/demo/goose_guard                                                            goose_guard_t    
-#   B  1024020 data/demo/breaker                                                                breaker_t        
+#   B   983061 data/demo/goose_guard                                                            goose_guard_t    
+#   B  1032212 data/demo/breaker                                                                breaker_t        
 # Threads (pidin): the protection and supervision threads run SCHED_FIFO at prio 40 ('40f')
 #   A      pid tid name                         prio STATE          Blocked                     
 #   A  1048596   1 data/demo/relay               10r SIGWAITINFO                                
 #   A  1048596   2 data/demo/relay               10r SIGWAITINFO                                
 #   A  1048596   3 data/demo/relay               40f RECEIVE        1                           
 #   B      pid tid name                         prio STATE          Blocked                     
-#   B  1024020   1 data/demo/breaker             10r SIGWAITINFO                                
-#   B  1024020   2 data/demo/breaker             10r SIGWAITINFO                                
-#   B  1024020   3 data/demo/breaker             10r SIGWAITINFO                                
-#   B  1024020   4 data/demo/breaker             40f RECEIVE        1                           
+#   B  1032212   1 data/demo/breaker             10r SIGWAITINFO                                
+#   B  1032212   2 data/demo/breaker             10r SIGWAITINFO                                
+#   B  1032212   3 data/demo/breaker             10r SIGWAITINFO                                
+#   B  1032212   4 data/demo/breaker             40f RECEIVE        1                           
 
 PASS  relay not tripped at start
       QNXRelayA/PTOC1.Op.general [ST] = false

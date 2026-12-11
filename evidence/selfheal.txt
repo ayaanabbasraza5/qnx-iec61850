@@ -7,11 +7,11 @@
 
 kill 1: SIGKILL to relay pid 1081346 at <time>
 kill 2: SIGKILL to relay pid 1216514 at <time>
-kill 3: SIGKILL to relay pid 1286146 at <time>
+kill 3: SIGKILL to relay pid 1282071 at <time>
 
 ## processes after the last restart
  1060886 data/demo/slm                                                                    slm_t            
- 1351703 data/demo/relay                                                                  relay_t          
+ 1355796 data/demo/relay                                                                  relay_t          
 
 PASS  MMS on the restarted relay answers: QNXRelayA/PTOC1.Op.general [ST] = false
 ## Measured in QEMU on this host (not a real-time performance claim)
