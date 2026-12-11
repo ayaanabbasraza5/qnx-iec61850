@@ -9,8 +9,9 @@
 # Writes evidence/arm-selftest.txt and evidence/arm-boot.txt (console, no times).
 # Needs, for aarch64le in the SDP: startup-qemu-virt (QNX package
 # com.qnx.qnx800.target.qemuvirt) and devb-virtio, the virtio block driver
-# that mkqnximage's QEMU image starts to mount its disk (not installed here on
-# 2026-12-11: the guest boots the IFS but cannot mount /system or /data).
+# that mkqnximage's QEMU image starts to mount its disk (QNX package
+# com.qnx.qnx800.target.driver.virtio.devb). Without it the guest boots the IFS
+# but cannot mount /system or /data (evidence/arm-boot-attempt.txt).
 # The ARM image has no security policy: it only runs the library self-test.
 set -euo pipefail
 cd "$(dirname "$0")/.."
