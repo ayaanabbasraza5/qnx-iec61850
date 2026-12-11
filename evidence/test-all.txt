@@ -1,6 +1,6 @@
-# 2026-12-11 scripts/test-all.sh 3 on the development machine (WSL2, KVM, QNX SDP 8.0), run after the
-# QNX packages com.qnx.qnx800.target.qemuvirt and com.qnx.qnx800.osr.libyuv were installed: rebuilds the
-# library, apps and dev image and reruns every test.
+# 2026-12-11 scripts/test-all.sh 3 on the development machine (WSL2, KVM, QNX SDP 8.0), run after stage W1 (server-monitor)
+# and after the QNX packages com.qnx.qnx800.target.driver.virtio(.devb, .devc, .startup) and
+# com.qnx.qnx800.target.hypervisor.libhyp were installed: rebuilds the library, apps and dev image and reruns every test.
 Step           Result Detail
 lib-host       PASS  Build OK: ~/qnx-work/build/host
 apps-host      PASS  
@@ -26,7 +26,7 @@ secpol         PASS  RESULT: PASS
 supervise      PASS  RESULT: PASS
 replay         PASS  RESULT: PASS
 access         PASS  RESULT: PASS
-demo           PASS  Done: 14 of 14 steps ok. Logs: ~/qnx-work/demo
+demo           PASS  Done: 15 of 15 steps ok. Logs: ~/qnx-work/demo
 prod           PASS  RESULT: PASS
 
 26 of 26 steps passed (tier 3).

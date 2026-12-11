@@ -31,7 +31,7 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 
 ## Stage W1, ARM, CI, history (started 2026-12-12)
 - **W1. Hung guard.** Done. server-monitor started by slm on both images (uid 1104, type server_monitor_t) kills a goose_guard that leaves an unblock request unanswered for 500 ms; slm restarts the guard; relay and breaker reconnect; a trip still works. Test hook `goose_guard -H` + `goose_hang` (dev image only). HAL timeouts 200 ms on write/read. `scripts/supervise-test.sh` 44/44, `scripts/demo.sh` 15/15, `scripts/prod-test.sh` 21/21. Policy found with secpolgenerate (`evidence/server-monitor-secpolgen.txt`).
-- **x86_64 images and the new QNX packages.** Unchanged (`evidence/x86-image-compare.txt`).
+- **x86_64 images and the new QNX packages.** Unchanged (`evidence/x86-image-compare.txt`). Full tier 3 afterwards (with W1): `scripts/test-all.sh 3` 26/26 (`evidence/test-all.txt`).
 
 ## Licence: what the user should know
 - History: older commits on the public GitHub repo still contain measured times (restart and gap figures, send offsets, slog2 and tshark time columns, real pcap times). Options: (a) leave history as is and rely on the current files; (b) ask BlackBerry or the hackathon organisers for written approval under 4.6(i), which also settles the pass/fail question; (c) rewrite history (git filter-repo over evidence/ and README, then force-push) and ask GitHub support to purge cached views; this breaks existing clones and links. Nothing was rewritten.
