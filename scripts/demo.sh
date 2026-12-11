@@ -6,6 +6,8 @@
 # Needs: scripts/build-image.sh (image with the security policy),
 #        scripts/build-libiec61850.sh qnx|host, scripts/build-apps.sh qnx|host.
 # Options (env): DEMO_PAUSE=<s>  pause between steps (default 2), for recording.
+# The replay step sends one captured frame back into our own QEMU socket
+# network (scripts/inject/goose_inject.py; 127.0.0.1 multicast, TTL 0).
 # Detailed logs go to $WORK/demo/. The step lines are also saved to evidence/demo-run.txt.
 # Exit 0 only if every step did what it says.
 set -uo pipefail
@@ -17,7 +19,7 @@ LOGD="$WORK/demo"; mkdir -p "$LOGD"; rm -f "$LOGD"/*
 TRANSCRIPT=evidence/demo-run.txt
 M="$WORK/build/apps-host/mmsctl"
 N=0; FAILS=0
-PCAP_A=""; PCAP_B=""
+PCAP_A=""; PCAP_B="$LOGD/goose-b.pcap"   # B's GOOSE NIC; the replay step resends a frame from it
 
 relay() { "$M" 127.0.0.1 10102 "$@" 2>&1; }
 brk()   { "$M" 127.0.0.1 10103 "$@" 2>&1; }
@@ -79,6 +81,12 @@ relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 100 > /dev/null; sleep 0.3
 R2=$(brk operate QNXBreakerB/XCBR1.Pos true)
 OK=$([[ "$R1" == *refused* ]] && [[ "$R2" == *" ok" ]] && echo 0 || echo 1)
 step "$OK" "Close refused while tripped; fault cleared (100 A); operator closed the breaker over MMS"
+
+# Replay: resend the captured trip frame (stNum 2, older than the current 3).
+python3 -I scripts/inject/goose_inject.py replay "$PCAP_B" 2 0 > "$LOGD/replay.log" 2>&1; sleep 0.5
+POS=$(brk read QNXBreakerB/XCBR1.Pos.stVal ST | val)
+D=$(gssh b 'grep -c "dropped GOOSE appId 0x3001 stNum 2 sqNum 0" /data/demo/guard.log' 2>/dev/null)
+step "$([ "$POS" = "on (closed)" ] && [ "${D:-0}" -ge 1 ] && echo 0 || echo 1)" "Replayed old trip frame (stNum 2 < 3) dropped by the guard on B; breaker stays closed"
 
 # 8. Lost messages
 gssh a 'slay -s STOP relay' > /dev/null; sleep 3

@@ -5,8 +5,13 @@
  *            GOOSE frame (EtherType 0x88B8, optionally inside an 802.1Q tag)
  *            to a GOOSE multicast address 01:0C:CD:01:xx:xx, sets the source
  *            MAC to the interface's MAC, and sends it. Other frames: EINVAL.
+ *            With allowlist rules (-W), a writer may send only its APPID to
+ *            its destination MAC: other frames EACCES. Over the per-writer
+ *            rate limit (-r): EAGAIN.
  *   read()   one received GOOSE frame per call (needs O_RDONLY or O_RDWR).
- *            Blocks unless O_NONBLOCK; select()/poll() work.
+ *            Blocks unless O_NONBLOCK; select()/poll() work. Frames whose
+ *            GOOSE header cannot be parsed, and frames that go backwards in
+ *            stNum/sqNum for an APPID already seen, are dropped (unless -R).
  *   devctl() the commands below.
  *
  * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
@@ -28,6 +33,10 @@ struct goose_stats {
     uint32_t rxFrames;      /* GOOSE frames received from BPF */
     uint32_t rxDropped;     /* frames dropped because a reader's queue was full */
     uint32_t openCount;     /* currently open file descriptors */
+    uint32_t txDenied;      /* writes refused by the APPID/MAC allowlist */
+    uint32_t txRateLimited; /* writes refused by the rate limit */
+    uint32_t rxMalformed;   /* received frames whose GOOSE header could not be parsed */
+    uint32_t rxReplayDropped; /* received frames that went backwards in stNum/sqNum */
 };
 
 #define DCMD_GOOSE_GET_MAC   __DIOF(_DCMD_MISC, 0x60, struct goose_mac)

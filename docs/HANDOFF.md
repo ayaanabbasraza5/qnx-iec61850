@@ -8,7 +8,7 @@
 - **Self-healing (part 3).** QNX slm from the SDP (copied to `/data/demo`) restarts the relay after SIGKILL (`scripts/guest/relay-slm.xml`). The breaker accepts the restarted publisher (stNum 1, newer header time) and raises no lost-GOOSE alarm, so each restart finished within the TAL (`evidence/selfheal.txt`, pass/fail only).
 - **Guard and policy (part 4).** `apps/goose-guard/goose_guard.c` serves `/dev/goose` and is the only BPF user; relay and breaker link `hal_goosedev.c` instead of the library's BPF HAL. Policy: guard uid 1101, relay 1102, breaker 1103, group 1100, each with its own type; `/dev/bpf` and `/dev/goose` permissions come from `mount_point` rules. `scripts/secpol-test.sh`: 11/11 (includes key-only ssh) (`evidence/secpol-test.txt`).
 - **ARM (part 5).** Library, patches and apps cross-compile for aarch64le, 0 warnings in our code; not run (`evidence/aarch64-build.txt`).
-- **Demo.** `scripts/demo.sh`: 13/13 steps (`evidence/demo-run.txt`). `DEMO_PAUSE=2` (default) paces it for recording.
+- **Demo.** `scripts/demo.sh`: 14/14 steps, including a replayed trip frame that the guard drops (`evidence/demo-run.txt`). `DEMO_PAUSE=2` (default) paces it for recording.
 - **tshark.** 4.6.9 from the Wireshark PPA decodes MMS (0 errors) and GOOSE including data values. The 4.2.2 assertion is gone.
 
 ## Review stage (started 2026-12-11)
@@ -16,6 +16,8 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - **0. Licence.** Done. QNX non-commercial licence v7 clause 4.6(i) confirmed; no measured times are published (`evidence/qnx-licence-check.txt`, `scripts/notime.py`). Disclaimer at the top of README and in every program's start-up log.
 - **A. Trip path priority.** Done. Relay sends the trip before logging; breaker receives in its own SCHED_FIFO 40 thread (threadless receiver); guard at SCHED_FIFO 40 with its BPF pulse at 40; mlockall in all three (no-op on 8.0, needs mem_lock). Evidence: `evidence/trip-priorities.txt`, `evidence/relay-trip.txt`.
 - **1. Device that starts itself.** Done. Two image kinds from `scripts/build-image.sh`: `dev` (root only, random password, key-only ssh; used by the tests) and `prod-a`/`prod-b` (no sshd, qconn or console shell; slm at boot starts goose_guard, waits for `/dev/goose`, then the relay or breaker, and supervises all three). Relay and breaker reopen `/dev/goose` after a guard restart. Production image proved from outside only (console log, MMS, GOOSE capture): `scripts/prod-test.sh` 16/16 (`evidence/prod-test.txt`). Supervision on the dev image: `scripts/supervise-test.sh` 29/29 (`evidence/supervise-test.txt`).
+- **B. Replay and GOOSE firewall.** Done. Before: a replayed trip opened the breaker (`evidence/replay-before.txt`). After: guard and breaker both drop frames that do not move forward; guard allowlist and rate limit on writes; malformed frames counted and dropped; a real trip still works; the forged-frame gap is shown (`evidence/replay-after.txt`, `scripts/replay-test.sh`, `scripts/inject/goose_inject.py`). Demo has a replay step.
+- **S1. GOOSE input checks.** Done. Five rules in the breaker, each with a negative frame in the replay test; LGOS1 NdsCom, SimSt, ConfRevNum. Upstream #603 not confirmed in our source; a VLAN TCI decoding bug found instead and fixed in patch 0007.
 
 ## Licence: what the user should know
 - History: older commits on the public GitHub repo still contain measured times (restart and gap figures, send offsets, slog2 and tshark time columns, real pcap times). Options: (a) leave history as is and rely on the current files; (b) ask BlackBerry or the hackathon organisers for written approval under 4.6(i), which also settles the pass/fail question; (c) rewrite history (git filter-repo over evidence/ and README, then force-push) and ask GitHub support to purge cached views; this breaks existing clones and links. Nothing was rewritten.
@@ -29,6 +31,11 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - Fast GOOSE retransmission after a state change: 10, 20, 40 ... 640 ms, then the 1000 ms heartbeat (configured, follows the IEC 61850-8-1 idea; not measured).
 - mlockall() is called but is a no-op on QNX 8.0 (all memory is locked); it needs the mem_lock ability in the policy.
 - Two image kinds (`scripts/build-image.sh dev | prod-a | prod-b`). Dev: root is the only user, its password is random and not stored, ssh takes keys only (`evidence/secpol-test.txt`, password login refused). Prod: no sshd, qconn or console shell; the ssh binary is still in the image but nothing starts it. At boot slm starts goose_guard, waits for /dev/goose, then the relay (A) or breaker (B); each runs under its own uid and type. Evidence: `evidence/prod-test.txt`, `evidence/prod-console-{a,b}.txt`, `evidence/prod.pcap`, `evidence/prod-tshark.txt`.
+- Replay protection (follows the idea of IEC 62351-6, no authentication): before/after evidence `evidence/replay-before.txt`, `evidence/replay-after.txt`. Upstream issue #606 confirmed in v1.6.2.1. Gap: a forged frame with higher counters is accepted and then locks out the real relay until it restarts.
+- goose_guard as a small GOOSE firewall: write allowlist per uid/APPID/destination, rate limit per uid, receive-side drop of old or malformed frames, all counted (`net_probe -s`). Host injector `scripts/inject/goose_inject.py` (our QEMU network only).
+- GOOSE input checks in the breaker: ndsCom, confRev, data set reference, simulation flag, member count/type; LGOS1 NdsCom, SimSt, ConfRevNum (names from the review, not checked against IEC 61850-7-4).
+- Patch 0007: upstream VLAN priority/ID decoding bug in parseGooseMessage(); goose_observer now shows the priority on the wire. Upstream #603 (off-by-one) not found in v1.6.2.1.
+- Host unit test of the guard's header parser with ASan/UBSan, gcc and clang (`scripts/host-tests.sh`).
 - Boot-time security self-check on the production image: net_probe as root (intruder_t) and as the relay's uid, results on the serial console.
 - Supervision (`evidence/supervise-test.txt`): kill goose_guard, relay or breaker and slm starts it again; relay and breaker keep running through a guard restart and reopen /dev/goose; a trip still opens the breaker after each restart; frames dropped or delayed past the TAL raise the alarm, which clears when frames return. Limits shown by the same test: slm does not detect a hung program (SIGSTOP), and nothing restarts slm itself.
 
@@ -39,7 +46,9 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - The production image has no login at all; it can only be observed through the serial console, MMS and the GOOSE network. Changing it means rebuilding it.
 - Self-heal, secpol and demo tests still use the older one-component `relay-slm.xml` (relay only); supervise-test and the production image use `slm-a.xml`/`slm-b.xml`.
 - Demo uids are numeric and not in `/etc/passwd`.
-- `Ethernet_setMode` and `Ethernet_addMulticastAddress` are empty in the BSD HAL; `goose_observer` prints VLAN priority 0 although the wire shows 4 (not investigated).
+- `Ethernet_setMode` and `Ethernet_addMulticastAddress` are empty in the BSD HAL.
+- No GOOSE authentication: a forged frame with higher counters is accepted (replay test shows it).
+- Guard A counts the relay's own looped-back frames as rxReplayDropped (QEMU socket network artefact).
 - After `mkqnximage --secpol=...` the image must be rebuilt with `--build` (build-image.sh does this): mkqnximage does not notice a changed policy file.
 - QEMU 8.2 corrupts the `disk-qemu.vmdk` descriptor over many boots; `start-qemu.sh` uses the raw `disk-qemu` file.
 

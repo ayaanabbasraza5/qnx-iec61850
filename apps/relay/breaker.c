@@ -13,8 +13,20 @@
  *     QNXBreakerB/XCBR1.Pos.stVal         [ST]  Dbpos: on (closed) / off (open)
  *     QNXBreakerB/XCBR1.OpCnt.stVal       [ST]  number of trip openings
  *     QNXBreakerB/LGOS1.St.stVal          [ST]  true while GOOSE supervision is healthy
- *     QNXBreakerB/LGOS1.LastStNum.stVal   [ST]  stNum of the last valid message
- *     QNXBreakerB/LGOS1.AlmCnt.stVal      [ST]  number of lost-message alarms (not in IEC 61850-7-4)
+ *     QNXBreakerB/LGOS1.NdsCom.stVal      [ST]  true while the subscription cannot be used: the last
+ *                                               message had ndsCom set, or a confRev, data set
+ *                                               reference or member mismatch
+ *     QNXBreakerB/LGOS1.SimSt.stVal       [ST]  true if the last message had the simulation flag
+ *     QNXBreakerB/LGOS1.ConfRevNum.stVal  [ST]  confRev of the last message received (configured: 1)
+ *     QNXBreakerB/LGOS1.LastStNum.stVal   [ST]  stNum of the last valid message (our name)
+ *     QNXBreakerB/LGOS1.AlmCnt.stVal      [ST]  number of lost-message alarms (our name)
+ *   NdsCom, SimSt and ConfRevNum use the LGOS names given in the review; we
+ *   could not check them against the text of IEC 61850-7-4.
+ * - GOOSE input checks (each refuses the message and logs it): confRev not 1,
+ *   data set reference not QNXRelayA/LLN0$dsTrip, simulation flag set while
+ *   the breaker is not in test mode (-T), ndsCom set (also raises the alarm
+ *   at once), wrong number or type of data set members. Then the replay rules
+ *   in onGoose().
  * - Threads: GOOSE is received in our own SCHED_FIFO thread (the library's
  *   threadless receiver mode, GooseReceiver_tick), at the same priority as the
  *   relay's protection thread, so the open decision runs at the trip priority.
@@ -25,7 +37,8 @@
  *   and comes back (hal_goosedev.c); the receive thread logs it.
  * - Events go to stdout and to the slog2 buffer set "breaker".
  *
- * Usage: breaker [-i iface] [-p tcp_port] [-P prio]
+ * Usage: breaker [-i iface] [-p tcp_port] [-P prio] [-T]
+ *   -T  test mode: accept GOOSE messages with the simulation flag; LLN0.Beh = test
  *
  * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -57,10 +70,12 @@
 static const char* ifName = "vtnet1";
 static int tcpPort = 102;
 static int fifoPrio = 40;
+static bool testMode = false;
 static volatile sig_atomic_t running = 1;
 
 static IedServer server;
 static DataAttribute *daPos, *daPosT, *daOpCnt, *daSt, *daLastStNum, *daAlmCnt;
+static DataAttribute *daNdsCom, *daSimSt, *daConfRev;
 
 /* Shared between the GOOSE receiver thread, the supervision thread and the
  * MMS control handler. QNX mutexes use priority inheritance by default. */
@@ -75,7 +90,8 @@ static struct {
     uint64_t lastT;          /* header time t of the last valid message (UTC ms) */
     bool     alarm;
     int32_t  almCnt;
-    unsigned msgs, seqErrors, restarts;
+    unsigned msgs, seqErrors, restarts, replays, refused;
+    bool     ndsCom;         /* LGOS1.NdsCom */
     bool     closed;         /* breaker position */
     int32_t  opCnt;
 } st = { .closed = true };
@@ -107,6 +123,9 @@ buildModel(void)
 
     LogicalNode* lgos = LogicalNode_create("LGOS1", ld);
     CDC_SPS_create("St", (ModelNode*) lgos, 0);
+    CDC_SPS_create("NdsCom", (ModelNode*) lgos, 0);
+    CDC_SPS_create("SimSt", (ModelNode*) lgos, 0);
+    CDC_INS_create("ConfRevNum", (ModelNode*) lgos, 0);
     CDC_INS_create("LastStNum", (ModelNode*) lgos, 0);
     CDC_INS_create("AlmCnt", (ModelNode*) lgos, 0);
     return model;
@@ -127,6 +146,66 @@ updatePosition(bool closed, int32_t opCnt)
     IedServer_unlockDataModel(server);
 }
 
+/* GOOSE input checks. Returns NULL if the message may be used, otherwise the
+ * reason. *alarmNow is set for ndsCom (the publisher says it cannot be used). */
+static const char*
+checkInput(GooseSubscriber sub, MmsValue* values, bool* alarmNow)
+{
+    static const MmsType types[TRIP_DS_SIZE] = { MMS_BOOLEAN, MMS_INTEGER, MMS_FLOAT, MMS_UTC_TIME };
+    static char why[160];
+    *alarmNow = false;
+    if (GooseSubscriber_getParseError(sub) != GOOSE_PARSE_ERROR_NO_ERROR) {
+        snprintf(why, sizeof(why), "data set members do not match the expected ones (library parse error %d)",
+                 (int) GooseSubscriber_getParseError(sub));
+        return why;
+    }
+    if (GooseSubscriber_needsCommission(sub)) {
+        *alarmNow = true;
+        return "ndsCom is set (publisher needs commissioning)";
+    }
+    if (GooseSubscriber_getConfRev(sub) != TRIP_CONF_REV) {
+        snprintf(why, sizeof(why), "confRev %u, expected %u", GooseSubscriber_getConfRev(sub), TRIP_CONF_REV);
+        return why;
+    }
+    const char* ds = GooseSubscriber_getDataSet(sub);
+    if (ds == NULL || strcmp(ds, TRIP_DATA_SET_REF) != 0) {
+        snprintf(why, sizeof(why), "data set reference %.60s, expected %s", ds ? ds : "(none)", TRIP_DATA_SET_REF);
+        return why;
+    }
+    if (GooseSubscriber_isTest(sub) && !testMode)
+        return "simulation flag set and the breaker is not in test mode";
+    if (values == NULL || MmsValue_getType(values) != MMS_ARRAY ||
+        MmsValue_getArraySize(values) != TRIP_DS_SIZE) {
+        snprintf(why, sizeof(why), "data set has %d members, expected %d",
+                 values && MmsValue_getType(values) == MMS_ARRAY ? (int) MmsValue_getArraySize(values) : -1,
+                 TRIP_DS_SIZE);
+        return why;
+    }
+    for (int i = 0; i < TRIP_DS_SIZE; i++) {
+        MmsValue* v = MmsValue_getElement(values, i);
+        if (v == NULL || MmsValue_getType(v) != types[i]) {
+            snprintf(why, sizeof(why), "data set member %d has the wrong type", i);
+            return why;
+        }
+    }
+    return NULL;
+}
+
+/* Publish the input-check results in LGOS1 (outside `lock`, see lock order). */
+static void
+updateInputStatus(bool ndsCom, bool sim, uint32_t confRev, bool raiseAlarm, int32_t almCnt)
+{
+    IedServer_lockDataModel(server);
+    IedServer_updateBooleanAttributeValue(server, daNdsCom, ndsCom);
+    IedServer_updateBooleanAttributeValue(server, daSimSt, sim);
+    IedServer_updateInt32AttributeValue(server, daConfRev, (int32_t) confRev);
+    if (raiseAlarm) {
+        IedServer_updateBooleanAttributeValue(server, daSt, false);
+        IedServer_updateInt32AttributeValue(server, daAlmCnt, almCnt);
+    }
+    IedServer_unlockDataModel(server);
+}
+
 static void
 onGoose(GooseSubscriber sub, void* param)
 {
@@ -142,34 +221,72 @@ onGoose(GooseSubscriber sub, void* param)
     bool valid = GooseSubscriber_isValid(sub);
     bool parsedOk = (GooseSubscriber_getParseError(sub) == GOOSE_PARSE_ERROR_NO_ERROR);
     uint64_t hdrT = GooseSubscriber_getTimestamp(sub);
-    if (!valid && !(parsedOk && GooseSubscriber_getStNum(sub) == 1 && GooseSubscriber_getSqNum(sub) == 0)) {
-        rt_log(SLOG2_WARNING, "breaker: invalid GOOSE message ignored (stNum=%u sqNum=%u parse error %d)",
-               GooseSubscriber_getStNum(sub), GooseSubscriber_getSqNum(sub),
-               (int) GooseSubscriber_getParseError(sub));
+    if (parsedOk && !valid && !(GooseSubscriber_getStNum(sub) == 1 && GooseSubscriber_getSqNum(sub) == 0)) {
+        rt_log(SLOG2_WARNING, "breaker: GOOSE message ignored: same stNum, sqNum not higher (stNum=%u sqNum=%u)",
+               GooseSubscriber_getStNum(sub), GooseSubscriber_getSqNum(sub));
         return;
     }
     MmsValue* values = GooseSubscriber_getDataSetValues(sub);
-    MmsValue* v0 = values ? MmsValue_getElement(values, 0) : NULL;
-    if (v0 == NULL || MmsValue_getType(v0) != MMS_BOOLEAN) {
-        rt_log(SLOG2_WARNING, "breaker: GOOSE data set does not start with a BOOLEAN, ignored");
+    bool alarmNow;
+    const char* refuse = checkInput(sub, values, &alarmNow);
+    bool sim = GooseSubscriber_isTest(sub);
+    uint32_t confRev = GooseSubscriber_getConfRev(sub);
+    if (refuse != NULL) {
+        pthread_mutex_lock(&lock);
+        st.refused++;
+        unsigned n = st.refused;
+        st.ndsCom = true;
+        bool raise = alarmNow && st.seen && !st.alarm;
+        if (raise) {
+            st.alarm = true;
+            st.almCnt++;
+        }
+        int32_t almCnt = st.almCnt;
+        pthread_mutex_unlock(&lock);
+        updateInputStatus(true, sim, confRev, raise, almCnt);
+        if (n <= 10 || n % 100 == 0)
+            rt_log(SLOG2_WARNING, "breaker: GOOSE message refused: %s (stNum %u sqNum %u, %u refused so far)%s", refuse,
+                   GooseSubscriber_getStNum(sub), GooseSubscriber_getSqNum(sub), n,
+                   raise ? "; ALARM raised" : "");
         return;
     }
-    bool trip = MmsValue_getBoolean(v0);
+    bool trip = MmsValue_getBoolean(MmsValue_getElement(values, 0));
     MmsValue* v2 = MmsValue_getElement(values, 2);
     float current = (v2 && MmsValue_getType(v2) == MMS_FLOAT) ? MmsValue_toFloat(v2) : -1.0f;
     uint32_t stNum = GooseSubscriber_getStNum(sub);
     uint32_t sqNum = GooseSubscriber_getSqNum(sub);
     uint32_t tal = GooseSubscriber_getTimeAllowedToLive(sub);
 
+    /* Replay rules (follow the idea of IEC 62351-6; there is no message
+     * authentication here). The library checks sqNum only while stNum stays
+     * the same (upstream issue #606), so a captured frame with a lower stNum
+     * passes it. Accept a frame only if it moves forward: a higher stNum, or
+     * the same stNum with a higher sqNum, and a header time t that is not
+     * older than the last one. The one exception is a publisher restart:
+     * stNum 1, sqNum 0 and a newer t. A forged frame with higher counters and
+     * a current t is still accepted: only authentication stops that. */
     pthread_mutex_lock(&lock);
     bool restart = false;
-    if (!valid) {
-        if (!st.seen || hdrT <= st.lastT) {
-            rt_log(SLOG2_WARNING, "breaker: GOOSE stNum=1 sqNum=0 with old time t ignored (replay?)");
+    if (st.seen) {
+        restart = (stNum == 1 && sqNum == 0 && hdrT > st.lastT);
+        bool older = stNum < st.stNum || (stNum == st.stNum && sqNum <= st.sqNum) || hdrT < st.lastT;
+        if (older && !restart) {
+            st.replays++;
+            unsigned n = st.replays;
+            uint32_t lastSt = st.stNum, lastSq = st.sqNum;
             pthread_mutex_unlock(&lock);
+            if (n <= 10 || n % 100 == 0)
+                rt_log(SLOG2_WARNING,
+                       "breaker: GOOSE replay or old frame rejected: stNum %u sqNum %u trip=%s, last accepted "
+                       "stNum %u sqNum %u (%u rejected so far)",
+                       stNum, sqNum, trip ? "true" : "false", lastSt, lastSq, n);
             return;
         }
-        restart = true;
+    }
+    if (!valid && !restart) {
+        pthread_mutex_unlock(&lock);
+        rt_log(SLOG2_WARNING, "breaker: GOOSE stNum=1 sqNum=0 not accepted (no newer time t)");
+        return;
     }
 
     if (!st.seen)
@@ -190,7 +307,8 @@ onGoose(GooseSubscriber sub, void* param)
                st.sqNum, sqNum);
     }
 
-    bool wasAlarm = st.alarm, first = !st.seen;
+    bool wasAlarm = st.alarm, first = !st.seen, wasNdsCom = st.ndsCom;
+    st.ndsCom = false;
     if (st.alarm) {
         st.alarm = false;
         rt_log(SLOG2_NOTICE, "breaker: GOOSE supervision OK again (alarm cleared)");
@@ -222,6 +340,8 @@ onGoose(GooseSubscriber sub, void* param)
         rt_log(SLOG2_WARNING, "breaker: OPEN (GOOSE trip stNum=%u, current %.1f A)", stNum, current);
     }
 
+    if (wasNdsCom || first || sim)
+        updateInputStatus(false, sim, confRev, false, 0);
     IedServer_lockDataModel(server);
     if (wasAlarm || first)
         IedServer_updateBooleanAttributeValue(server, daSt, true);
@@ -352,13 +472,14 @@ int
 main(int argc, char** argv)
 {
     int c;
-    while ((c = getopt(argc, argv, "i:p:P:")) != -1) {
+    while ((c = getopt(argc, argv, "i:p:P:T")) != -1) {
         switch (c) {
         case 'i': ifName = optarg; break;
         case 'p': tcpPort = atoi(optarg); break;
         case 'P': fifoPrio = atoi(optarg); break;
+        case 'T': testMode = true; break;
         default:
-            fprintf(stderr, "usage: %s [-i iface] [-p tcp_port] [-P prio]\n", argv[0]);
+            fprintf(stderr, "usage: %s [-i iface] [-p tcp_port] [-P prio] [-T]\n", argv[0]);
             return 1;
         }
     }
@@ -387,11 +508,15 @@ main(int argc, char** argv)
     daSt = attr(model, "QNXBreakerB/LGOS1.St.stVal");
     daLastStNum = attr(model, "QNXBreakerB/LGOS1.LastStNum.stVal");
     daAlmCnt = attr(model, "QNXBreakerB/LGOS1.AlmCnt.stVal");
+    daNdsCom = attr(model, "QNXBreakerB/LGOS1.NdsCom.stVal");
+    daSimSt = attr(model, "QNXBreakerB/LGOS1.SimSt.stVal");
+    daConfRev = attr(model, "QNXBreakerB/LGOS1.ConfRevNum.stVal");
 
     IedServer_updateDbposValue(server, daPos, DBPOS_ON);
     IedServer_updateUTCTimeAttributeValue(server, daPosT, Hal_getTimeInMs());
     IedServer_updateBooleanAttributeValue(server, daSt, false);
-    IedServer_updateInt32AttributeValue(server, attr(model, "QNXBreakerB/LLN0.Beh.stVal"), 1);
+    /* Beh: 1 = on, 3 = test (IEC 61850-7-4 behaviour enumeration) */
+    IedServer_updateInt32AttributeValue(server, attr(model, "QNXBreakerB/LLN0.Beh.stVal"), testMode ? 3 : 1);
     IedServer_updateInt32AttributeValue(server, attr(model, "QNXBreakerB/XCBR1.Beh.stVal"), 1);
     DataObject* doPos = (DataObject*) IedModel_getModelNodeByObjectReference(model, "QNXBreakerB/XCBR1.Pos");
     IedServer_setPerformCheckHandler(server, doPos, onCheck, NULL);
@@ -444,8 +569,9 @@ main(int argc, char** argv)
     GooseReceiver_stopThreadless(rx);
     pthread_mutex_lock(&lock);
     rt_log(SLOG2_INFO,
-           "breaker: SUMMARY messages=%u sequenceErrors=%u publisherRestarts=%u alarms=%d "
-           "position=%s opCnt=%d", st.msgs, st.seqErrors, st.restarts, (int) st.almCnt,
+           "breaker: SUMMARY messages=%u sequenceErrors=%u publisherRestarts=%u replaysRejected=%u inputRefused=%u "
+           "alarms=%d position=%s opCnt=%d", st.msgs, st.seqErrors, st.restarts, st.replays, st.refused,
+           (int) st.almCnt,
            st.closed ? "closed" : "open", (int) st.opCnt);
     pthread_mutex_unlock(&lock);
     GooseReceiver_destroy(rx);

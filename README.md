@@ -53,7 +53,7 @@ security policy.
 | Self-healing: relay killed 3 times with SIGKILL, QNX slm restarts it each time, the breaker accepts each restarted publisher and raises no lost-GOOSE alarm, so each restart finished within the 2000 ms TAL | PASS | [`evidence/selfheal.txt`](evidence/selfheal.txt), [`evidence/selfheal-slog2.txt`](evidence/selfheal-slog2.txt), [`evidence/selfheal-tshark.txt`](evidence/selfheal-tshark.txt) |
 | Raw Ethernet only through the `/dev/goose` resource manager; programs non-root with their own secpol types; a root process of type `intruder_t` is refused `/dev/bpf` and `/dev/goose`; the relay's and breaker's uids are refused `/dev/bpf`; the guard refuses a non-GOOSE frame; the trip still works; ssh refuses password and keyboard-interactive login | 11/11 | [`evidence/secpol-test.txt`](evidence/secpol-test.txt), [`policy/secpol.txt`](policy/secpol.txt) |
 | Library, patches and our apps cross-compile for aarch64le (compile only, **not run**) | PASS | [`evidence/aarch64-build.txt`](evidence/aarch64-build.txt) |
-| End-to-end demo script (`scripts/demo.sh`) | 13/13 steps | [`evidence/demo-run.txt`](evidence/demo-run.txt) |
+| End-to-end demo script (`scripts/demo.sh`) | 14/14 steps | [`evidence/demo-run.txt`](evidence/demo-run.txt) |
 
 No measured times are published. The QNX non-commercial licence (v7, clause 4.6(i)) forbids
 publishing the results of a performance or functional evaluation of the QNX software without

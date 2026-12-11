@@ -1,0 +1,11 @@
+# 2026-12-11 GOOSE replay and hostile frames, mode: before
+# Frames are injected into our own QEMU socket network only (scripts/inject/goose_inject.py).
+# Programs from before the fix (item A build): guard without firewall, breaker without the replay rule.
+
+PASS  start: breaker closed, supervision healthy
+PASS  real trip: fault (800 A) -> breaker opened
+PASS  real trip: fault cleared, breaker closed over MMS
+PASS  breaker has seen stNum 3 (trip at 2, clear at 3)
+      LastStNum=3
+PASS  replayed trip frame (stNum 2 < 3) OPENED the breaker: the vulnerability is real
+      replayed frame stNum 2 sqNum 0 from /home/syedayaan/qnx-work/replay-b.pcap (151 bytes); position after: off (open)

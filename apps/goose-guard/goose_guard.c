@@ -12,7 +12,23 @@
  * Clients never get the BPF descriptor, so they cannot send other frame types,
  * change the BPF filter or pick another interface.
  *
+ * GOOSE firewall (review item B):
+ *   - write allowlist: with one or more -W uid:appid:mac rules, a writer (by
+ *     the effective uid it had when it opened /dev/goose) may send only the
+ *     APPIDs and destination MACs listed for it; anything else: EACCES.
+ *   - write rate limit: each writer uid may send at most -r frames per second
+ *     (token bucket, burst = rate); over the limit: EAGAIN.
+ *   - receive check: for each APPID the guard remembers stNum, sqNum and the
+ *     header time t of the last frame it passed on. A frame with a lower
+ *     stNum, or the same stNum and a sqNum that is not higher, is dropped as a
+ *     replay, except a publisher restart (stNum 1, sqNum 0, newer t). A frame
+ *     whose GOOSE header cannot be parsed is dropped too. -R turns the receive
+ *     check off (used to test the breaker's own check).
+ *   All refusals and drops are counted in struct goose_stats. Without
+ *   IEC 62351-6 authentication a forged frame with higher counters still passes.
+ *
  * Usage: goose_guard -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid] [-P prio]
+ *                    [-W uid:appid:mac]... [-r frames_per_s] [-R]
  *   -m  permissions of /dev/goose (octal, default 0660)
  *   -g  group of /dev/goose (default: the guard's group)
  *   On a system with a security policy, a mount_point rule for /dev/goose in
@@ -20,6 +36,10 @@
  *   -U  switch to this uid:gid after BPF is open and /dev/goose is attached
  *       (for systems without a security policy; with secpol, start the guard
  *       as non-root instead and give it the abilities in the policy)
+ *   -W  allow writer uid to send APPID appid (hex, e.g. 0x3001) to destination
+ *       mac (01:0c:cd:01:00:30); repeat for more rules (at most 8)
+ *   -r  per-writer rate limit in frames per second (default 200)
+ *   -R  do not drop received frames that go backwards (testing only)
  *   -P  SCHED_FIFO priority of the guard thread and of its BPF input pulse
  *       (default 40, the relay's and breaker's trip priority)
  * Single-threaded: one dispatch loop handles client messages and BPF input.
@@ -57,10 +77,12 @@ struct goose_ocb;
 #include <sys/mman.h>
 #include <sys/neutrino.h>
 #include <sys/slog2.h>
+#include <time.h>
 #include <unistd.h>
 #include <secpol/secpol.h>
 
 #include "goose_dev.h"
+#include "goose_hdr.h"
 
 #define QLEN 64
 
@@ -73,7 +95,22 @@ typedef struct goose_ocb {
     int              blockedRcvid; /* reader waiting in read(), 0 if none */
     size_t           blockedNbytes;
     iofunc_notify_t  notify[3];
+    uid_t            uid;          /* writer identity: effective uid at open */
 } goose_ocb_t;
+
+/* ---- firewall state ------------------------------------------------------- */
+
+#define MAX_RULES 8
+static struct { uid_t uid; uint16_t appid; uint8_t mac[6]; } rules[MAX_RULES];
+static int nRules;
+
+#define MAX_WRITERS 16
+static struct { uid_t uid; double tokens; uint64_t lastNs; int used; } writers[MAX_WRITERS];
+static unsigned rateLimit = 200;     /* frames per second per writer uid */
+
+#define MAX_APPIDS 32
+static struct { uint16_t appid; uint32_t stNum, sqNum; uint64_t t; int used; } seen[MAX_APPIDS];
+static int rxCheck = 1;
 
 static const char* ifName;
 static int bpfFd = -1;
@@ -214,6 +251,122 @@ deliver(const uint8_t* frame, size_t n)
 
 static struct sigevent bpfEvent;   /* pulse from io-sock when BPF has input */
 
+static uint64_t
+nowNs(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t) ts.tv_sec * 1000000000ull + (uint64_t) ts.tv_nsec;
+}
+
+/* Log the first 10 events of a kind, then every 100th, so a flood cannot
+ * fill the log. */
+static int
+logThis(uint32_t count)
+{
+    return count <= 10 || count % 100 == 0;
+}
+
+/* Receive-side check. Returns 1 to pass the frame on, 0 to drop it. */
+static int
+rxAccept(const uint8_t* frame, size_t n)
+{
+    struct goose_hdr h;
+    if (goose_hdr_parse(frame, n, &h) == -1) {
+        stats.rxMalformed++;
+        if (logThis(stats.rxMalformed))
+            glog(SLOG2_WARNING, "dropped a %u-byte frame: GOOSE header cannot be parsed (%u so far)", (unsigned) n,
+                 stats.rxMalformed);
+        return 0;
+    }
+    int i, freeSlot = -1;
+    for (i = 0; i < MAX_APPIDS; i++) {
+        if (seen[i].used && seen[i].appid == h.appid)
+            break;
+        if (!seen[i].used && freeSlot == -1)
+            freeSlot = i;
+    }
+    if (i == MAX_APPIDS) {
+        if (freeSlot != -1) {
+            seen[freeSlot].used = 1;
+            seen[freeSlot].appid = h.appid;
+            seen[freeSlot].stNum = h.stNum;
+            seen[freeSlot].sqNum = h.sqNum;
+            seen[freeSlot].t = h.t;
+        }
+        return 1;
+    }
+    int restart = (h.stNum == 1 && h.sqNum == 0 && h.t > seen[i].t);
+    int backwards = (h.stNum < seen[i].stNum) || (h.stNum == seen[i].stNum && h.sqNum <= seen[i].sqNum);
+    if (rxCheck && backwards && !restart) {
+        stats.rxReplayDropped++;
+        if (logThis(stats.rxReplayDropped))
+            glog(SLOG2_WARNING,
+                 "dropped GOOSE appId 0x%04x stNum %u sqNum %u from %02x:%02x:%02x:%02x:%02x:%02x: last passed "
+                 "stNum %u sqNum %u (replay or old frame, %u dropped so far)",
+                 h.appid, h.stNum, h.sqNum, frame[6], frame[7], frame[8], frame[9], frame[10], frame[11],
+                 seen[i].stNum, seen[i].sqNum, stats.rxReplayDropped);
+        return 0;
+    }
+    if (!backwards || restart) {
+        seen[i].stNum = h.stNum;
+        seen[i].sqNum = h.sqNum;
+        seen[i].t = h.t;
+    }
+    return 1;
+}
+
+/* Write-side checks: allowlist, then rate limit. Returns EOK or an errno. */
+static int
+txCheck(goose_ocb_t* o, const uint8_t* frame, size_t n, int pid)
+{
+    if (nRules > 0) {
+        uint16_t appid;
+        const uint8_t* dst;
+        int ok = 0;
+        if (goose_hdr_addr(frame, n, &appid, &dst) == 0) {
+            for (int i = 0; i < nRules && !ok; i++)
+                ok = rules[i].uid == o->uid && rules[i].appid == appid && memcmp(rules[i].mac, dst, 6) == 0;
+        }
+        if (!ok) {
+            stats.txDenied++;
+            if (logThis(stats.txDenied))
+                glog(SLOG2_WARNING, "refused a write from pid %d uid %d: APPID/destination not allowed for this uid",
+                     pid, (int) o->uid);
+            return EACCES;
+        }
+    }
+    int w, freeSlot = -1;
+    for (w = 0; w < MAX_WRITERS; w++) {
+        if (writers[w].used && writers[w].uid == o->uid)
+            break;
+        if (!writers[w].used && freeSlot == -1)
+            freeSlot = w;
+    }
+    uint64_t now = nowNs();
+    if (w == MAX_WRITERS) {
+        if (freeSlot == -1)
+            return EAGAIN;
+        w = freeSlot;
+        writers[w].used = 1;
+        writers[w].uid = o->uid;
+        writers[w].tokens = rateLimit;
+        writers[w].lastNs = now;
+    }
+    writers[w].tokens += (double) (now - writers[w].lastNs) * rateLimit / 1e9;
+    if (writers[w].tokens > rateLimit)
+        writers[w].tokens = rateLimit;
+    writers[w].lastNs = now;
+    if (writers[w].tokens < 1.0) {
+        stats.txRateLimited++;
+        if (logThis(stats.txRateLimited))
+            glog(SLOG2_WARNING, "refused a write from pid %d uid %d: over %u frames/s (%u refused so far)", pid,
+                 (int) o->uid, rateLimit, stats.txRateLimited);
+        return EAGAIN;
+    }
+    writers[w].tokens -= 1.0;
+    return EOK;
+}
 
 static void
 drainBpf(void)
@@ -227,8 +380,12 @@ drainBpf(void)
             struct bpf_hdr* h = (struct bpf_hdr*) p;
             if (h->bh_caplen == h->bh_datalen && h->bh_caplen <= GOOSE_FRAME_MAX) {
                 stats.rxFrames++;
-                deliver(p + h->bh_hdrlen, h->bh_caplen);
+                if (rxAccept(p + h->bh_hdrlen, h->bh_caplen))
+                    deliver(p + h->bh_hdrlen, h->bh_caplen);
             }
+            else if (logThis(++stats.rxMalformed))
+                glog(SLOG2_WARNING, "dropped a %u-byte frame: truncated by BPF or above %d bytes (%u so far)",
+                     (unsigned) h->bh_datalen, GOOSE_FRAME_MAX, stats.rxMalformed);
             p += BPF_WORDALIGN(h->bh_hdrlen + h->bh_caplen);
         }
     }
@@ -270,7 +427,13 @@ ocbCalloc(resmgr_context_t* ctp, iofunc_attr_t* attr)
     (void) ctp;
     (void) attr;
     goose_ocb_t* o = calloc(1, sizeof(*o));
+    struct _client_info cinfo;
+    if (o && ConnectClientInfo(ctp->info.scoid, &cinfo, 0) == -1) {
+        free(o);
+        return NULL;
+    }
     if (o) {
+        o->uid = cinfo.cred.euid;
         IOFUNC_NOTIFY_INIT(o->notify);
         o->next = ocbList;
         ocbList = o;
@@ -334,6 +497,9 @@ ioWrite(resmgr_context_t* ctp, io_write_t* msg, goose_ocb_t* o)
                  ctp->info.pid);
         return EINVAL;
     }
+    status = txCheck(o, frame, n, ctp->info.pid);
+    if (status != EOK)
+        return status;
     memcpy(frame + 6, ifMac, 6);
     if (write(bpfFd, frame, n) != (ssize_t) n)
         return errno ? errno : EIO;
@@ -408,19 +574,36 @@ main(int argc, char** argv)
     int dropUid = -1, dropGid = -1;
     int prio = 40;
     int c;
-    while ((c = getopt(argc, argv, "i:d:m:g:U:P:")) != -1) {
+    while ((c = getopt(argc, argv, "i:d:m:g:U:P:W:r:R")) != -1) {
         switch (c) {
         case 'i': ifName = optarg; break;
         case 'd': devPath = optarg; break;
         case 'm': mode = (mode_t) strtoul(optarg, NULL, 8); break;
         case 'g': devGid = atoi(optarg); break;
         case 'P': prio = atoi(optarg); break;
+        case 'r': rateLimit = (unsigned) atoi(optarg); break;
+        case 'R': rxCheck = 0; break;
+        case 'W': {
+            unsigned u, ap, m[6];
+            if (nRules == MAX_RULES ||
+                sscanf(optarg, "%u:%x:%x:%x:%x:%x:%x:%x", &u, &ap, &m[0], &m[1], &m[2], &m[3], &m[4], &m[5]) != 8) {
+                fprintf(stderr, "bad -W rule (uid:appid:mac): %s\n", optarg);
+                return 1;
+            }
+            rules[nRules].uid = (uid_t) u;
+            rules[nRules].appid = (uint16_t) ap;
+            for (int k = 0; k < 6; k++)
+                rules[nRules].mac[k] = (uint8_t) m[k];
+            nRules++;
+            break;
+        }
         case 'U': if (sscanf(optarg, "%d:%d", &dropUid, &dropGid) != 2) dropUid = dropGid = -1; break;
         default: break;
         }
     }
     if (ifName == NULL) {
-        fprintf(stderr, "usage: %s -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid] [-P prio]\n", argv[0]);
+        fprintf(stderr, "usage: %s -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid] [-P prio] [-W uid:appid:mac]... "
+                "[-r frames_per_s] [-R]\n", argv[0]);
         return 1;
     }
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -505,6 +688,13 @@ main(int argc, char** argv)
          devPath, ifName, ifMac[0], ifMac[1], ifMac[2], ifMac[3], ifMac[4], ifMac[5], (int) attr.uid,
          (int) attr.gid, (unsigned) (attr.mode & 0777), fromPolicy ? " (from security policy)" : "",
          (int) getpid(), (int) getuid(), prio);
+    for (int i = 0; i < nRules; i++)
+        glog(SLOG2_INFO, "write rule: uid %d may send APPID 0x%04x to %02x:%02x:%02x:%02x:%02x:%02x", (int) rules[i].uid,
+             rules[i].appid, rules[i].mac[0], rules[i].mac[1], rules[i].mac[2], rules[i].mac[3], rules[i].mac[4],
+             rules[i].mac[5]);
+    glog(SLOG2_INFO, "write rate limit %u frames/s per uid; receive replay check %s", rateLimit,
+         rxCheck ? "on" : "OFF (-R)");
+
     dispatch_context_t* ctp = dispatch_context_alloc(dpp);
     for (;;) {
         if (dispatch_block(ctp) == NULL) {

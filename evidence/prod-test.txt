@@ -10,8 +10,8 @@ PASS  guest B: startup script has no sshd step (console shows none)
 PASS  guest B: boot-time probe as root (intruder_t): /dev/bpf and /dev/goose refused
 PASS  guest B: boot-time probe as the relay's uid: /dev/bpf refused, non-GOOSE frame refused
 PASS  ssh to the forwarded port 2222 gets no ssh server (connection closed or reset, no login prompt)
-      Connection timed out during banner exchange
-Connection to 127.0.0.1 port 2222 timed out
+      kex_exchange_identification: read: Connection reset by peer
+Connection reset by 127.0.0.1 port 2222
 PASS  ssh to the forwarded port 2223 gets no ssh server (connection closed or reset, no login prompt)
       Connection timed out during banner exchange
 Connection to 127.0.0.1 port 2223 timed out

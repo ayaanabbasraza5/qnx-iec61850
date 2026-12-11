@@ -1,0 +1,14 @@
+--- a/src/goose/goose_receiver.c
++++ b/src/goose/goose_receiver.c
+@@ -1128,8 +1128,9 @@
+     /* check for VLAN tag */
+     if ((buffer[bufPos] == 0x81) && (buffer[bufPos + 1] == 0x00))
+     {
+-        priority = buffer[bufPos + 2] & 0xF8 >> 5;
+-        vlanId = ((buffer[bufPos + 2] & 0x07) << 8) + buffer[bufPos + 3];
++        /* TCI: priority (3 bits), DEI (1 bit), VLAN ID (12 bits) */
++        priority = (buffer[bufPos + 2] & 0xE0) >> 5;
++        vlanId = ((buffer[bufPos + 2] & 0x0F) << 8) + buffer[bufPos + 3];
+         vlanSet = true;
+         bufPos += 4; /* skip VLAN tag */
+         headerLength += 4;

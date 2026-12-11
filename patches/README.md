@@ -10,5 +10,6 @@ Applied in order by `scripts/fetch-upstream.sh` (`patch -p1`).
 | 0004-examples-no-NULL-for-printf-s | Guard `NULL` strings passed to `printf("%s")` in two examples | Undefined behaviour; glibc prints "(null)", QNX libc segfaults (see `evidence/qnx-crash-printf-null.txt`) |
 | 0005-hal-ethernet-bsd-cloning-bpf-and-nonblock | Open the cloning `/dev/bpf` first, keep the `/dev/bpf0..98` fallback; set `O_NONBLOCK` with `fcntl(F_GETFL)` + `fcntl(F_SETFL, flags)`; check `ifa_addr != NULL` before use | QNX io-sock (like FreeBSD) has only `/dev/bpf`; upstream used `ioctl(F_GETFL)` and passed a pointer to `F_SETFL` (see `evidence/goose-bpf-probe.txt`) |
 | 0006-hal-ethernet-bsd-bpf-filter-accept-vlan-tagged | BPF EtherType filter also accepts IEEE 802.1Q tagged frames (EtherType at offset 16) | GOOSE is normally VLAN-tagged; the old filter only looked at offset 12 (0x8100) and dropped every tagged GOOSE frame on BSD/QNX |
+| 0007-goose-receiver-vlan-priority-and-id | Decode the 802.1Q TCI in `parseGooseMessage()` as priority = bits 15-13 and VLAN ID = bits 11-0 | Upstream bug: `buffer[bufPos + 2] & 0xF8 >> 5` is `& (0xF8 >> 5)` = `& 7` by C precedence, so the reported priority was the low 3 bits of the VID's top nibble (0 for our frames, wire shows 4); the VID mask `& 0x07` dropped bit 11. Found while checking upstream issue #603 (see `docs/DECISIONS.md`) |
 
-Patches 0002, 0004, 0005 and 0006 fix upstream bugs and are candidates to send upstream.
+Patches 0002, 0004, 0005, 0006 and 0007 fix upstream bugs and are candidates to send upstream.
