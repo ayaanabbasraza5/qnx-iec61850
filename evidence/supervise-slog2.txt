@@ -3,8 +3,8 @@ slm.1089557                 high*     0  slm: Component 'goose_guard' (pid 11018
 slm.1089557                 high      0  slm: Component 'relay' (pid 1110040) terminated by uncaught signal 9
 
 # slog2info -b slm (guest B)
-slm.1085462                 high*     0  slm: Component 'goose_guard' (pid 1097752) terminated by uncaught signal 9
-slm.1085462                 high      0  slm: Component 'breaker' (pid 1105945) terminated by uncaught signal 9
+slm.1073173                 high*     0  slm: Component 'goose_guard' (pid 1085463) terminated by uncaught signal 9
+slm.1073173                 high      0  slm: Component 'breaker' (pid 1093656) terminated by uncaught signal 9
 
 # /data/demo/log/relay.log (guest A, all relay processes)
 Demonstration only. Not for use in a real substation or any safety-related system.
@@ -72,7 +72,7 @@ relay: GOOSE state change sent stNum=7 trip=false
 # /data/demo/log/breaker.log (guest B, all breaker processes)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1105945 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1093656 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
@@ -99,7 +99,7 @@ breaker: GOOSE state change stNum=3 trip=false current=100.0 A
 breaker: CLOSED (MMS control)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1466389 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1466390 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose

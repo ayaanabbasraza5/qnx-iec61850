@@ -39,7 +39,7 @@ Read SUCCESS
 ## mms_utility read GGIO1$MX$AnIn2$mag$f
 MMS connected.
 Read SUCCESS
-0.041581
+0.141120
 
 ## mms_utility read GGIO1$ST$SPCSO1$stVal
 MMS connected.
