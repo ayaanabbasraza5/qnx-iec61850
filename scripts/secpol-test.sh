@@ -11,6 +11,8 @@
 #   3. process with the breaker's uid and type    -> /dev/bpf and /dev/goose write refused
 #   4. the root ssh login (user_root_t)           -> recorded, not a pass criterion: it can
 #                                                    open /dev/bpf (see policy/secpol.txt)
+#   5. ssh with a password or keyboard-interactive login (no key) -> refused
+#      (development image: key-only ssh; the production image has no sshd)
 # Then a fault is injected over MMS: the trip must still reach the breaker.
 # Writes evidence/secpol-test.txt. Exit 0 only if every check passes.
 set -euo pipefail
@@ -104,6 +106,14 @@ wait "$BRK" 2>/dev/null || true
   echo "## breaker output (guest B)"
   cat "$WORK/secpol-breaker.txt"
 } >> "$OUT" 2>&1
+for port in 2222 2223; do
+    R=$(ssh -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 \
+            -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive \
+            -o BatchMode=yes -o IdentitiesOnly=yes root@127.0.0.1 true 2>&1 || true)
+    { echo; echo "## ssh to port $port with password or keyboard-interactive only"; echo "$R"; } >> "$OUT"
+    expect "ssh port $port: password and keyboard-interactive login refused (server offers publickey only)" \
+           'Permission denied \(publickey\)' "$R"
+done
 gssh a 'slay slm' >/dev/null 2>&1 || true
 guests_down
 scripts/notime.py fix "$OUT"

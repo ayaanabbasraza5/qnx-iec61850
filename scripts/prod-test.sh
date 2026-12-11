@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Production image test (review item 1), from outside the guests only.
+#   Builds the production images (scripts/build-image.sh prod-a, prod-b): no
+#   sshd; at boot slm starts goose_guard, waits for /dev/goose, then the relay
+#   (A) or the breaker (B). The host then uses only what an outside observer
+#   has: the serial console log, MMS on the forwarded port, and a capture of
+#   the GOOSE network (QEMU filter-dump on B's vtnet1).
+# Checks: boot-time security probe on the console, ssh refused, fault in over
+# MMS, trip out on the wire, breaker opens over MMS, close over MMS.
+# Writes evidence/prod-test.txt, evidence/prod-console-{a,b}.txt,
+# evidence/prod.pcap and evidence/prod-tshark.txt. Pass/fail only.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/env.sh >/dev/null
+source scripts/lib-guests.sh
+EV=evidence
+OUT="$EV/prod-test.txt"
+M="$WORK/build/apps-host/mmsctl"
+PCAP_B="$WORK/prod-b.pcap"
+FAILS=0
+[ -x "$M" ] || scripts/build-apps.sh host >/dev/null
+
+c()  { if eval "$1"; then echo 0; else echo 1; fi; }
+ok() {
+    if [ "$2" -eq 0 ]; then printf 'PASS  %s\n' "$1" >> "$OUT"; else printf 'FAIL  %s\n' "$1" >> "$OUT"; FAILS=$((FAILS + 1)); fi
+    [ -n "${3:-}" ] && printf '      %s\n' "$3" >> "$OUT"
+    return 0
+}
+relay() { "$M" 127.0.0.1 10102 "$@" 2>&1 || true; }
+brk()   { "$M" 127.0.0.1 10103 "$@" 2>&1 || true; }
+val()   { sed -n 's/.*\] = //p'; }
+pos()   { brk read QNXBreakerB/XCBR1.Pos.stVal ST | val; }
+prod()  { ( unset SSH_PORT MMS_PORT STATE_DIR VM_DIR; IMAGE=prod GUEST=$1 "${@:2}" ); }
+
+if [ "${SKIP_BUILD:-0}" != 1 ]; then
+    scripts/build-image.sh prod-a > "$WORK/build-prod-a.log" 2>&1
+    scripts/build-image.sh prod-b > "$WORK/build-prod-b.log" 2>&1
+fi
+guests_down
+prod a scripts/stop-qemu.sh >/dev/null 2>&1 || true
+prod b scripts/stop-qemu.sh >/dev/null 2>&1 || true
+rm -f "$PCAP_B"
+prod a env GOOSE_NET="$GOOSE_NETSPEC" GOOSE_MAC=52:54:00:61:85:0a scripts/start-qemu.sh
+prod b env GOOSE_NET="$GOOSE_NETSPEC" GOOSE_MAC=52:54:00:61:85:0b GOOSE_PCAP="$PCAP_B" scripts/start-qemu.sh
+CA="$WORK/vm-prod-a/output/console.log"; CB="$WORK/vm-prod-b/output/console.log"
+
+{
+  echo "# $(date -u +%F) production images: no sshd, slm starts goose_guard then the relay (A) / breaker (B)"
+  echo "# Observed from outside only: serial console log, MMS on 127.0.0.1:10102/10103, GOOSE capture."
+  echo
+} > "$OUT"
+
+for g in a b; do
+    con="$WORK/vm-prod-$g/output/console.log"
+    ok "guest ${g^^}: console shows the disclaimer and slm start" \
+       "$(c 'grep -q "Demonstration only. Not for use in a real substation" "$con" && grep -q "starting slm" "$con"')"
+    ok "guest ${g^^}: startup script has no sshd step (console shows none)" "$(c '! grep -q "Starting sshd" "$con"')"
+    P=$(sed -n '/net_probe as root, type intruder_t/,/net_probe as uid 1102/p' "$con" | tr -d '\r')
+    ok "guest ${g^^}: boot-time probe as root (intruder_t): /dev/bpf and /dev/goose refused" \
+       "$(c '[[ "$P" == *"/dev/bpf O_RDWR: refused"* ]] && [[ "$P" == *"/dev/goose O_WRONLY: refused"* ]]')"
+    P=$(sed -n '/net_probe as uid 1102/,/boot done/p' "$con" | tr -d '\r')
+    ok "guest ${g^^}: boot-time probe as the relay's uid: /dev/bpf refused, non-GOOSE frame refused" \
+       "$(c '[[ "$P" == *"/dev/bpf O_RDWR: refused"* ]] && [[ "$P" == *"non-GOOSE frame to /dev/goose: refused"* ]]')"
+done
+
+for port in 2222 2223; do
+    R=$(ssh -i "$SSH_KEY" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            -o ConnectTimeout=5 -o BatchMode=yes root@127.0.0.1 true 2>&1 || true)
+    ok "ssh to the forwarded port $port gets no ssh server (connection closed or reset, no login prompt)" \
+       "$(c '[[ "$R" != *"Permission denied"* ]] && { [[ "$R" == *"closed"* ]] || [[ "$R" == *"reset"* ]] || [[ "$R" == *"refused"* ]] || [[ "$R" == *"timed out"* ]]; }')" "$R"
+done
+
+for i in $(seq 1 30); do [ -n "$(pos)" ] && break; sleep 1; done
+sleep 2
+ok "breaker (B) answers MMS: closed, GOOSE supervision healthy" \
+   "$(c '[ "$(pos)" = "on (closed)" ] && [ "$(brk read QNXBreakerB/LGOS1.St.stVal ST | val)" = true ]')"
+ok "relay (A) answers MMS: not tripped" "$(c '[ "$(relay read QNXRelayA/PTOC1.Op.general ST | val)" = false ]')"
+R=$(relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 800)
+sleep 0.5
+ok "fault in over MMS (800 A): relay tripped" "$(c '[ "$(relay read QNXRelayA/PTOC1.Op.general ST | val)" = true ]')" "$R"
+ok "breaker opened on the GOOSE trip" "$(c '[ "$(pos)" = "off (open)" ]')"
+relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 100 >/dev/null; sleep 0.5
+brk operate QNXBreakerB/XCBR1.Pos true >/dev/null; sleep 0.3
+ok "fault cleared, breaker closed over MMS" "$(c '[ "$(pos)" = "on (closed)" ]')"
+sleep 1
+
+prod b scripts/stop-qemu.sh >/dev/null
+prod a scripts/stop-qemu.sh >/dev/null
+tr -d '\r' < "$CA" > "$EV/prod-console-a.txt"
+tr -d '\r' < "$CB" > "$EV/prod-console-b.txt"
+tshark -r "$PCAP_B" -2 -R goose -w "$EV/prod.pcap" 2>/dev/null
+scripts/notime.py pcap "$EV/prod.pcap" "$EV/prod.pcap"
+TRIP=$(tshark -r "$EV/prod.pcap" -Y 'goose.stNum==2 && goose.sqNum==0' -T fields -e goose.boolean 2>/dev/null | head -1)
+ok "capture on B's NIC has the trip message (stNum 2, sqNum 0, trip true)" "$(c '[[ "$TRIP" == True* ]]')" "first boolean: $TRIP"
+{
+  echo "# evidence pcap = vtnet1 of guest B (production image), capture times replaced by frame numbers"
+  echo
+  scripts/decode-goose-pcap.sh "$EV/prod.pcap"
+} > "$EV/prod-tshark.txt"
+scripts/notime.py fix "$OUT" "$EV/prod-console-a.txt" "$EV/prod-console-b.txt" "$EV/prod-tshark.txt"
+
+grep -E '^(PASS|FAIL)' "$OUT"
+echo "$(grep -c '^PASS' "$OUT") pass, $FAILS fail -> $OUT"
+[ "$FAILS" -eq 0 ] && echo "RESULT: PASS" || { echo "RESULT: FAIL"; exit 1; }

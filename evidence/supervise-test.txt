@@ -1,0 +1,57 @@
+# 2026-12-11 supervision test, development image, slm on both guests
+# slm restarts a program that exits or dies; it does not detect a hung one; nothing restarts slm.
+## guest A (slm-a.xml)
+ 1007637 data/demo/slm                                                                    
+ 1019927 data/demo/goose_guard                                                            
+ 1028120 data/demo/relay                                                                  
+## guest B (slm-b.xml)
+  991253 data/demo/slm                                                                    
+ 1003543 data/demo/goose_guard                                                            
+ 1011736 data/demo/breaker                                                                
+
+PASS  start: breaker closed, GOOSE supervision healthy
+PASS  start: fault (800 A) -> breaker opened
+      position: off (open)
+PASS  start: fault cleared, breaker closed over MMS
+      position: on (closed)
+PASS  guest A: goose_guard killed (pid 1019927), slm started it again (pid 1167380)
+PASS  guest A: relay kept running (pid 1028120) and reopened /dev/goose
+PASS  after the guard restart on A: fault (800 A) -> breaker opened
+      position: off (open)
+PASS  after the guard restart on A: fault cleared, breaker closed over MMS
+      position: on (closed)
+PASS  breaker supervision healthy after the guard restart on A (alarms so far: 0)
+PASS  guest B: goose_guard killed (pid 1003543), slm started it again (pid 1167380)
+PASS  guest B: breaker kept running (pid 1011736) and reopened /dev/goose
+PASS  after the guard restart on B: fault (800 A) -> breaker opened
+      position: off (open)
+PASS  after the guard restart on B: fault cleared, breaker closed over MMS
+      position: on (closed)
+PASS  breaker supervision healthy after the guard restart on B (alarms so far: 0)
+PASS  guest A: relay killed (pid 1028120), slm started it again (pid 1347606)
+PASS  breaker accepted the restarted relay as a publisher restart
+PASS  after the relay restart: fault (800 A) -> breaker opened
+      position: off (open)
+PASS  after the relay restart: fault cleared, breaker closed over MMS
+      position: on (closed)
+PASS  guest B: breaker killed (pid 1011736), slm started it again (pid 1384470)
+PASS  restarted breaker answers MMS, supervision healthy
+      position after restart: on (closed) (simulated; a real breaker would read its auxiliary contacts)
+PASS  after the breaker restart: fault (800 A) -> breaker opened
+      position: off (open)
+PASS  after the breaker restart: fault cleared, breaker closed over MMS
+      position: on (closed)
+PASS  frames to B dropped 4 s: lost-GOOSE alarm raised
+      St=false AlmCnt 0 -> 1
+PASS  link restored: alarm cleared
+PASS  frames to B delayed (released every 3 s, TAL 2 s): alarm raised, cleared afterwards
+      AlmCnt 1 -> 3, St now true
+PASS  after the drop and delay tests: fault (800 A) -> breaker opened
+      position: off (open)
+PASS  after the drop and delay tests: fault cleared, breaker closed over MMS
+      position: on (closed)
+PASS  relay stopped with SIGSTOP: slm did not restart it (same pid), breaker alarm raised
+      slm restarts processes that exit; it does not detect a hung one
+PASS  relay resumed with SIGCONT: alarm cleared
+PASS  slm on A killed, then the relay killed: no new relay (supervision stops with slm)
+      relay pid now: '', breaker St=false

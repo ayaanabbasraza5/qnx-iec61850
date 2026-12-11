@@ -1,0 +1,25 @@
+# 2026-12-11 production images: no sshd, slm starts goose_guard then the relay (A) / breaker (B)
+# Observed from outside only: serial console log, MMS on 127.0.0.1:10102/10103, GOOSE capture.
+
+PASS  guest A: console shows the disclaimer and slm start
+PASS  guest A: startup script has no sshd step (console shows none)
+PASS  guest A: boot-time probe as root (intruder_t): /dev/bpf and /dev/goose refused
+PASS  guest A: boot-time probe as the relay's uid: /dev/bpf refused, non-GOOSE frame refused
+PASS  guest B: console shows the disclaimer and slm start
+PASS  guest B: startup script has no sshd step (console shows none)
+PASS  guest B: boot-time probe as root (intruder_t): /dev/bpf and /dev/goose refused
+PASS  guest B: boot-time probe as the relay's uid: /dev/bpf refused, non-GOOSE frame refused
+PASS  ssh to the forwarded port 2222 gets no ssh server (connection closed or reset, no login prompt)
+      Connection timed out during banner exchange
+Connection to 127.0.0.1 port 2222 timed out
+PASS  ssh to the forwarded port 2223 gets no ssh server (connection closed or reset, no login prompt)
+      Connection timed out during banner exchange
+Connection to 127.0.0.1 port 2223 timed out
+PASS  breaker (B) answers MMS: closed, GOOSE supervision healthy
+PASS  relay (A) answers MMS: not tripped
+PASS  fault in over MMS (800 A): relay tripped
+      write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 ok
+PASS  breaker opened on the GOOSE trip
+PASS  fault cleared, breaker closed over MMS
+PASS  capture on B's NIC has the trip message (stNum 2, sqNum 0, trip true)
+      first boolean: True
