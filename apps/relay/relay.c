@@ -180,6 +180,7 @@ protectionThread(void* arg)
     uint64_t now = rt_now_ms();
     MmsValue_setUtcTimeMs(vTime, Hal_getTimeInMs());
     gooseSend();
+    rt_log(SLOG2_INFO, "relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)");
     uint32_t interval = heartbeatMs;
     uint64_t nextTx = now + interval;
 

@@ -13,11 +13,15 @@ source "$(dirname "$0")/env.sh"
 OUT="$VM_DIR/output"
 ST="$STATE_DIR"
 [ -f "$OUT/ifs.bin" ] || { echo "No image; run scripts/build-image.sh"; exit 1; }
-[ -f "$ST/disk-qemu.vmdk" ] || { echo "No disk in $ST (guest b: run scripts/make-guest-b.sh)"; exit 1; }
+[ -f "$ST/disk-qemu" ] || { echo "No disk in $ST (guest b: run scripts/make-guest-b.sh)"; exit 1; }
 if [ -f "$ST/qemu.pid" ] && kill -0 "$(cat "$ST/qemu.pid")" 2>/dev/null; then
     echo "QEMU guest $GUEST already running (pid $(cat "$ST/qemu.pid"))"; exit 0
 fi
 
+# The disk is the raw file disk-qemu. mkqnximage also writes a monolithicFlat
+# disk-qemu.vmdk descriptor for it, but QEMU 8.2 adds a parentCID line to that
+# 512-byte descriptor on every boot until the extent line is cut off and the
+# guest cannot mount its partitions. So the descriptor is not used.
 ACCEL=(-cpu max)
 [ -w /dev/kvm ] && ACCEL=(-enable-kvm -cpu host)
 NET="user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22,hostfwd=tcp:127.0.0.1:${MMS_PORT}-:102${EXTRA_FWD:+,$EXTRA_FWD}"
@@ -30,7 +34,7 @@ if [ -n "${GOOSE_NET:-}" ]; then
 fi
 
 qemu-system-x86_64 "${ACCEL[@]}" -smp "$VM_CPUS" -m "$VM_RAM" \
-    -drive file="$ST/disk-qemu.vmdk",if=ide,id=drv0 \
+    -drive file="$ST/disk-qemu",format=raw,if=ide,id=drv0 \
     -netdev "$NET" -device virtio-net-pci,netdev=net0 "${DUMP[@]}" "${NIC2[@]}" \
     -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
     -kernel "$OUT/ifs.bin" -display none -serial file:"$ST/console.log" \

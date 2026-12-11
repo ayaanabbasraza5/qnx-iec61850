@@ -1,0 +1,12 @@
+<!-- System Launch Manager (slm) configuration for the relay on guest A.
+     slm starts the relay and restarts it when it dies abnormally (any death
+     not requested through slmctl). Start: slm -R 20/min relay-slm.xml -->
+<SLM:system>
+  <SLM:component name="relay">
+    <SLM:command>/data/demo/relay</SLM:command>
+    <SLM:args>-i vtnet1</SLM:args>
+    <SLM:stdout iomode="a">/data/demo/relay.log</SLM:stdout>
+    <SLM:stderr iomode="a">/data/demo/relay.log</SLM:stderr>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+</SLM:system>
