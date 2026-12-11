@@ -13,9 +13,9 @@ Connection opened
 Connection closed
 Connection opened
 Connection closed
-Connection opened
 RCB: EventsBRCB01 event: 9
 RCB: EventsBRCBPreConf01 event: 9
+Connection opened
 Connection closed
 Connection opened
 Connection closed

@@ -30,7 +30,7 @@ step()  {                                # step <ok:0|1> <text>
 }
 is() { [ "$1" = "$2" ] && echo 0 || echo 1; }
 
-echo "# $(date -u +%FT%TZ) scripts/demo.sh" > "$TRANSCRIPT"
+echo "# $(date -u +%F) scripts/demo.sh" > "$TRANSCRIPT"
 grep -q "^OPT_SECPOL='secure'" "$VM_DIR/output/options" || { echo "Build the image first: scripts/build-image.sh"; exit 1; }
 [ -x "$M" ] && [ -x "$WORK/build/apps-qnx/relay" ] || { echo "Build first: scripts/build-apps.sh qnx; scripts/build-apps.sh host"; exit 1; }
 
@@ -57,7 +57,7 @@ step "$OK" "Started /dev/goose guards (uid 1101), relay under slm (uid 1102), br
 OP=$(relay read QNXRelayA/PTOC1.Op.general ST | val); POS=$(brk read QNXBreakerB/XCBR1.Pos.stVal ST | val)
 ST=$(brk read QNXBreakerB/LGOS1.St.stVal ST | val)
 OK=$([ "$OP" = false ] && [ "$POS" = "on (closed)" ] && [ "$ST" = true ] && echo 0 || echo 1)
-step "$OK" "Normal operation: relay not tripped, breaker closed, GOOSE heartbeat every 1 s"
+step "$OK" "Normal operation: relay not tripped, breaker closed, GOOSE heartbeat set to 1 s"
 
 # 4. Fault
 R=$(relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 800)
@@ -67,7 +67,7 @@ sleep 0.3
 # 5. Trip
 OP=$(relay read QNXRelayA/PTOC1.Op.general ST | val); STN=$(brk read QNXBreakerB/LGOS1.LastStNum.stVal ST | val)
 OK=$([ "$OP" = true ] && [ "$STN" = 2 ] && echo 0 || echo 1)
-step "$OK" "Relay tripped after its 20 ms delay and sent the GOOSE trip (stNum 2)"
+step "$OK" "Relay tripped after its set 20 ms definite-time delay and sent the GOOSE trip (stNum 2)"
 
 # 6. Breaker opens
 POS=$(brk read QNXBreakerB/XCBR1.Pos.stVal ST | val)
@@ -86,17 +86,17 @@ ST=$(brk read QNXBreakerB/LGOS1.St.stVal ST | val); AL=$(brk read QNXBreakerB/LG
 OK=$([ "$ST" = false ] && [ "$AL" = 1 ] && echo 0 || echo 1)
 step "$OK" "Relay paused 3 s: breaker raised the lost-GOOSE alarm (nothing within TAL 2000 ms)"
 gssh a 'slay -s CONT relay' > /dev/null; sleep 1
-ST=$(brk read QNXBreakerB/LGOS1.St.stVal ST | val); GAP=$(brk read QNXBreakerB/LGOS1.LastGapms.stVal ST | val)
-step "$(is "$ST" true)" "Relay resumed: alarm cleared after a gap of ${GAP:-?} ms"
+ST=$(brk read QNXBreakerB/LGOS1.St.stVal ST | val)
+step "$(is "$ST" true)" "Relay resumed: the breaker cleared the alarm"
 
 # 9. Kill and automatic restart
 OLD=$(gssh a 'pidin -f an' | awk '/data\/demo\/relay/ {print $1; exit}')
 gssh a "kill -9 $OLD"; sleep 2
 NEW=$(gssh a 'pidin -f an' | awk '/data\/demo\/relay/ {print $1; exit}')
-RGAP=$(grep -o 'publisher restarted .*gap [0-9]* ms' "$LOGD/breaker.log" | tail -1 | grep -o '[0-9]* ms$')
-OP=$(relay read QNXRelayA/PTOC1.Op.general ST | val)
-OK=$([ -n "$NEW" ] && [ "$NEW" != "$OLD" ] && [ "$OP" = false ] && [ -n "$RGAP" ] && echo 0 || echo 1)
-step "$OK" "Relay killed (SIGKILL); slm restarted it (pid $OLD -> ${NEW:-none}); breaker saw a ${RGAP:-?} gap"
+RST=$(grep -c 'publisher restarted' "$LOGD/breaker.log" || true)
+OP=$(relay read QNXRelayA/PTOC1.Op.general ST | val); AL=$(brk read QNXBreakerB/LGOS1.AlmCnt.stVal ST | val)
+OK=$([ -n "$NEW" ] && [ "$NEW" != "$OLD" ] && [ "$OP" = false ] && [ "$RST" -ge 1 ] && [ "$AL" = 1 ] && echo 0 || echo 1)
+step "$OK" "Relay killed (SIGKILL); slm restarted it (pid $OLD -> ${NEW:-none}); back within TAL, no new alarm"
 
 # 10. Intruder
 P=$(gssh a 'on -T intruder_t /data/demo/net_probe')

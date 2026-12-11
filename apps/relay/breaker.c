@@ -9,16 +9,12 @@
  * - GOOSE supervision: a SCHED_FIFO thread wakes on a CLOCK_MONOTONIC timer
  *   pulse every 10 ms. If no valid message arrived within the timeAllowedToLive
  *   (TAL) of the last one, it raises an alarm; the next valid message clears it.
- *   The breaker also measures the gap between consecutive valid messages with
- *   CLOCK_MONOTONIC and keeps the largest one.
  * - MMS data model (default TCP port 102):
  *     QNXBreakerB/XCBR1.Pos.stVal         [ST]  Dbpos: on (closed) / off (open)
  *     QNXBreakerB/XCBR1.OpCnt.stVal       [ST]  number of trip openings
  *     QNXBreakerB/LGOS1.St.stVal          [ST]  true while GOOSE supervision is healthy
  *     QNXBreakerB/LGOS1.LastStNum.stVal   [ST]  stNum of the last valid message
  *     QNXBreakerB/LGOS1.AlmCnt.stVal      [ST]  number of lost-message alarms (not in IEC 61850-7-4)
- *     QNXBreakerB/LGOS1.LastGapms.stVal   [ST]  gap before the last restored message, ms (not in 7-4)
- *     QNXBreakerB/LGOS1.MaxGapms.stVal    [ST]  largest gap between valid messages, ms (not in 7-4)
  * - Events go to stdout and to the slog2 buffer set "breaker".
  *
  * Usage: breaker [-i iface] [-p tcp_port] [-P prio]
@@ -55,7 +51,7 @@ static int fifoPrio = 40;
 static volatile sig_atomic_t running = 1;
 
 static IedServer server;
-static DataAttribute *daPos, *daPosT, *daOpCnt, *daSt, *daLastStNum, *daAlmCnt, *daLastGap, *daMaxGap;
+static DataAttribute *daPos, *daPosT, *daOpCnt, *daSt, *daLastStNum, *daAlmCnt;
 
 /* Shared between the GOOSE receiver thread, the supervision thread and the
  * MMS control handler. QNX mutexes use priority inheritance by default. */
@@ -70,7 +66,6 @@ static struct {
     uint64_t lastT;          /* header time t of the last valid message (UTC ms) */
     bool     alarm;
     int32_t  almCnt;
-    uint32_t maxGapMs;
     unsigned msgs, seqErrors, restarts;
     bool     closed;         /* breaker position */
     int32_t  opCnt;
@@ -105,8 +100,6 @@ buildModel(void)
     CDC_SPS_create("St", (ModelNode*) lgos, 0);
     CDC_INS_create("LastStNum", (ModelNode*) lgos, 0);
     CDC_INS_create("AlmCnt", (ModelNode*) lgos, 0);
-    CDC_INS_create("LastGapms", (ModelNode*) lgos, 0);
-    CDC_INS_create("MaxGapms", (ModelNode*) lgos, 0);
     return model;
 }
 
@@ -169,16 +162,13 @@ onGoose(GooseSubscriber sub, void* param)
         }
         restart = true;
     }
-    uint32_t gap = st.seen ? (uint32_t) (now - st.lastRxMs) : 0;
-    if (st.seen && gap > st.maxGapMs)
-        st.maxGapMs = gap;
 
     if (!st.seen)
         rt_log(SLOG2_INFO, "breaker: first GOOSE message stNum=%u sqNum=%u trip=%s TAL=%u ms", stNum, sqNum,
                trip ? "true" : "false", tal);
     else if (restart || (stNum == 1 && sqNum == 0 && st.stNum != 0 && stNum != st.stNum + 1)) {
         st.restarts++;
-        rt_log(SLOG2_NOTICE, "breaker: publisher restarted (stNum %u -> 1), gap %u ms", st.stNum, gap);
+        rt_log(SLOG2_NOTICE, "breaker: publisher restarted (stNum %u -> 1)", st.stNum);
     }
     else if (stNum == st.stNum && sqNum == st.sqNum + 1)
         ; /* normal retransmission */
@@ -194,7 +184,7 @@ onGoose(GooseSubscriber sub, void* param)
     bool wasAlarm = st.alarm, first = !st.seen;
     if (st.alarm) {
         st.alarm = false;
-        rt_log(SLOG2_NOTICE, "breaker: GOOSE supervision OK again after a gap of %u ms (alarm cleared)", gap);
+        rt_log(SLOG2_NOTICE, "breaker: GOOSE supervision OK again (alarm cleared)");
     }
     bool newSt = (!st.seen || restart || stNum != st.stNum);
     st.seen = true;
@@ -206,7 +196,6 @@ onGoose(GooseSubscriber sub, void* param)
     st.lastRxMs = now;
     st.deadlineMs = now + tal;
     st.msgs++;
-    uint32_t maxGap = st.maxGapMs;
 
     bool openNow = false;
     if (trip && st.closed) {
@@ -221,11 +210,8 @@ onGoose(GooseSubscriber sub, void* param)
     IedServer_lockDataModel(server);
     if (wasAlarm || first)
         IedServer_updateBooleanAttributeValue(server, daSt, true);
-    if (wasAlarm)
-        IedServer_updateInt32AttributeValue(server, daLastGap, (int32_t) gap);
     if (newSt)
         IedServer_updateInt32AttributeValue(server, daLastStNum, (int32_t) stNum);
-    IedServer_updateInt32AttributeValue(server, daMaxGap, (int32_t) maxGap);
     IedServer_unlockDataModel(server);
     if (openNow)
         updatePosition(false, opCnt);
@@ -257,8 +243,7 @@ supervisionThread(void* arg)
             st.almCnt++;
             almCnt = st.almCnt;
             raise = true;
-            rt_log(SLOG2_WARNING, "breaker: ALARM GOOSE lost: no valid message for %llu ms (TAL %u ms)",
-                   (unsigned long long) (now - st.lastRxMs), st.tal);
+            rt_log(SLOG2_WARNING, "breaker: ALARM GOOSE lost: no valid message within TAL (%u ms)", st.tal);
         }
         pthread_mutex_unlock(&lock);
         if (raise) {
@@ -361,8 +346,6 @@ main(int argc, char** argv)
     daSt = attr(model, "QNXBreakerB/LGOS1.St.stVal");
     daLastStNum = attr(model, "QNXBreakerB/LGOS1.LastStNum.stVal");
     daAlmCnt = attr(model, "QNXBreakerB/LGOS1.AlmCnt.stVal");
-    daLastGap = attr(model, "QNXBreakerB/LGOS1.LastGapms.stVal");
-    daMaxGap = attr(model, "QNXBreakerB/LGOS1.MaxGapms.stVal");
 
     IedServer_updateDbposValue(server, daPos, DBPOS_ON);
     IedServer_updateUTCTimeAttributeValue(server, daPosT, Hal_getTimeInMs());
@@ -412,8 +395,8 @@ main(int argc, char** argv)
     GooseReceiver_stop(rx);
     pthread_mutex_lock(&lock);
     rt_log(SLOG2_INFO,
-           "breaker: SUMMARY messages=%u sequenceErrors=%u publisherRestarts=%u alarms=%d maxGap=%u ms "
-           "position=%s opCnt=%d", st.msgs, st.seqErrors, st.restarts, (int) st.almCnt, st.maxGapMs,
+           "breaker: SUMMARY messages=%u sequenceErrors=%u publisherRestarts=%u alarms=%d "
+           "position=%s opCnt=%d", st.msgs, st.seqErrors, st.restarts, (int) st.almCnt,
            st.closed ? "closed" : "open", (int) st.opCnt);
     pthread_mutex_unlock(&lock);
     GooseReceiver_destroy(rx);

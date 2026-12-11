@@ -32,7 +32,6 @@
 #define CONF_REV     1
 #define STEADY_MSGS  3          /* heartbeats sent between state changes */
 
-static uint64_t t0;
 static uint32_t stNum = 1;      /* libiec61850 starts at stNum 1, sqNum 0 */
 static uint32_t sqNum = 0;
 
@@ -43,8 +42,7 @@ sendMsg(GoosePublisher pub, LinkedList dataSet, bool trip, const char* why)
         printf("ERROR: GoosePublisher_publish failed\n");
         exit(2);
     }
-    printf("tx t=+%5llums stNum=%u sqNum=%u trip=%s  (%s)\n",
-           (unsigned long long) (Hal_getTimeInMs() - t0), stNum, sqNum, trip ? "true" : "false", why);
+    printf("tx stNum=%u sqNum=%u trip=%s  (%s)\n", stNum, sqNum, trip ? "true" : "false", why);
     sqNum++;
 }
 
@@ -91,7 +89,7 @@ main(int argc, char** argv)
     LinkedList_add(dataSet, vCount);
     LinkedList_add(dataSet, vTime);
 
-    t0 = Hal_getTimeInMs();
+    printf("Demonstration only. Not for use in a real substation or any safety-related system.\n");
     printf("publisher: if=%s appId=0x%04x gocbRef=%s heartbeat=%dms TAL=%dms changes=%d\n",
            ifName, APP_ID, GO_CB_REF, heartbeat, 2 * heartbeat, changes);
 

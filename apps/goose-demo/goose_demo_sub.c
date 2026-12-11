@@ -51,11 +51,9 @@ listener(GooseSubscriber sub, void* param)
     bool valid = GooseSubscriber_isValid(sub);
     MmsValue* values = GooseSubscriber_getDataSetValues(sub);
 
-    char buf[256] = "?";
     bool trip = false;
     int count = -1;
     if (values && (MmsValue_getType(values) == MMS_ARRAY || MmsValue_getType(values) == MMS_STRUCTURE)) {
-        MmsValue_printToBuffer(values, buf, sizeof(buf));
         MmsValue* v0 = MmsValue_getElement(values, 0);
         MmsValue* v1 = MmsValue_getElement(values, 1);
         if (v0 && MmsValue_getType(v0) == MMS_BOOLEAN) trip = MmsValue_getBoolean(v0);
@@ -83,9 +81,9 @@ listener(GooseSubscriber sub, void* param)
     st.sqNum = sqNum;
     st.msgs++;
 
-    printf("rx stNum=%u sqNum=%u valid=%s trip=%s tripCount=%d TAL=%ums data=%s -> %s\n",
+    printf("rx stNum=%u sqNum=%u valid=%s trip=%s tripCount=%d TAL=%ums -> %s\n",
            stNum, sqNum, valid ? "yes" : "NO", trip ? "true" : "false", count,
-           GooseSubscriber_getTimeAllowedToLive(sub), buf, check);
+           GooseSubscriber_getTimeAllowedToLive(sub), check);
 }
 
 int
@@ -117,6 +115,7 @@ main(int argc, char** argv)
         GooseReceiver_destroy(rx);
         return 2;
     }
+    printf("Demonstration only. Not for use in a real substation or any safety-related system.\n");
     printf("subscriber: if=%s gocbRef=%s appId=0x%04x listening\n", argv[1], GO_CB_REF, APP_ID);
 
     uint64_t end = Hal_getTimeInMs() + (uint64_t) seconds * 1000;

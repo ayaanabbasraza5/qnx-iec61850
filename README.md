@@ -1,4 +1,7 @@
 # qnx-iec61850
+
+**Demonstration only. Not for use in a real substation or any safety-related system.**
+
 IEC 61850 (MMS + GOOSE) for QNX 8.0 - QNX Global Hackathon 2026
 
 A port of [libiec61850](https://github.com/mz-automation/libiec61850) (v1.6.2.1, GPLv3) to
@@ -46,14 +49,17 @@ security policy.
 | GOOSE between two QNX guests: 25/25 messages received, stNum +1 and sqNum reset to 0 on each of 2 state changes, 0 sequence errors | PASS | [`evidence/goose-2guest-sub.txt`](evidence/goose-2guest-sub.txt), [`evidence/goose-2guest-pub.txt`](evidence/goose-2guest-pub.txt), [`evidence/goose-2guest-setup.txt`](evidence/goose-2guest-setup.txt) |
 | tshark decodes the two-guest capture as GOOSE (EtherType 0x88B8 in an 802.1Q tag), data values included, same stNum/sqNum sequence | 25 frames, 0 decode errors | [`evidence/goose-2guest.pcap`](evidence/goose-2guest.pcap), [`evidence/goose-2guest-tshark.txt`](evidence/goose-2guest-tshark.txt) |
 | Relay: fault written over MMS trips the relay; GOOSE trip opens the breaker on guest B; close refused while tripped; breaker closed over MMS after the fault clears. Protection logic in a SCHED_FIFO thread woken by CLOCK_MONOTONIC timer pulses (MsgReceivePulse); events in slog2 | 17/17 | [`evidence/relay-trip.txt`](evidence/relay-trip.txt), [`evidence/relay-run-slog2.txt`](evidence/relay-run-slog2.txt), [`evidence/relay-run.pcap`](evidence/relay-run.pcap), [`evidence/relay-run-tshark.txt`](evidence/relay-run-tshark.txt) |
-| GOOSE supervision: relay paused 3 s, breaker raises an alarm when no valid message arrives within TAL (2000 ms), readable over MMS and in slog2; cleared when messages resume | 8/8 | [`evidence/goose-alarm.txt`](evidence/goose-alarm.txt), [`evidence/relay-run-breaker.txt`](evidence/relay-run-breaker.txt) |
-| Self-healing: relay killed 3 times with SIGKILL, QNX slm restarts it. From slm seeing the death to the new relay's first GOOSE message: <n> ms (guest A, slog2). Gap seen by the breaker: <n> ms, below the 2000 ms TAL, so no alarm | PASS | [`evidence/selfheal.txt`](evidence/selfheal.txt), [`evidence/selfheal-slog2.txt`](evidence/selfheal-slog2.txt), [`evidence/selfheal-tshark.txt`](evidence/selfheal-tshark.txt) |
+| GOOSE supervision: relay paused 3 s, breaker raises an alarm when no valid message arrives within TAL (2000 ms), readable over MMS and in slog2; cleared when messages resume | 7/7 | [`evidence/goose-alarm.txt`](evidence/goose-alarm.txt), [`evidence/relay-run-breaker.txt`](evidence/relay-run-breaker.txt) |
+| Self-healing: relay killed 3 times with SIGKILL, QNX slm restarts it each time, the breaker accepts each restarted publisher and raises no lost-GOOSE alarm, so each restart finished within the 2000 ms TAL | PASS | [`evidence/selfheal.txt`](evidence/selfheal.txt), [`evidence/selfheal-slog2.txt`](evidence/selfheal-slog2.txt), [`evidence/selfheal-tshark.txt`](evidence/selfheal-tshark.txt) |
 | Raw Ethernet only through the `/dev/goose` resource manager; programs non-root with their own secpol types; a root process of type `intruder_t` is refused `/dev/bpf` and `/dev/goose`; the relay's and breaker's uids are refused `/dev/bpf`; the guard refuses a non-GOOSE frame; the trip still works | 9/9 | [`evidence/secpol-test.txt`](evidence/secpol-test.txt), [`policy/secpol.txt`](policy/secpol.txt) |
 | Library, patches and our apps cross-compile for aarch64le (compile only, **not run**) | PASS | [`evidence/aarch64-build.txt`](evidence/aarch64-build.txt) |
 | End-to-end demo script (`scripts/demo.sh`) | 13/13 steps | [`evidence/demo-run.txt`](evidence/demo-run.txt) |
 
-Restart times were measured in QEMU on a laptop. They show that the restart works; they are not
-real-time performance figures.
+No measured times are published. The QNX non-commercial licence (v7, clause 4.6(i)) forbids
+publishing the results of a performance or functional evaluation of the QNX software without
+BlackBerry's written approval, so the tests report pass/fail against configured thresholds, and
+`scripts/notime.py` strips clock times from the logs and captures. Details:
+[`evidence/qnx-licence-check.txt`](evidence/qnx-licence-check.txt).
 
 ## Not done or not tested
 
@@ -63,8 +69,7 @@ real-time performance figures.
 - slm is started from the demo scripts, not from the boot script, and nothing restarts slm,
   goose_guard or the breaker if they die. Only the relay is supervised.
 - The ARM build was compiled only. Nothing ran on ARM hardware or an ARM emulator.
-- TLS (mbedTLS is not built), R-GOOSE, Sampled Values, and timing measurements other than the
-  restart gap.
+- TLS (mbedTLS is not built), R-GOOSE, Sampled Values. No timing figures (see above).
 - In the BSD Ethernet HAL, `Ethernet_setMode` and `Ethernet_addMulticastAddress` are still empty
   (promiscuous mode covers them). The upstream `goose_observer` prints VLAN priority 0 although
   the frames carry 4 (not investigated).

@@ -1,14 +1,14 @@
 # 2026-12-11 scripts/demo.sh
  1. Booted two QNX 8.0 guests in QEMU (A: relay, B: breaker), security policy enforced             ok
  2. Started /dev/goose guards (uid 1101), relay under slm (uid 1102), breaker (uid 1103)           ok
- 3. Normal operation: relay not tripped, breaker closed, GOOSE heartbeat every 1 s                 ok
+ 3. Normal operation: relay not tripped, breaker closed, GOOSE heartbeat set to 1 s                ok
  4. Fault injected over MMS: phase current 800 A, pickup threshold 500 A                           ok
- 5. Relay tripped after its 20 ms delay and sent the GOOSE trip (stNum 2)                          ok
+ 5. Relay tripped after its set 20 ms definite-time delay and sent the GOOSE trip (stNum 2)        ok
  6. Breaker opened on the GOOSE trip                                                               ok
  7. Close refused while tripped; fault cleared (100 A); operator closed the breaker over MMS       ok
  8. Relay paused 3 s: breaker raised the lost-GOOSE alarm (nothing within TAL 2000 ms)             ok
- 9. Relay resumed: alarm cleared after a gap of <n> ms                                            ok
-10. Relay killed (SIGKILL); slm restarted it (pid 1110018 -> 1282050); breaker saw a <n> ms gap    ok
+ 9. Relay resumed: the breaker cleared the alarm                                                   ok
+10. Relay killed (SIGKILL); slm restarted it (pid 1110018 -> 1282050); back within TAL, no new alarm ok
 11. Intruder running as root (type intruder_t) refused: /dev/bpf and /dev/goose                    ok
 12. Even the relay's own uid cannot open /dev/bpf; the guard refuses a non-GOOSE frame             ok
 13. Trip still works through the guards: second fault (900 A) opened the breaker                   ok

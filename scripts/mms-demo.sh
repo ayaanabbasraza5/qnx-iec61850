@@ -25,7 +25,7 @@ sleep 2
 
 {
     echo "# Host (Linux) clients -> 127.0.0.1:$MMS_PORT -> QEMU user-net -> QNX guest tcp/102"
-    echo "# host: $(uname -srm)   date: $(date -u +%FT%TZ)"
+    echo "# host: $(uname -srm)   date: $(date -u +%F)"
     echo; echo "## mms_utility -i -d (server identity, domains)"
     "$HOSTBIN/mms_utility/mms_utility" -h 127.0.0.1 -p "$MMS_PORT" -i -d
     echo; echo "## mms_utility -t simpleIOGenericIO (domain directory, first 15 lines)"
@@ -47,5 +47,7 @@ wait "$SRV_SSH" || true
 scripts/stop-qemu.sh          # flushes and closes the pcap
 
 tshark -r "$PCAP" -2 -R "tcp.port==102" -w "$EV/mms-demo.pcap" 2>/dev/null   # keep only MMS (drop the ssh session)
+scripts/notime.py pcap "$EV/mms-demo.pcap" "$EV/mms-demo.pcap"
 scripts/decode-mms-pcap.sh "$EV/mms-demo.pcap" > "$EV/mms-demo-tshark.txt"
+scripts/notime.py fix "$EV"/mms-demo-*.txt
 grep -E "MMS PDU count" "$EV/mms-demo-tshark.txt"

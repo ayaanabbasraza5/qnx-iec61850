@@ -15,7 +15,7 @@ LIB="$WORK/build/qnx-aarch64le"
 APPS="$WORK/build/apps-qnx-aarch64le"
 
 {
-  echo "# $(date -u +%FT%TZ) aarch64le compile check. Compiled only; NOT run on any ARM target or emulator."
+  echo "# $(date -u +%F) aarch64le compile check. Compiled only; NOT run on any ARM target or emulator."
   echo "# toolchain: cmake/qnx800-aarch64le.cmake (qcc -Vgcc_ntoaarch64le); full log: evidence/aarch64-build.log"
   echo "# same patched source as the x86_64 build (upstream v1.6.2.1 + patches/0001-0006, see evidence/fetch-upstream.log)"
   echo
@@ -42,4 +42,5 @@ APPS="$WORK/build/apps-qnx-aarch64le"
   find "$LIB/examples" -type f -perm -u+x | wc -l
 } | sed "s|$HOME|~|g" > "$OUT"
 sed -i "s|$HOME|~|g" "$LOG"
+scripts/notime.py fix "$OUT" "$LOG"
 cat "$OUT"

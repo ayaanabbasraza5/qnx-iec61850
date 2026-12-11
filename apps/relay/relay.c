@@ -5,7 +5,8 @@
  *     QNXRelayA/GGIO1.SimA.setMag.f     [SP]  test input: phase current in A,
  *                                             written by the host to inject a fault
  *     QNXRelayA/PTOC1.StrVal.setMag.f   [SP]  pickup threshold in A (default 500)
- *     QNXRelayA/PTOC1.OpDlTmms.setMag.i [SP]  operate delay in ms (default 20)
+ *     QNXRelayA/PTOC1.OpDlTmms.setMag.i [SP]  definite-time pickup delay in ms
+ *                                             (configured, default 20)
  *     QNXRelayA/PTOC1.Str.general       [ST]  start (current above threshold)
  *     QNXRelayA/PTOC1.Op.general        [ST]  operate (trip)
  *     QNXRelayA/PTOC1.OpCnt.stVal       [ST]  number of trips since start
@@ -196,7 +197,7 @@ protectionThread(void* arg)
         if (!started && i > thr) {
             started = true;
             pickupMs = now;
-            rt_log(SLOG2_NOTICE, "relay: START  I=%.1f A > %.1f A, operate delay %d ms", i, thr,
+            rt_log(SLOG2_NOTICE, "relay: START  I=%.1f A > %.1f A, definite-time delay %d ms", i, thr,
                    (int) atomic_load(&opDelayMs));
             IedServer_lockDataModel(server);
             IedServer_updateBooleanAttributeValue(server, daStr, true);
@@ -222,8 +223,8 @@ protectionThread(void* arg)
             tripped = true;
             tripCount++;
             stateChange = true;
-            rt_log(SLOG2_WARNING, "relay: TRIP  I=%.1f A > %.1f A for %llu ms (trip #%d)", i, thr,
-                   (unsigned long long) (now - pickupMs), (int) tripCount);
+            rt_log(SLOG2_WARNING, "relay: TRIP  I=%.1f A > %.1f A for the set delay of %d ms (trip #%d)", i,
+                   thr, (int) atomic_load(&opDelayMs), (int) tripCount);
         }
 
         if (stateChange) {

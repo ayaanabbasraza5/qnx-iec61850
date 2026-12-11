@@ -1,22 +1,26 @@
 # slog2info -b slm (guest A)
 slm.1060886                 high*     0  slm: Component 'relay' (pid 1081346) terminated by uncaught signal 9
 slm.1060886                 high      0  slm: Component 'relay' (pid 1216514) terminated by uncaught signal 9
-slm.1060886                 high      0  slm: Component 'relay' (pid 1282071) terminated by uncaught signal 9
+slm.1060886                 high      0  slm: Component 'relay' (pid 1286146) terminated by uncaught signal 9
 
 # slog2info -b relay (guest A, all relay processes)
-relay.1081346                relay*     0  relay: starting pid 1081346 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1081346                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+relay.1081346                relay      0  relay: starting pid 1081346 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay.1081346                relay      0  relay: MMS server listening on port 102
 relay.1081346                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
 relay.1081346                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
-relay.1216514                relay*     0  relay: starting pid 1216514 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1216514                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+relay.1216514                relay      0  relay: starting pid 1216514 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay.1216514                relay      0  relay: MMS server listening on port 102
 relay.1216514                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
 relay.1216514                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
-relay.1282071                relay*     0  relay: starting pid 1282071 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
-relay.1282071                relay      0  relay: MMS server listening on port 102
-relay.1282071                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
-relay.1282071                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
-relay.1355796                relay*     0  relay: starting pid 1355796 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
-relay.1355796                relay      0  relay: MMS server listening on port 102
-relay.1355796                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
-relay.1355796                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay.1286146                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+relay.1286146                relay      0  relay: starting pid 1286146 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1286146                relay      0  relay: MMS server listening on port 102
+relay.1286146                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.1286146                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay.1355778                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+relay.1355778                relay      0  relay: starting pid 1355778 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1355778                relay      0  relay: MMS server listening on port 102
+relay.1355778                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.1355778                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)

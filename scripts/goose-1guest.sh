@@ -16,7 +16,7 @@ PCAP="$PCAP" scripts/start-qemu.sh
 ssh "${SSH_OPTS[@]}" root@127.0.0.1 'test -x /data/iec61850/bin/goose_publisher_example' || scripts/deploy-qnx.sh
 
 {
-  echo "# $(date -u +%FT%TZ) GOOSE in one QNX guest, interface vtnet0 (BPF)"
+  echo "# $(date -u +%F) GOOSE in one QNX guest, interface vtnet0 (BPF)"
   ssh "${SSH_OPTS[@]}" root@127.0.0.1 'uname -a; ls -l /dev/bpf; cd /data/iec61850/bin
     ./goose_observer vtnet0 > /tmp/obs.txt 2>&1 &
     ./goose_subscriber_example vtnet0 > /tmp/sub.txt 2>&1 &
@@ -29,6 +29,8 @@ ssh "${SSH_OPTS[@]}" root@127.0.0.1 'test -x /data/iec61850/bin/goose_publisher_
 
 scripts/stop-qemu.sh >/dev/null
 tshark -r "$PCAP" -2 -R goose -w "$EV/goose-1guest.pcap" 2>/dev/null
+scripts/notime.py pcap "$EV/goose-1guest.pcap" "$EV/goose-1guest.pcap"
 scripts/decode-goose-pcap.sh "$EV/goose-1guest.pcap" > "$EV/goose-1guest-tshark.txt"
+scripts/notime.py fix "$EV/goose-1guest.txt" "$EV/goose-1guest-tshark.txt"
 grep -c 'GOOSE event' "$EV/goose-1guest.txt" | sed 's/^/GOOSE events printed by receivers: /'
 echo "GOOSE frames in capture: $(tshark -r "$EV/goose-1guest.pcap" 2>/dev/null | wc -l)"

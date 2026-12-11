@@ -5,24 +5,17 @@
  1060886 data/demo/slm                                                                    slm_t            
  1081346 data/demo/relay                                                                  relay_t          
 
-kill 1: SIGKILL to relay pid 1081346 at <time>
-kill 2: SIGKILL to relay pid 1216514 at <time>
-kill 3: SIGKILL to relay pid 1282071 at <time>
+kill 1: SIGKILL to relay pid 1081346
+kill 2: SIGKILL to relay pid 1216514
+kill 3: SIGKILL to relay pid 1286146
 
 ## processes after the last restart
  1060886 data/demo/slm                                                                    slm_t            
- 1355796 data/demo/relay                                                                  relay_t          
+ 1355778 data/demo/relay                                                                  relay_t          
 
 PASS  MMS on the restarted relay answers: QNXRelayA/PTOC1.Op.general [ST] = false
-## Measured in QEMU on this host (not a real-time performance claim)
-kill  slm death -> first GOOSE after restart (A, slog2)   gap seen by breaker (B)
-1     <n> ms                                                 <n> ms
-2     <n> ms                                                 <n> ms
-3     <n> ms                                                 <n> ms
-TAL of the trip message: 2000 ms; breaker alarms during the test: QNXBreakerB/LGOS1.AlmCnt.stVal [ST] = 0
-largest gap between valid messages on B: QNXBreakerB/LGOS1.MaxGapms.stVal [ST] = <n>
-
 PASS  slm saw 3 deaths
 PASS  relay started 4 times (1 + 3 restarts)
 PASS  breaker saw 3 publisher restarts
 PASS  no GOOSE sequence errors on B
+PASS  no lost-GOOSE alarm on B, so every restart finished within the TAL (2000 ms): QNXBreakerB/LGOS1.AlmCnt.stVal [ST] = 0

@@ -1,10 +1,11 @@
-relay: starting pid 1048596 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+Demonstration only. Not for use in a real substation or any safety-related system.
+relay: starting pid 1052692 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay: MMS server listening on port 102
 relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
 relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
 relay: MMS write GGIO1.SimA = 800.0 A (threshold 500.0 A)
-relay: START  I=800.0 A > 500.0 A, operate delay 20 ms
-relay: TRIP  I=800.0 A > 500.0 A for <n> ms (trip #1)
+relay: START  I=800.0 A > 500.0 A, definite-time delay 20 ms
+relay: TRIP  I=800.0 A > 500.0 A for the set delay of 20 ms (trip #1)
 relay: GOOSE state change sent stNum=2 trip=true
 relay: MMS write GGIO1.SimA = 100.0 A (threshold 500.0 A)
 relay: TRIP CLEARED  I=100.0 A <= 500.0 A

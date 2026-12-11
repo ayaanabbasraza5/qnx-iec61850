@@ -13,7 +13,7 @@ echo
 echo "## Protocol hierarchy"
 tshark -r "$P" -q -z io,phs 2>/dev/null | sed -n '/^eth/,/^=/p'
 echo "## Frames"
-tshark -r "$P" -T fields -E header=y -e frame.number -e frame.time_relative -e eth.src -e eth.dst \
+tshark -r "$P" -T fields -E header=y -e frame.number -e eth.src -e eth.dst \
     -e vlan.priority -e vlan.etype -e goose.appid -e goose.gocbRef -e goose.stNum -e goose.sqNum \
     -e goose.timeAllowedtoLive -e goose.boolean 2>/dev/null
 echo

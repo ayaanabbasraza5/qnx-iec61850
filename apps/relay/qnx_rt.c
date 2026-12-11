@@ -18,7 +18,6 @@
 
 static slog2_buffer_t logBuffer;
 static int logReady;
-static uint64_t logStartNs;
 static pthread_mutex_t logLock = PTHREAD_MUTEX_INITIALIZER;
 
 uint64_t
@@ -46,12 +45,13 @@ rt_log_init(const char* name)
     cfg.buffer_config[0].buffer_name = name;
     cfg.buffer_config[0].num_pages = 4;
 
-    logStartNs = rt_now_ns();
     if (slog2_register(&cfg, &logBuffer, 0) == -1) {
         fprintf(stderr, "warning: slog2_register failed: %s (events go to stdout only)\n", strerror(errno));
+        rt_log(SLOG2_INFO, "%s", RT_DISCLAIMER);
         return -1;
     }
     logReady = 1;
+    rt_log(SLOG2_INFO, "%s", RT_DISCLAIMER);
     return 0;
 }
 
@@ -64,10 +64,10 @@ rt_log(uint8_t severity, const char* fmt, ...)
     vsnprintf(text, sizeof(text), fmt, ap);
     va_end(ap);
 
-    uint64_t t = rt_now_ns() - logStartNs;
+    /* No time stamp: evidence must not carry measured times (licence, see
+     * docs/DECISIONS.md). slog2 keeps its own time stamps on the target. */
     pthread_mutex_lock(&logLock);
-    printf("[+%5llu.%03llu s] %s\n", (unsigned long long) (t / 1000000000ull),
-           (unsigned long long) ((t / 1000000ull) % 1000ull), text);
+    printf("%s\n", text);
     fflush(stdout);
     pthread_mutex_unlock(&logLock);
 

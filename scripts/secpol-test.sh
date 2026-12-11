@@ -42,7 +42,7 @@ expect() {
 }
 PS='pidin -F "%a %U %V %_ %N"'
 {
-  echo "# $(date -u +%FT%TZ) security policy test, image built with mkqnximage --secpol=secure --policy=policy/secpol.txt"
+  echo "# $(date -u +%F) security policy test, image built with mkqnximage --secpol=secure --policy=policy/secpol.txt"
   echo "## guest A: policy file in the boot image, no policy generator running"
   gssh a 'ls -l /proc/boot/secpol.bin; ls /dev/secpolgenerate 2>&1 | head -1'
   echo "## guest A: our processes (pid uid gid type name)"
@@ -106,6 +106,7 @@ wait "$BRK" 2>/dev/null || true
 } >> "$OUT" 2>&1
 gssh a 'slay slm' >/dev/null 2>&1 || true
 guests_down
+scripts/notime.py fix "$OUT"
 
 echo "$(grep -c '^PASS' "$OUT") pass, $FAILS fail -> $OUT"
 [ "$FAILS" -eq 0 ] && echo "RESULT: PASS" || { echo "RESULT: FAIL"; exit 1; }
