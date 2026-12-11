@@ -35,12 +35,19 @@ target_include_directories(mmsctl PRIVATE ${IEC_INCLUDES})
 target_link_libraries(mmsctl PRIVATE ${IEC_LIBS})
 target_compile_options(mmsctl PRIVATE -Wall -Wextra)
 
-# Relay and breaker use QNX APIs (pulses, slog2): QNX only.
+# QNX only: relay, breaker (pulses, slog2), the /dev/goose guard and the probe.
+# relay and breaker link hal_goosedev.c before libhal.a, so the library's BPF
+# Ethernet layer is replaced by /dev/goose client code: they never open BPF.
 if(CMAKE_SYSTEM_NAME MATCHES "QNX")
     foreach(app relay breaker)
-        add_executable(${app} relay/${app}.c relay/qnx_rt.c)
-        target_include_directories(${app} PRIVATE ${IEC_INCLUDES})
+        add_executable(${app} relay/${app}.c relay/qnx_rt.c goose-guard/hal_goosedev.c)
+        target_include_directories(${app} PRIVATE ${IEC_INCLUDES} goose-guard)
         target_link_libraries(${app} PRIVATE ${IEC_LIBS} slog2)
         target_compile_options(${app} PRIVATE -Wall -Wextra)
     endforeach()
+    add_executable(goose_guard goose-guard/goose_guard.c)
+    target_link_libraries(goose_guard PRIVATE socket slog2)
+    target_compile_options(goose_guard PRIVATE -Wall -Wextra)
+    add_executable(net_probe goose-guard/net_probe.c)
+    target_compile_options(net_probe PRIVATE -Wall -Wextra)
 endif()

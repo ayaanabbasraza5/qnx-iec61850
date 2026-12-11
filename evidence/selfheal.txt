@@ -2,16 +2,16 @@
 # slm: 107936 bytes copied from $QNX_TARGET/x86_64/usr/sbin/slm (SDP 8.0)
 # slm config (scripts/guest/relay-slm.xml): repair=restart, slm -R 20/min
 ## processes before the first kill
-  851988 ./slm                                                                            
-  856086 data/demo/relay                                                                  
+  901140 ./slm                                                                            
+  905239 data/demo/relay                                                                  
 
-kill 1: SIGKILL to relay pid 856086 at <time>
-kill 2: SIGKILL to relay pid 999445 at <time>
-kill 3: SIGKILL to relay pid 1073173 at <time>
+kill 1: SIGKILL to relay pid 905239 at <time>
+kill 2: SIGKILL to relay pid 1052694 at <time>
+kill 3: SIGKILL to relay pid 1122326 at <time>
 
 ## processes after the last restart
-  851988 ./slm                                                                            
- 1142805 data/demo/relay                                                                  
+  901140 ./slm                                                                            
+ 1191958 data/demo/relay                                                                  
 
 PASS  MMS on the restarted relay answers: QNXRelayA/PTOC1.Op.general [ST] = false
 ## Measured in QEMU on this host (not a real-time performance claim)
