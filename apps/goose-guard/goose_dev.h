@@ -20,7 +20,11 @@
  *            stops serving inside this devctl and never replies, so the
  *            caller stays REPLY-blocked (scripts/supervise-test.sh uses it to
  *            show server-monitor terminating a hung guard). Without -H the
- *            guard refuses it with EPERM.
+ *            guard refuses it with EPERM. DCMD_GOOSE_GET_AUTH returns the
+ *            counters of the optional authentication (goose_guard -k).
+ *   With -k the guard adds an authentication extension to every frame it
+ *   sends and removes it from received frames after checking it; readers
+ *   and writers always see plain frames.
  *
  * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -69,6 +73,26 @@ struct goose_appids {
 #define DCMD_GOOSE_GET_APPIDS __DIOF(_DCMD_MISC, 0x62, struct goose_appids)
 #define DCMD_GOOSE_TEST_HANG __DION(_DCMD_MISC, 0x63)   /* tests only, needs goose_guard -H */
 
+/* Optional GOOSE authentication (goose_guard -k, docs/GOOSE_AUTH.md). The
+ * command works with and without -k; enabled is 0 without it. */
+struct goose_auth_stats {
+    uint32_t enabled;       /* 1 if the guard was started with -k */
+    uint8_t  keyId[4];      /* first 4 bytes of HMAC-SHA256(key, "goose_guard key id v1"); 0 when off */
+    uint32_t txSigned;      /* frames sent with the extension */
+    uint32_t rxAuthOk;      /* received frames whose MAC matched */
+    uint32_t rxNoExt;       /* dropped: no extension */
+    uint32_t rxBadExt;      /* dropped: CRC, length or layout of the extension wrong */
+    uint32_t rxBadMac;      /* dropped: MAC did not match */
+    uint32_t rxDenied;      /* dropped: APPID/destination not in the receive allowlist (-A) */
+    uint32_t rxRateLimited; /* dropped: over the receive rate limit (-q), before the MAC check */
+    uint32_t replayStore;   /* 1 if the replay state is in shared memory (kept over a guard restart) */
+    uint32_t replayKept;    /* APPIDs taken over from the previous guard at start-up */
+};
+
+#define DCMD_GOOSE_GET_AUTH  __DIOF(_DCMD_MISC, 0x64, struct goose_auth_stats)
+
+/* Largest frame on the wire. With authentication on, the guard adds 56
+ * bytes, so the largest frame a writer may send is 1518 - 56 = 1462 bytes. */
 #define GOOSE_FRAME_MAX 1518
 
 #endif

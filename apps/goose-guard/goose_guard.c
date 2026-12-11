@@ -27,10 +27,35 @@
  *     whose GOOSE header cannot be parsed is dropped too. -R turns the receive
  *     check off (used to test the breaker's own check).
  *   All refusals and drops are counted in struct goose_stats. Without
- *   IEC 62351-6 authentication a forged frame with higher counters still passes.
+ *   authentication (-k) a forged frame with higher counters still passes.
+ *
+ * Optional GOOSE authentication (-k keyfile; off by default, docs/GOOSE_AUTH.md).
+ * It follows the idea of the IEC 62351-6 extension and does not comply with it.
+ *   - send: after the checks above, the guard adds a 56-byte extension with an
+ *     HMAC-SHA256 value (goose_auth.c) behind the APDU; Reserved1 low byte =
+ *     56, Reserved2 = CRC-16 of the header. Writers send plain frames.
+ *   - receive, in this order, so that a flood cannot make the guard compute
+ *     an HMAC for a frame a cheap check would drop: frame size, GOOSE
+ *     multicast destination and EtherType; GOOSE header parse; receive
+ *     allowlist (-A appid:mac, if given); extension present, CRC, length and
+ *     layout; receive rate limit per allowlist rule (-q, default 200
+ *     frames/s); HMAC compared with CRYPTO_memcmp; then the replay check
+ *     above; then the extension is removed and readers get the plain frame.
+ *   - with -k the replay state lives in the shared memory object
+ *     /dev/shmem/goose_guard.replay (owner the guard's uid, mode 600), so a
+ *     guard restarted by slm keeps it; and an authenticated frame with a newer
+ *     header time t is taken as a new state of a restarted publisher.
+ *   - key file: opened with O_NOFOLLOW; must be a regular file owned by the
+ *     guard's uid, with no group or other permissions, at least 32 bytes (the
+ *     first 32 are the key). Otherwise the guard logs one line and exits with
+ *     6 (fail closed). The key is read once, never logged, and wiped on exit
+ *     (SIGKILL excepted: then the kernel frees the memory).
+ *   Without -k none of this runs: frames on the wire, log lines and counters
+ *   are as without authentication.
  *
  * Usage: goose_guard -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid] [-P prio]
  *                    [-W uid:appid:mac]... [-r frames_per_s] [-R] [-H]
+ *                    [-k keyfile [-A appid:mac]... [-q frames_per_s]]
  *   -m  permissions of /dev/goose (octal, default 0660)
  *   -g  group of /dev/goose (default: the guard's group)
  *   On a system with a security policy, a mount_point rule for /dev/goose in
@@ -43,6 +68,11 @@
  *   -r  per-writer rate limit in frames per second (default 200)
  *   -R  do not drop received frames that go backwards (testing only)
  *   -H  accept DCMD_GOOSE_TEST_HANG (testing only; never on the production image)
+ *   -k  turn GOOSE authentication on with the 32-byte key in keyfile (not with -U)
+ *   -A  with -k: accept received frames only for this APPID and destination MAC
+ *       (repeat for more, at most 8); without -A every APPID is accepted
+ *   -q  with -k: receive rate limit per -A rule (or for all frames without
+ *       -A), frames per second, burst = rate (default 200)
  *   -P  SCHED_FIFO priority of the guard thread and of its BPF input pulse
  *       (default 40, the relay's and breaker's trip priority)
  * Single-threaded: one dispatch loop handles client messages and BPF input.
@@ -85,10 +115,13 @@ struct goose_ocb;
 #include <sys/mman.h>
 #include <sys/neutrino.h>
 #include <sys/slog2.h>
+#include <sys/stat.h>
+#include <signal.h>
 #include <time.h>
 #include <unistd.h>
 #include <secpol/secpol.h>
 
+#include "goose_auth.h"
 #include "goose_dev.h"
 #include "goose_hdr.h"
 
@@ -117,11 +150,30 @@ static struct { uid_t uid; double tokens; uint64_t lastNs; int used; } writers[M
 static unsigned rateLimit = 200;     /* frames per second per writer uid */
 
 #define MAX_APPIDS GOOSE_MAX_APPIDS
-static struct {
+struct seen_entry {
     uint16_t appid; uint32_t stNum, sqNum, tal, passed, dropped; uint64_t t, lastNs; int used;
-} seen[MAX_APPIDS];
+};
+static struct seen_entry seenLocal[MAX_APPIDS];
+static struct seen_entry* seen = seenLocal;   /* with -k: the shared memory object, if it works */
 static int rxCheck = 1;
 static int testHooks;                /* -H: accept DCMD_GOOSE_TEST_HANG */
+
+/* ---- optional authentication (-k) ----------------------------------------- */
+
+static int authOn;
+static uint8_t authKey[GOOSE_KEY_LEN];
+static struct goose_auth_stats auth;
+static struct { uint16_t appid; uint8_t mac[6]; double tokens; uint64_t lastNs; } rxRules[MAX_RULES];
+static int nRxRules;
+static struct { double tokens; uint64_t lastNs; } rxAll;    /* bucket when there is no -A rule */
+static unsigned rxRate = 200;        /* frames per second per -A rule */
+
+#define REPLAY_STORE "/goose_guard.replay"
+#define REPLAY_MAGIC 0x47475250u     /* "GGRP" */
+struct replay_store {
+    uint32_t magic, version, size, pad;
+    struct seen_entry e[MAX_APPIDS];
+};
 
 static const char* ifName;
 static int bpfFd = -1;
@@ -278,7 +330,58 @@ logThis(uint32_t count)
     return count <= 10 || count % 100 == 0;
 }
 
-/* Receive-side check. Returns 1 to pass the frame on, 0 to drop it. */
+/* Replay check of a parsed frame. Returns 1 to pass the frame on, 0 to drop it. */
+static int
+rxReplay(const struct goose_hdr* h, const uint8_t* frame)
+{
+    int i, freeSlot = -1;
+    for (i = 0; i < MAX_APPIDS; i++) {
+        if (seen[i].used && seen[i].appid == h->appid)
+            break;
+        if (!seen[i].used && freeSlot == -1)
+            freeSlot = i;
+    }
+    if (i == MAX_APPIDS) {
+        if (freeSlot != -1) {
+            seen[freeSlot].used = 1;
+            seen[freeSlot].appid = h->appid;
+            seen[freeSlot].stNum = h->stNum;
+            seen[freeSlot].sqNum = h->sqNum;
+            seen[freeSlot].t = h->t;
+            seen[freeSlot].tal = h->tal;
+            seen[freeSlot].lastNs = nowNs();
+            seen[freeSlot].passed = 1;
+        }
+        return 1;
+    }
+    /* Publisher restart: stNum 1, sqNum 0 and a newer t. With -k every frame
+     * here is authenticated, so any newer t is a new state of the publisher
+     * (also after a restart whose first frame this guard did not see). */
+    int restart = (h->stNum == 1 && h->sqNum == 0 && h->t > seen[i].t) || (authOn && h->t > seen[i].t);
+    int backwards = (h->stNum < seen[i].stNum) || (h->stNum == seen[i].stNum && h->sqNum <= seen[i].sqNum);
+    if (rxCheck && backwards && !restart) {
+        stats.rxReplayDropped++;
+        seen[i].dropped++;
+        if (logThis(stats.rxReplayDropped))
+            glog(SLOG2_WARNING,
+                 "dropped GOOSE appId 0x%04x stNum %u sqNum %u from %02x:%02x:%02x:%02x:%02x:%02x: last passed "
+                 "stNum %u sqNum %u (replay or old frame, %u dropped so far)",
+                 h->appid, h->stNum, h->sqNum, frame[6], frame[7], frame[8], frame[9], frame[10], frame[11],
+                 seen[i].stNum, seen[i].sqNum, stats.rxReplayDropped);
+        return 0;
+    }
+    if (!backwards || restart) {
+        seen[i].stNum = h->stNum;
+        seen[i].sqNum = h->sqNum;
+        seen[i].t = h->t;
+    }
+    seen[i].tal = h->tal;
+    seen[i].lastNs = nowNs();
+    seen[i].passed++;
+    return 1;
+}
+
+/* Receive-side check without authentication. Returns 1 to pass the frame on, 0 to drop it. */
 static int
 rxAccept(const uint8_t* frame, size_t n)
 {
@@ -290,48 +393,87 @@ rxAccept(const uint8_t* frame, size_t n)
                  stats.rxMalformed);
         return 0;
     }
-    int i, freeSlot = -1;
-    for (i = 0; i < MAX_APPIDS; i++) {
-        if (seen[i].used && seen[i].appid == h.appid)
-            break;
-        if (!seen[i].used && freeSlot == -1)
-            freeSlot = i;
-    }
-    if (i == MAX_APPIDS) {
-        if (freeSlot != -1) {
-            seen[freeSlot].used = 1;
-            seen[freeSlot].appid = h.appid;
-            seen[freeSlot].stNum = h.stNum;
-            seen[freeSlot].sqNum = h.sqNum;
-            seen[freeSlot].t = h.t;
-            seen[freeSlot].tal = h.tal;
-            seen[freeSlot].lastNs = nowNs();
-            seen[freeSlot].passed = 1;
-        }
-        return 1;
-    }
-    int restart = (h.stNum == 1 && h.sqNum == 0 && h.t > seen[i].t);
-    int backwards = (h.stNum < seen[i].stNum) || (h.stNum == seen[i].stNum && h.sqNum <= seen[i].sqNum);
-    if (rxCheck && backwards && !restart) {
-        stats.rxReplayDropped++;
-        seen[i].dropped++;
-        if (logThis(stats.rxReplayDropped))
-            glog(SLOG2_WARNING,
-                 "dropped GOOSE appId 0x%04x stNum %u sqNum %u from %02x:%02x:%02x:%02x:%02x:%02x: last passed "
-                 "stNum %u sqNum %u (replay or old frame, %u dropped so far)",
-                 h.appid, h.stNum, h.sqNum, frame[6], frame[7], frame[8], frame[9], frame[10], frame[11],
-                 seen[i].stNum, seen[i].sqNum, stats.rxReplayDropped);
+    return rxReplay(&h, frame);
+}
+
+/* Token bucket of the receive rate limit (with -k). Returns 1 if the frame may
+ * go on to the HMAC check. */
+static int
+rxTake(double* tokens, uint64_t* lastNs)
+{
+    uint64_t now = nowNs();
+    if (*lastNs == 0)
+        *tokens = rxRate;
+    else
+        *tokens += (double) (now - *lastNs) * rxRate / 1e9;
+    if (*tokens > rxRate)
+        *tokens = rxRate;
+    *lastNs = now;
+    if (*tokens < 1.0)
         return 0;
-    }
-    if (!backwards || restart) {
-        seen[i].stNum = h.stNum;
-        seen[i].sqNum = h.sqNum;
-        seen[i].t = h.t;
-    }
-    seen[i].tal = h.tal;
-    seen[i].lastNs = nowNs();
-    seen[i].passed++;
+    *tokens -= 1.0;
     return 1;
+}
+
+static void
+rxDropLog(uint32_t count, size_t n, const struct goose_hdr* h, const uint8_t* f, const char* why)
+{
+    if (logThis(count))
+        glog(SLOG2_WARNING,
+             "dropped a %u-byte GOOSE frame appId 0x%04x stNum %u sqNum %u from %02x:%02x:%02x:%02x:%02x:%02x: %s "
+             "(%u so far)",
+             (unsigned) n, h->appid, h->stNum, h->sqNum, f[6], f[7], f[8], f[9], f[10], f[11], why, count);
+}
+
+/* Receive path with authentication (-k): cheap checks first, then the HMAC,
+ * then the replay check, then the extension is removed. */
+static void
+rxAuthenticated(uint8_t* f, size_t n)
+{
+    struct goose_hdr h;
+    if (!isGooseFrame(f, n) || goose_hdr_parse(f, n, &h) == -1) {
+        stats.rxMalformed++;
+        if (logThis(stats.rxMalformed))
+            glog(SLOG2_WARNING, "dropped a %u-byte frame: not a GOOSE multicast frame or header cannot be parsed "
+                 "(%u so far)", (unsigned) n, stats.rxMalformed);
+        return;
+    }
+    double* tokens = &rxAll.tokens;
+    uint64_t* last = &rxAll.lastNs;
+    if (nRxRules > 0) {
+        int r;
+        for (r = 0; r < nRxRules; r++)
+            if (rxRules[r].appid == h.appid && memcmp(rxRules[r].mac, h.dst, 6) == 0)
+                break;
+        if (r == nRxRules) {
+            rxDropLog(++auth.rxDenied, n, &h, f, "APPID/destination not in the receive allowlist");
+            return;
+        }
+        tokens = &rxRules[r].tokens;
+        last = &rxRules[r].lastNs;
+    }
+    enum goose_auth_result ar = goose_auth_check(f, n);
+    if (ar == GOOSE_AUTH_NO_EXT) {
+        rxDropLog(++auth.rxNoExt, n, &h, f, "no authentication extension");
+        return;
+    }
+    if (ar != GOOSE_AUTH_OK) {
+        rxDropLog(++auth.rxBadExt, n, &h, f, goose_auth_result_text(ar));
+        return;
+    }
+    if (!rxTake(tokens, last)) {
+        rxDropLog(++auth.rxRateLimited, n, &h, f, "over the receive rate limit, MAC not checked");
+        return;
+    }
+    if (goose_auth_verify(f, n, authKey) != GOOSE_AUTH_OK) {
+        rxDropLog(++auth.rxBadMac, n, &h, f, "MAC does not match (not signed with this guard's key, or changed)");
+        return;
+    }
+    auth.rxAuthOk++;
+    if (!rxReplay(&h, f))
+        return;
+    goose_auth_strip(f, &n);
+    deliver(f, n);
 }
 
 /* Write-side checks: allowlist, then rate limit. Returns EOK or an errno. */
@@ -398,7 +540,9 @@ drainBpf(void)
             struct bpf_hdr* h = (struct bpf_hdr*) p;
             if (h->bh_caplen == h->bh_datalen && h->bh_caplen <= GOOSE_FRAME_MAX) {
                 stats.rxFrames++;
-                if (rxAccept(p + h->bh_hdrlen, h->bh_caplen))
+                if (authOn)
+                    rxAuthenticated(p + h->bh_hdrlen, h->bh_caplen);
+                else if (rxAccept(p + h->bh_hdrlen, h->bh_caplen))
                     deliver(p + h->bh_hdrlen, h->bh_caplen);
             }
             else if (logThis(++stats.rxMalformed))
@@ -518,10 +662,23 @@ ioWrite(resmgr_context_t* ctp, io_write_t* msg, goose_ocb_t* o)
     status = txCheck(o, frame, n, ctp->info.pid);
     if (status != EOK)
         return status;
+    size_t wire = n;
+    if (authOn) {
+        enum goose_auth_result r = goose_auth_seal(frame, &wire, sizeof(frame), authKey);
+        if (r != GOOSE_AUTH_OK) {
+            stats.txRejected++;
+            if (logThis(stats.txRejected))
+                glog(SLOG2_WARNING, "refused a %u-byte write from pid %d: cannot add the authentication extension (%s)",
+                     (unsigned) n, ctp->info.pid, goose_auth_result_text(r));
+            return r == GOOSE_AUTH_TOO_LONG ? EMSGSIZE : r == GOOSE_AUTH_BAD_MAC ? EIO : EINVAL;
+        }
+    }
     memcpy(frame + 6, ifMac, 6);
-    if (write(bpfFd, frame, n) != (ssize_t) n)
+    if (write(bpfFd, frame, wire) != (ssize_t) wire)
         return errno ? errno : EIO;
     stats.txFrames++;
+    if (authOn)
+        auth.txSigned++;
     _IO_SET_WRITE_NBYTES(ctp, (long) n);
     return EOK;
 }
@@ -562,6 +719,10 @@ ioDevctl(resmgr_context_t* ctp, io_devctl_t* msg, goose_ocb_t* o)
         }
         break;
     }
+    case DCMD_GOOSE_GET_AUTH:
+        n = sizeof(struct goose_auth_stats);
+        memcpy(data, &auth, n);
+        break;
     case DCMD_GOOSE_TEST_HANG:
         if (!testHooks) {
             glog(SLOG2_WARNING, "refused a test hang request from pid %d: guard not started with -H", ctp->info.pid);
@@ -614,6 +775,106 @@ ioCloseOcb(resmgr_context_t* ctp, void* reserved, goose_ocb_t* o)
     return iofunc_close_ocb_default(ctp, reserved, &o->hdr);
 }
 
+/* ---- authentication set-up (-k) ------------------------------------------ */
+
+static void
+wipeKey(void)
+{
+    goose_mac_wipe(authKey, sizeof(authKey));
+}
+
+static void
+onTermSignal(int sig)
+{
+    (void) sig;
+    wipeKey();
+    _exit(0);
+}
+
+/* Read the key once. Returns 0, or -1 after one log line that names the
+ * reason (never the key). */
+static int
+loadKey(const char* path)
+{
+    int fd = open(path, O_RDONLY | O_NOFOLLOW);
+    if (fd == -1) {
+        glog(SLOG2_ERROR, "authentication key %s: cannot open (%s); not starting", path, strerror(errno));
+        return -1;
+    }
+    struct stat st;
+    memset(&st, 0, sizeof(st));
+    const char* why = NULL;
+    if (fstat(fd, &st) == -1)
+        why = "fstat failed";
+    else if (!S_ISREG(st.st_mode))
+        why = "not a regular file";
+    else if (st.st_uid != geteuid())
+        why = "not owned by the guard's uid";
+    else if ((st.st_mode & 077) != 0)
+        why = "group or others have permissions on it";
+    else if (st.st_size < GOOSE_KEY_LEN)
+        why = "shorter than 32 bytes";
+    else if (read(fd, authKey, sizeof(authKey)) != (ssize_t) sizeof(authKey))
+        why = "read failed";
+    close(fd);
+    if (why != NULL) {
+        wipeKey();
+        glog(SLOG2_ERROR, "authentication key %s: %s (owner uid %d, mode %03o, %ld bytes; guard uid %d); not starting",
+             path, why, (int) st.st_uid, (unsigned) (st.st_mode & 0777), (long) st.st_size, (int) geteuid());
+        return -1;
+    }
+    return 0;
+}
+
+/* With -k: keep the replay state in a shared memory object, so a guard that
+ * slm restarts continues with it. On any problem the state stays in this
+ * process only (as without -k) and one warning is logged. */
+static void
+replayStoreOpen(void)
+{
+    int fd = shm_open(REPLAY_STORE, O_RDWR | O_CREAT, 0600);
+    if (fd == -1) {
+        glog(SLOG2_WARNING, "replay state: cannot open shared memory %s (%s); kept in this process only",
+             REPLAY_STORE, strerror(errno));
+        return;
+    }
+    struct stat st;
+    const char* why = NULL;
+    if (fstat(fd, &st) == -1)
+        why = "fstat failed";
+    else if (st.st_uid != geteuid() || (st.st_mode & 077) != 0)
+        why = "not owned by the guard's uid or open to others";
+    else if (st.st_size != 0 && st.st_size != (off_t) sizeof(struct replay_store))
+        why = "unexpected size";
+    else if (st.st_size == 0 && ftruncate(fd, sizeof(struct replay_store)) == -1)
+        why = "ftruncate failed";
+    if (why != NULL) {
+        close(fd);
+        glog(SLOG2_WARNING, "replay state: shared memory %s %s; kept in this process only", REPLAY_STORE, why);
+        return;
+    }
+    struct replay_store* rs = mmap(NULL, sizeof(*rs), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    close(fd);
+    if (rs == MAP_FAILED) {
+        glog(SLOG2_WARNING, "replay state: mmap of %s failed (%s); kept in this process only", REPLAY_STORE,
+             strerror(errno));
+        return;
+    }
+    if (rs->magic != REPLAY_MAGIC || rs->version != 1 || rs->size != sizeof(*rs)) {
+        memset(rs, 0, sizeof(*rs));
+        rs->magic = REPLAY_MAGIC;
+        rs->version = 1;
+        rs->size = sizeof(*rs);
+    }
+    unsigned kept = 0;
+    for (int i = 0; i < MAX_APPIDS; i++)
+        kept += rs->e[i].used ? 1u : 0u;
+    seen = rs->e;
+    auth.replayStore = 1;
+    auth.replayKept = kept;
+    glog(SLOG2_INFO, "replay state in shared memory %s: %u APPID(s) kept from the previous guard", REPLAY_STORE, kept);
+}
+
 int
 main(int argc, char** argv)
 {
@@ -622,8 +883,10 @@ main(int argc, char** argv)
     int devGid = -1;
     int dropUid = -1, dropGid = -1;
     int prio = 40;
+    const char* keyPath = NULL;
+    int rxRateSet = 0;
     int c;
-    while ((c = getopt(argc, argv, "i:d:m:g:U:P:W:r:RH")) != -1) {
+    while ((c = getopt(argc, argv, "i:d:m:g:U:P:W:r:RHk:A:q:")) != -1) {
         switch (c) {
         case 'i': ifName = optarg; break;
         case 'd': devPath = optarg; break;
@@ -647,13 +910,36 @@ main(int argc, char** argv)
             nRules++;
             break;
         }
+        case 'k': keyPath = optarg; break;
+        case 'q': rxRate = (unsigned) atoi(optarg); rxRateSet = 1; break;
+        case 'A': {
+            unsigned ap, m[6];
+            if (nRxRules == MAX_RULES ||
+                sscanf(optarg, "%x:%x:%x:%x:%x:%x:%x", &ap, &m[0], &m[1], &m[2], &m[3], &m[4], &m[5]) != 7) {
+                fprintf(stderr, "bad -A rule (appid:mac): %s\n", optarg);
+                return 1;
+            }
+            rxRules[nRxRules].appid = (uint16_t) ap;
+            for (int k = 0; k < 6; k++)
+                rxRules[nRxRules].mac[k] = (uint8_t) m[k];
+            nRxRules++;
+            break;
+        }
         case 'U': if (sscanf(optarg, "%d:%d", &dropUid, &dropGid) != 2) dropUid = dropGid = -1; break;
         default: break;
         }
     }
     if (ifName == NULL) {
         fprintf(stderr, "usage: %s -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid] [-P prio] [-W uid:appid:mac]... "
-                "[-r frames_per_s] [-R] [-H]\n", argv[0]);
+                "[-r frames_per_s] [-R] [-H] [-k keyfile [-A appid:mac]... [-q frames_per_s]]\n", argv[0]);
+        return 1;
+    }
+    if (keyPath == NULL && (nRxRules > 0 || rxRateSet)) {
+        fprintf(stderr, "-A and -q need -k\n");
+        return 1;
+    }
+    if (keyPath != NULL && (dropUid >= 0 || rxRate == 0)) {
+        fprintf(stderr, "-k cannot be used with -U (the key belongs to the uid the guard starts with), and -q must be > 0\n");
         return 1;
     }
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -667,6 +953,26 @@ main(int argc, char** argv)
     cfg.buffer_config[0].num_pages = 2;
     logReady = (slog2_register(&cfg, &logBuf, 0) == 0);
     glog(SLOG2_INFO, "Demonstration only. Not for use in a real substation or any safety-related system.");
+
+    if (keyPath != NULL) {
+        atexit(wipeKey);
+        if (loadKey(keyPath) == -1)
+            return 6;
+        if (goose_mac_selftest() != 0 || goose_auth_key_id(authKey, auth.keyId) != 0) {
+            glog(SLOG2_ERROR, "authentication: HMAC-SHA256 self-test (RFC 4231 case 2) failed; not starting");
+            return 6;
+        }
+        struct sigaction sa;
+        memset(&sa, 0, sizeof(sa));
+        sa.sa_handler = onTermSignal;
+        sigemptyset(&sa.sa_mask);
+        sigaction(SIGTERM, &sa, NULL);
+        sigaction(SIGINT, &sa, NULL);
+        sigaction(SIGHUP, &sa, NULL);
+        authOn = 1;
+        auth.enabled = 1;
+        replayStoreOpen();
+    }
 
     struct sched_param sp = { .sched_priority = prio };
     int rc = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
@@ -744,6 +1050,17 @@ main(int argc, char** argv)
              rules[i].mac[5]);
     glog(SLOG2_INFO, "write rate limit %u frames/s per uid; receive replay check %s", rateLimit,
          rxCheck ? "on" : "OFF (-R)");
+    if (authOn) {
+        glog(SLOG2_INFO, "authentication on: HMAC-SHA256, 56-byte extension, key id %02x%02x%02x%02x",
+             auth.keyId[0], auth.keyId[1], auth.keyId[2], auth.keyId[3]);
+        glog(SLOG2_INFO, "receive order: frame and header checks, allowlist (%d rule(s)%s), extension, rate limit %u "
+             "frames/s %s, MAC, replay check", nRxRules, nRxRules ? "" : ": any APPID", rxRate,
+             nRxRules ? "per rule" : "for all frames");
+        for (int i = 0; i < nRxRules; i++)
+            glog(SLOG2_INFO, "receive rule: accept APPID 0x%04x to %02x:%02x:%02x:%02x:%02x:%02x", rxRules[i].appid,
+                 rxRules[i].mac[0], rxRules[i].mac[1], rxRules[i].mac[2], rxRules[i].mac[3], rxRules[i].mac[4],
+                 rxRules[i].mac[5]);
+    }
     if (testHooks)
         glog(SLOG2_WARNING, "TEST hooks on (-H): DCMD_GOOSE_TEST_HANG accepted; not for production use");
 

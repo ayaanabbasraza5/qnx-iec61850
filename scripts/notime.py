@@ -116,6 +116,8 @@ CHECK_RULES = [rx for rx, _ in TEXT_RULES] + [
 def check(files):
     bad = 0
     for fn in files:
+        if os.path.isdir(fn):        # e.g. evidence/auth-on given by a glob; check its files by name
+            continue
         if fn.endswith('.pcap'):
             with open(fn, 'rb') as f:
                 data = f.read()

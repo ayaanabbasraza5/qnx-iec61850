@@ -9,6 +9,11 @@
 #                                        shows that a replayed trip opens the breaker
 #        scripts/replay-test.sh [after]  current build: guard firewall and breaker checks
 # Writes evidence/replay-<mode>.txt and evidence/replay-<mode>-logs.txt.
+# GOOSE_AUTH=1 (optional authentication, docs/GOOSE_AUTH.md; mode after only):
+# the guards run with -k; the S1 frames and the flood are signed with the key
+# (the breaker's own checks are still what those cases test); the EXPECTED GAP
+# case becomes: a forged frame with higher counters and no key is dropped by
+# guard B, and the real relay is not locked out.
 # Pass/fail only, no measured times.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -55,9 +60,13 @@ trip_cycle() {
 }
 guard_start() {   # guard_start a|b [options]
     local g=$1; shift
-    gssh "$g" "on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1 $* < /dev/null >> /data/demo/guard.log 2>&1 &
+    local auth=""
+    [ "$MODE" = after ] && auth="$AUTH_ARGS"
+    gssh "$g" "on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1 $auth $* < /dev/null >> /data/demo/guard.log 2>&1 &
                waitfor /dev/goose 5"
 }
+KEYOPT=()
+[ "${GOOSE_AUTH:-0}" = 1 ] && KEYOPT=(--key "$GOOSE_KEY_FILE")
 stats() { gssh "$1" "on -T breaker_t -u 1103:1100 /data/demo/net_probe -s"; }
 
 guests_up
@@ -77,6 +86,7 @@ sleep 3
   echo "# Frames are injected into our own QEMU socket network only (scripts/inject/goose_inject.py)."
   [ "$MODE" = before ] && echo "# Programs from before the fix (item A build): guard without firewall, breaker without the replay rule."
   [ "$MODE" = after ] && echo "# goose_guard A options: $GUARD_A_OPTS"
+  [ "$MODE" = after ] && [ -n "$AUTH_ARGS" ] && echo "# GOOSE authentication on (GOOSE_AUTH=1), both guards: $AUTH_ARGS"
   echo
 } > "$OUT"
 
@@ -117,7 +127,7 @@ else
     s1() {   # s1 <inject command> <log text> <description>
         local before after p
         before=$(grep -c "GOOSE message refused: $2" "$WORK/replay-breaker.txt" || true)
-        python3 -I "$INJ" "$1" >> "$LOGS.inject" 2>&1
+        python3 -I "$INJ" "${KEYOPT[@]}" "$1" >> "$LOGS.inject" 2>&1
         sleep 0.2
         S1VALS="NdsCom=$(brk read QNXBreakerB/LGOS1.NdsCom.stVal ST | val) SimSt=$(brk read QNXBreakerB/LGOS1.SimSt.stVal ST | val) ConfRevNum=$(brk read QNXBreakerB/LGOS1.ConfRevNum.stVal ST | val)"
         p=$(pos)
@@ -139,6 +149,11 @@ else
     ok "after the next real heartbeat: NdsCom false, SimSt false, ConfRevNum 1, supervision healthy" \
        "$(c '[ "$V" = "NdsCom=false SimSt=false ConfRevNum=1 St=true" ]')" "$V"
     gssh b 'slay goose_guard' >/dev/null || true
+    # With authentication the replay state is kept in shared memory over a
+    # guard restart. The S1 frames above carried the real key (they stand for
+    # a key holder) and moved it forward while -R was on; clear it, so the
+    # restarted guard starts empty, as it does without authentication.
+    [ -n "$AUTH_ARGS" ] && gssh b 'rm -f /dev/shmem/goose_guard.replay'
     sleep 0.5
     guard_start b
     sleep 2
@@ -146,7 +161,7 @@ else
     # Hostile frames: none may crash anything.
     BPID=$(gpid b breaker); GPID=$(gpid b goose_guard)
     for k in truncated oversized badlen ethertype; do python3 -I "$INJ" "$k" >> "$LOGS.inject" 2>&1; done
-    python3 -I "$INJ" flood 2000 >> "$LOGS.inject" 2>&1
+    python3 -I "$INJ" "${KEYOPT[@]}" flood 2000 >> "$LOGS.inject" 2>&1
     sleep 2
     S=$(stats b)
     ok "truncated, oversized, bad-ASN.1-length, wrong-EtherType frames and a 2000-frame flood: breaker and guard B still run" \
@@ -164,10 +179,21 @@ else
 
     trip_cycle "real trip after the attacks"
 
-    # The gap that remains: a forged frame with higher counters and a current time.
+    # The gap that remains without authentication: a forged frame with higher
+    # counters and a current time. With authentication (GOOSE_AUTH=1) it has no
+    # valid MAC and guard B drops it.
     R=$(python3 -I "$INJ" forge 100000 0 true 2>&1 || true)
     sleep 0.5
     P=$(pos)
+    if [ -n "$AUTH_ARGS" ]; then
+    ok "authentication on: a forged frame with higher counters (stNum 100000) and no key did not open the breaker" \
+       "$(c '[ "$P" = "on (closed)" ]')" "$R; position: $P"
+    ok "goose_guard B dropped it: no authentication extension (log line)" \
+       "$(c 'gssh b "grep -c \"stNum 100000 sqNum 0 from .*: no authentication extension\" /data/demo/guard.log" | grep -qx 1')"
+    sleep 3
+    ok "the real relay is not locked out: supervision healthy" "$(c '[ "$(st)" = true ]')"
+    trip_cycle "real trip after the forgery"
+    else
     ok "EXPECTED GAP: a forged frame with higher counters (stNum 100000) opened the breaker (no authentication)" \
        "$(c '[ "$P" = "off (open)" ]')" "$R; position: $P"
     sleep 3
@@ -178,6 +204,7 @@ else
     REL=$!
     sleep 3
     ok "relay restarted (stNum 1, sqNum 0, newer t): accepted again, alarm cleared" "$(c '[ "$(st)" = true ]')"
+    fi
 fi
 
 gssh a 'slay -s INT relay' >/dev/null 2>&1 || true

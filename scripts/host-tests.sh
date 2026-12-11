@@ -11,3 +11,19 @@ FLAGS=(-std=c99 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-s
        -fno-omit-frame-pointer -Iapps/goose-guard)
 "$CC" "${FLAGS[@]}" -o "$OUT/test_goose_hdr" tests/test_goose_hdr.c apps/goose-guard/goose_hdr.c
 "$OUT/test_goose_hdr"
+
+# Optional GOOSE authentication (docs/GOOSE_AUTH.md): goose_auth.c and the
+# OpenSSL wrapper, linked to the system's OpenSSL 3 runtime (no headers
+# needed). The key for the cross-check with the Python reference is made
+# here, outside the repository, and removed afterwards.
+"$CC" "${FLAGS[@]}" -o "$OUT/test_goose_auth" tests/test_goose_auth.c apps/goose-guard/goose_auth.c \
+    apps/goose-guard/goose_mac_openssl.c -l:libcrypto.so.3
+KD="${QNX_WORK:-$HOME/qnx-work}/goose-auth"
+mkdir -p "$KD"
+( umask 077; head -c 32 /dev/urandom > "$KD/unit.key" )
+python3 scripts/inject/goose_auth_sample.py vector "$KD/unit.key" > "$OUT/goose_auth_vector.txt"
+rc=0
+"$OUT/test_goose_auth" "$KD/unit.key" "$OUT/goose_auth_vector.txt" || rc=$?
+rm -f "$KD/unit.key"
+find scripts/inject -name __pycache__ -type d -exec rm -rf {} +
+exit $rc

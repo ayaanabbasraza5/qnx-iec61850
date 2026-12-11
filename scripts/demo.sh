@@ -10,6 +10,9 @@
 # The replay step sends one captured frame back into our own QEMU socket
 # network (scripts/inject/goose_inject.py; 127.0.0.1 multicast, TTL 0).
 # Detailed logs go to $WORK/demo/. The step lines are also saved to evidence/demo-run.txt.
+# GOOSE_AUTH=1 (optional authentication, docs/GOOSE_AUTH.md): both guards run
+# with -k, and two more steps show it: both guards log the same key id, and a
+# forged trip with higher counters and no key is dropped by guard B.
 # Exit 0 only if every step did what it says.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -59,6 +62,11 @@ PS=$(gssh a 'pidin -F "%U %_ %N"'; gssh b 'pidin -F "%U %_ %N"')
 OK=1; echo "$PS" | grep -q '1101 goose_guard_t' && echo "$PS" | grep -q '1102 relay_t' && echo "$PS" | grep -q '1103 breaker_t' \
     && echo "$PS" | grep -q '1104 server_monitor_t' && OK=0
 step "$OK" "Started guards (uid 1101), relay (1102) and server-monitor (1104) under slm on A; breaker (1103) on B"
+if [ "${GOOSE_AUTH:-0}" = 1 ]; then
+    IDA=$(gssh a 'cat /data/demo/log/goose_guard.log' | sed -n 's/.*authentication on: .* key id \([0-9a-f]*\).*/\1/p' | tail -1)
+    IDB=$(gssh b 'cat /data/demo/guard.log' | sed -n 's/.*authentication on: .* key id \([0-9a-f]*\).*/\1/p' | tail -1)
+    step "$([ -n "$IDA" ] && [ "$IDA" = "$IDB" ] && echo 0 || echo 1)" "GOOSE authentication on in both guards (HMAC-SHA256, pre-shared key, key id ${IDA:-none} / ${IDB:-none})"
+fi
 
 # 3. Normal operation
 OP=$(relay read QNXRelayA/PTOC1.Op.general ST | val); POS=$(brk read QNXBreakerB/XCBR1.Pos.stVal ST | val)
@@ -92,6 +100,16 @@ python3 -I scripts/inject/goose_inject.py replay "$PCAP_B" 2 0 > "$LOGD/replay.l
 POS=$(brk read QNXBreakerB/XCBR1.Pos.stVal ST | val)
 D=$(gssh b 'grep -c "dropped GOOSE appId 0x3001 stNum 2 sqNum 0" /data/demo/guard.log' 2>/dev/null)
 step "$([ "$POS" = "on (closed)" ] && [ "${D:-0}" -ge 1 ] && echo 0 || echo 1)" "Replayed old trip frame (stNum 2 < 3) dropped by the guard on B; breaker stays closed"
+if [ "${GOOSE_AUTH:-0}" = 1 ]; then
+    # Forged trip with higher counters and no key: without authentication this
+    # opens the breaker (evidence/replay-after.txt, EXPECTED GAP).
+    python3 -I scripts/inject/goose_inject.py forge 100000 0 true > "$LOGD/forge.log" 2>&1; sleep 0.5
+    POS=$(brk read QNXBreakerB/XCBR1.Pos.stVal ST | val)
+    D=$(gssh b 'grep -c "stNum 100000 sqNum 0 from .*: no authentication extension" /data/demo/guard.log' 2>/dev/null)
+    sleep 2
+    ST=$(brk read QNXBreakerB/LGOS1.St.stVal ST | val)
+    step "$([ "$POS" = "on (closed)" ] && [ "${D:-0}" -ge 1 ] && [ "$ST" = true ] && echo 0 || echo 1)" "Forged trip, higher counters (stNum 100000), not signed: guard B dropped it; breaker closed, relay not locked out"
+fi
 
 # 8. Lost messages
 gssh a 'slay -s STOP relay' > /dev/null; sleep 3

@@ -10,17 +10,34 @@
 # QEMU's socket netdev carries one Ethernet frame per UDP datagram, so a
 # datagram sent here reaches vtnet1 of both guests like a frame on a switch.
 #
-# Usage: goose_inject.py <command> [args]
+# Usage: goose_inject.py [--key KEYFILE] <command> [args]
+#   --key KEYFILE             add the authentication extension of goose_guard -k
+#                             (docs/GOOSE_AUTH.md) to every frame that forge,
+#                             flood, burst and the S1 commands build, signed with
+#                             this 32-byte key; replay sends captured bytes as they are
 #   replay PCAP STNUM SQNUM   resend the frame with this stNum/sqNum from a capture
 #   forge  STNUM SQNUM TRIP   build a trip-message frame with these counters
-#                             (no authentication exists: this shows what a
-#                             forged frame with higher counters can do)
+#                             (without --key: a forged frame with higher counters
+#                             and no authentication extension)
 #   truncated                 valid header, PDU cut in the middle
 #   oversized                 1600-byte frame (above the 1518-byte maximum)
 #   badlen                    ASN.1 length fields that point past the frame end
 #   ethertype                 GOOSE payload with EtherType 0x0800
 #   flood N                   N valid-looking heartbeats with a foreign APPID
 #   confrev | dataset | simulation | ndscom | members   (S1 input-check frames)
+#   burst N                   N trip frames for the relay's APPID, sent at once
+#                             (with --key OTHERKEY: well-formed extension, wrong MAC)
+# Authentication test frames (need --key; each is a trip frame with STNUM SQNUM):
+#   auth-tamper STNUM SQNUM   signed, then one APDU byte changed
+#   auth-badcrc STNUM SQNUM   signed, then Reserved2 (the CRC) changed
+#   auth-short  STNUM SQNUM   signed, then the last 8 bytes cut off
+#   auth-simflip STNUM SQNUM  signed, then the simulation bit of Reserved1 set and
+#                             the CRC computed again (only the MAC can catch it)
+#   auth-strip PCAP STNUM SQNUM  a captured signed frame with the extension
+#                             removed, Reserved1/Reserved2 set to zero and the
+#                             source MAC set to this tool's address
+#   verify KEYFILE PCAP       no sending: print for each GOOSE frame whether
+#                             goose_guard -k with this key would accept it
 # Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
 import socket
 import struct
@@ -138,10 +155,94 @@ def counters(f):
     return (st, sq) if st is not None and sq is not None else None
 
 
+def auth_module():
+    """goose_auth_sample.py from this folder (works under python3 -I too)."""
+    import importlib.util
+    import os
+    if 'goose_auth_sample' in sys.modules:
+        return sys.modules['goose_auth_sample']
+    sys.modules.setdefault('goose_inject', sys.modules[__name__])
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'goose_auth_sample.py')
+    spec = importlib.util.spec_from_file_location('goose_auth_sample', path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules['goose_auth_sample'] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def read_key(path):
+    key = open(path, 'rb').read()
+    if len(key) < 32:
+        sys.exit('key file %s holds fewer than 32 bytes' % path)
+    return key[:32]
+
+
+def find_frame(path, st, sq):
+    for f in read_pcap(path):
+        try:
+            c = counters(f)
+        except IndexError:
+            c = None
+        if c == (st, sq):
+            return f
+    sys.exit('no frame with stNum %d sqNum %d in %s' % (st, sq, path))
+
+
 def main(argv):
+    key = None
+    if len(argv) > 2 and argv[1] == '--key':
+        key = read_key(argv[2])
+        argv = argv[:1] + argv[3:]
     if len(argv) < 2:
-        sys.exit(__doc__ or 'usage: goose_inject.py <command>')
+        sys.exit(__doc__ or 'usage: goose_inject.py [--key KEYFILE] <command>')
     cmd = argv[1]
+    sign = (lambda f: auth_module().seal(f, key)) if key else (lambda f: f)
+    if cmd == 'verify':
+        ga = auth_module()
+        k = read_key(argv[2])
+        for i, f in enumerate(read_pcap(argv[3]), 1):
+            try:
+                ok, why = ga.verify(f, k)
+            except (ValueError, IndexError, struct.error) as e:
+                ok, why = False, 'not a GOOSE frame (%s)' % e
+            print('frame %d: %s (%s)' % (i, 'accepted' if ok else 'dropped', why))
+        return 0
+    if cmd.startswith('auth-'):
+        ga = auth_module()
+        if cmd == 'auth-strip':
+            f = bytearray(find_frame(argv[2], int(argv[3]), int(argv[4])))
+            e = ga.eth_off(f)
+            a = e + 2
+            length = struct.unpack_from('>H', f, a + 2)[0]
+            f = f[:a + length]
+            f[a + 5:a + 8] = b'\0\0\0'
+            f[6:12] = SRC                   # mark it as injected, like every other frame of this tool
+        else:
+            if key is None:
+                sys.exit('%s needs --key KEYFILE' % cmd)
+            st, sq = int(argv[2]), int(argv[3])
+            f = bytearray(ga.seal(frame(pdu(st, sq, True)), key))
+            e = ga.eth_off(f)
+            a = e + 2
+            if cmd == 'auth-tamper':
+                f[a + 30] ^= 0x01
+            elif cmd == 'auth-badcrc':
+                f[a + 7] ^= 0x01
+            elif cmd == 'auth-short':
+                f = f[:-8]
+            elif cmd == 'auth-simflip':
+                f[a + 4] |= 0x80
+                f[a + 6:a + 8] = struct.pack('>H', ga.crc16(bytes(f[e:a + 6])))
+            else:
+                sys.exit('unknown command %s' % cmd)
+        send([bytes(f)])
+        print('%s: sent one frame (%d bytes)' % (cmd, len(f)))
+        return 0
+    if cmd == 'burst':
+        n = int(argv[2]) if len(argv) > 2 else 1000
+        send([sign(frame(pdu(500000 + i, 0, True))) for i in range(n)])
+        print('burst: sent %d trip frames with APPID 0x%04x%s' % (n, APPID, ' (with extension)' if key else ''))
+        return 0
     if cmd == 'replay':
         path, st, sq = argv[2], int(argv[3]), int(argv[4])
         for f in read_pcap(path):
@@ -156,8 +257,8 @@ def main(argv):
         sys.exit('replay: no frame with stNum %d sqNum %d in %s' % (st, sq, path))
     if cmd == 'forge':
         st, sq, trip = int(argv[2]), int(argv[3]), argv[4] == 'true'
-        send([frame(pdu(st, sq, trip))])
-        print('forged frame stNum %d sqNum %d trip %s' % (st, sq, trip))
+        send([sign(frame(pdu(st, sq, trip)))])
+        print('forged frame stNum %d sqNum %d trip %s%s' % (st, sq, trip, ' (signed with --key)' if key else ''))
         return 0
     good = frame(pdu(1, 0, False))
     if cmd == 'truncated':
@@ -173,7 +274,7 @@ def main(argv):
         f = frame(pdu(1, 0, True), ethertype=0x0800)
     elif cmd == 'flood':
         n = int(argv[2]) if len(argv) > 2 else 2000
-        send([frame(pdu(1, i, False), appid=0x3999) for i in range(n)])
+        send([sign(frame(pdu(1, i, False), appid=0x3999)) for i in range(n)])
         print('flood: sent %d frames with APPID 0x3999' % n)
         return 0
     elif cmd == 'confrev':
@@ -188,6 +289,8 @@ def main(argv):
         f = frame(pdu(1 << 20, 0, True, members=[tlv(0x85, uint(1)), tlv(0x83, b'\x01')]))
     else:
         sys.exit('unknown command %s' % cmd)
+    if cmd in ('confrev', 'dataset', 'simulation', 'ndscom', 'members'):
+        f = sign(f)
     send([f])
     print('%s: sent one frame (%d bytes)' % (cmd, len(f)))
     return 0
