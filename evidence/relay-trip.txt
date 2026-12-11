@@ -1,0 +1,47 @@
+# 2026-12-11 relay (guest A) and breaker (guest B), GOOSE on vtnet1, MMS from the host
+# Each line: PASS/FAIL, what was checked, then the mmsctl output.
+# Threads (pidin): the protection and supervision threads run SCHED_FIFO at prio 40 ('40f')
+#   A      pid tid name                         prio STATE          Blocked                     
+#   A   835604   1 data/demo/relay               10r SIGWAITINFO                                
+#   A   835604   2 data/demo/relay               10r SIGWAITINFO                                
+#   A   835604   3 data/demo/relay               40f RECEIVE        1                           
+#   B      pid tid name                         prio STATE          Blocked                     
+#   B   819220   1 data/demo/breaker             10r SIGWAITINFO                                
+#   B   819220   2 data/demo/breaker             10r SIGWAITINFO                                
+#   B   819220   3 data/demo/breaker             10r SIGWAITINFO                                
+#   B   819220   4 data/demo/breaker             40f RECEIVE        1                           
+
+PASS  relay not tripped at start
+      QNXRelayA/PTOC1.Op.general [ST] = false
+PASS  breaker closed at start
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = on (closed)
+PASS  GOOSE supervision healthy
+      QNXBreakerB/LGOS1.St.stVal [ST] = true
+PASS  threshold is 500 A
+      QNXRelayA/PTOC1.StrVal.setMag.f [SP] = 500.000000
+PASS  inject fault: write 800 A
+      write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 ok
+PASS  relay tripped
+      QNXRelayA/PTOC1.Op.general [ST] = true
+PASS  relay trip count 1
+      QNXRelayA/PTOC1.OpCnt.stVal [ST] = 1
+PASS  breaker opened by GOOSE trip
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = off (open)
+PASS  breaker operation count 1
+      QNXBreakerB/XCBR1.OpCnt.stVal [ST] = 1
+PASS  close refused while trip active
+      operate QNXBreakerB/XCBR1.Pos ctlVal=true refused by the server
+PASS  breaker still open
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = off (open)
+PASS  clear fault: write 100 A
+      write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 100 ok
+PASS  relay trip cleared
+      QNXRelayA/PTOC1.Op.general [ST] = false
+PASS  breaker stays open after clear
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = off (open)
+PASS  close breaker over MMS
+      operate QNXBreakerB/XCBR1.Pos ctlVal=true ok
+PASS  breaker closed
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = on (closed)
+PASS  last stNum seen by breaker is 3
+      QNXBreakerB/LGOS1.LastStNum.stVal [ST] = 3

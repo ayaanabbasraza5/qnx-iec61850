@@ -28,3 +28,19 @@ foreach(app goose_demo_pub goose_demo_sub)
     target_link_libraries(${app} PRIVATE ${IEC_LIBS})
     target_compile_options(${app} PRIVATE -Wall -Wextra)
 endforeach()
+
+# MMS client tool: host and QNX.
+add_executable(mmsctl relay/mmsctl.c)
+target_include_directories(mmsctl PRIVATE ${IEC_INCLUDES})
+target_link_libraries(mmsctl PRIVATE ${IEC_LIBS})
+target_compile_options(mmsctl PRIVATE -Wall -Wextra)
+
+# Relay and breaker use QNX APIs (pulses, slog2): QNX only.
+if(CMAKE_SYSTEM_NAME MATCHES "QNX")
+    foreach(app relay breaker)
+        add_executable(${app} relay/${app}.c relay/qnx_rt.c)
+        target_include_directories(${app} PRIVATE ${IEC_INCLUDES})
+        target_link_libraries(${app} PRIVATE ${IEC_LIBS} slog2)
+        target_compile_options(${app} PRIVATE -Wall -Wextra)
+    endforeach()
+endif()

@@ -1,0 +1,27 @@
+# slog2info -b relay (guest A)
+relay.835604                relay*     0  relay: starting pid 835604 uid 0, GOOSE on vtnet1, MMS port 102, heartbeat 1000 ms
+relay.835604                relay      0  relay: MMS server listening on port 102
+relay.835604                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.835604                relay      0  relay: MMS write GGIO1.SimA = 800.0 A (threshold 500.0 A)
+relay.835604                relay      0  relay: START  I=800.0 A > 500.0 A, operate delay 20 ms
+relay.835604                relay      0  relay: TRIP  I=800.0 A > 500.0 A for <n> ms (trip #1)
+relay.835604                relay      0  relay: GOOSE state change sent stNum=2 trip=true
+relay.835604                relay      0  relay: MMS write GGIO1.SimA = 100.0 A (threshold 500.0 A)
+relay.835604                relay      0  relay: TRIP CLEARED  I=100.0 A <= 500.0 A
+relay.835604                relay      0  relay: GOOSE state change sent stNum=3 trip=false
+relay.835604                relay      0  relay: stopping, last stNum=3 sqNum=10, GOOSE send errors 0
+
+# slog2info -b breaker (guest B)
+breaker.819220              breaker*     0  breaker: starting pid 819220 uid 0, GOOSE on vtnet1, MMS port 102
+breaker.819220              breaker      0  breaker: MMS server listening on port 102, breaker CLOSED
+breaker.819220              breaker      0  breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on vtnet1
+breaker.819220              breaker      0  breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
+breaker.819220              breaker      0  breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
+breaker.819220              breaker      0  breaker: GOOSE state change stNum=2 trip=true current=800.0 A
+breaker.819220              breaker      0  breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
+breaker.819220              breaker      0  breaker: MMS close refused, trip still active
+breaker.819220              breaker      0  breaker: GOOSE state change stNum=3 trip=false current=100.0 A
+breaker.819220              breaker      0  breaker: CLOSED (MMS control)
+breaker.819220              breaker      0  breaker: ALARM GOOSE lost: no valid message for <n> ms (TAL 2000 ms)
+breaker.819220              breaker      0  breaker: GOOSE supervision OK again after a gap of <n> ms (alarm cleared)
+breaker.819220              breaker      0  breaker: SUMMARY messages=22 sequenceErrors=0 publisherRestarts=0 alarms=1 maxGap=<n> ms position=closed opCnt=1

@@ -17,7 +17,7 @@ Goal: port libiec61850 (IEC 61850 MMS + GOOSE, GPLv3) to QNX 8.0 x86_64, run und
 - Not a fork: fetch upstream by pinned URL + SHA-256 checksum; commit only our patches, build files and code.
 - No secrets: no myQNX credentials, licence keys, SSH private keys or `.qnx` licence files in git.
 - Built images and binaries stay out of git (see `.gitignore`).
-- Git is local only until the user connects GitHub. Do not push.
+- Remote: github.com/ayaanabbasraza5/qnx-iec61850 (connected 2026-12-11). Commit and push to main at each working milestone.
 
 ## Claims and evidence
 - Every claim in the README must point to a file under `evidence/`.

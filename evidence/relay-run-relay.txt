@@ -1,0 +1,11 @@
+relay: starting pid 835604 uid 0, GOOSE on vtnet1, MMS port 102, heartbeat 1000 ms
+relay: MMS server listening on port 102
+relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay: MMS write GGIO1.SimA = 800.0 A (threshold 500.0 A)
+relay: START  I=800.0 A > 500.0 A, operate delay 20 ms
+relay: TRIP  I=800.0 A > 500.0 A for <n> ms (trip #1)
+relay: GOOSE state change sent stNum=2 trip=true
+relay: MMS write GGIO1.SimA = 100.0 A (threshold 500.0 A)
+relay: TRIP CLEARED  I=100.0 A <= 500.0 A
+relay: GOOSE state change sent stNum=3 trip=false
+relay: stopping, last stNum=3 sqNum=10, GOOSE send errors 0
