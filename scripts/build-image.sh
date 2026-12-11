@@ -90,6 +90,7 @@ EOF
 [uid=0 gid=0 perms=555] demo/net_probe=$ST/net_probe
 [uid=0 gid=0 perms=555] demo/slm=$ST/slm
 [uid=0 gid=0 perms=444] demo/slm.xml=$ST/slm.xml
+[uid=0 gid=1100 perms=440] demo/mms.pw=$MMS_PW_FILE
 EOF
     cp scripts/image/post_start.custom "$DIR/local/snippets/post_start.custom"
     # slm needs libexpat. Started from the boot script with a security type,

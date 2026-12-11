@@ -1,7 +1,7 @@
 # qemu: QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)
 # kvm writable: yes
 # qemu cmdline:
-qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 1G -drive file=/home/syedayaan/qnx-work/vm/output/disk-qemu.vmdk,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 -device virtio-net-pci,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel /home/syedayaan/qnx-work/vm/output/ifs.bin -display none -serial file:/home/syedayaan/qnx-work/vm/output/console.log -monitor none -pidfile /home/syedayaan/qnx-work/vm/output/qemu.pid -daemonize 
+qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 1G -drive file=~/qnx-work/vm/output/disk-qemu.vmdk,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 -device virtio-net-pci,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel ~/qnx-work/vm/output/ifs.bin -display none -serial file:~/qnx-work/vm/output/console.log -monitor none -pidfile ~/qnx-work/vm/output/qemu.pid -daemonize 
 # boot console:
 
 non UEFI or UEFI+CSM boot

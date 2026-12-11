@@ -34,12 +34,12 @@ MMS domain variables for domain simpleIOGenericIO
 ## mms_utility read GGIO1$MX$AnIn1$mag$f
 MMS connected.
 Read SUCCESS
-0.909297
+0.946300
 
 ## mms_utility read GGIO1$MX$AnIn2$mag$f
 MMS connected.
 Read SUCCESS
-0.141120
+0.239249
 
 ## mms_utility read GGIO1$ST$SPCSO1$stVal
 MMS connected.

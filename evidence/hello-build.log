@@ -1,6 +1,6 @@
 # date: 2026-12-11
 # qcc -V
-cc: targets available in /home/syedayaan/qnx800/host/linux/x86_64/etc/qcc:
+cc: targets available in ~/qnx800/host/linux/x86_64/etc/qcc:
 	12.2.0,gcc_ntox86_64_gpp
 	12.2.0,gcc_ntoaarch64le
 	12.2.0,gcc_ntox86_64_cxx

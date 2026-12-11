@@ -22,7 +22,7 @@ Architecture: x86_64
 Security: no
 Repositories:
     
-    /home/syedayaan/qnx800/target/qnx
+    ~/qnx800/target/qnx
 
 Options with non-default values:
 

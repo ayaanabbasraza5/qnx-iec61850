@@ -43,6 +43,8 @@ alm()   { brk read QNXBreakerB/LGOS1.AlmCnt.stVal ST | val; }
 wait_mms() { local i; for i in $(seq 1 20); do [ -n "$("$@" | val)" ] && return 0; sleep 0.5; done; return 1; }
 # trip_cycle <label>: fault in, breaker must open; fault out, close over MMS.
 trip_cycle() {
+    # slm-a.xml starts the relay in normal mode; the test input needs test mode.
+    relay operate QNXRelayA/LLN0.Mod 3 >/dev/null
     relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 800 >/dev/null; sleep 0.5
     local p; p=$(pos)
     ok "$1: fault (800 A) -> breaker opened" "$(c '[ "$p" = "off (open)" ]')" "position: $p"

@@ -8,7 +8,7 @@ PASS  real trip: fault cleared, breaker closed over MMS
 PASS  breaker has seen stNum 3 (trip at 2, clear at 3)
       LastStNum=3
 PASS  replayed trip frame (stNum 2 < 3) did not open the breaker
-      replayed frame stNum 2 sqNum 0 from /home/syedayaan/qnx-work/replay-b.pcap (151 bytes); position: on (closed)
+      replayed frame stNum 2 sqNum 0 from ~/qnx-work/replay-b.pcap (151 bytes); position: on (closed)
 PASS  goose_guard B dropped it with one log line
 PASS  guard B restarted with -R: the breaker itself rejected the replay
       position: on (closed)
@@ -27,13 +27,13 @@ PASS  input check: two members of the wrong types: refused and logged, breaker s
 PASS  after the next real heartbeat: NdsCom false, SimSt false, ConfRevNum 1, supervision healthy
       NdsCom=false SimSt=false ConfRevNum=1 St=true
 PASS  truncated, oversized, bad-ASN.1-length, wrong-EtherType frames and a 2000-frame flood: breaker and guard B still run
-      goose_guard stats (vtnet1): txFrames=0 txRejected=0 txDenied=0 txRateLimited=0 rxFrames=1094 rxMalformed=3 rxReplayDropped=0 rxDropped=466 openCount=2
+      goose_guard stats (vtnet1): txFrames=0 txRejected=0 txDenied=0 txRateLimited=0 rxFrames=846 rxMalformed=3 rxReplayDropped=0 rxDropped=632 openCount=2
 PASS  guard B counted the malformed frames
 PASS  root writing the relay's APPID 0x3001 refused by the allowlist
       wrote 1 GOOSE frames APPID 0x3001 to 01:0c:cd:01:00:30: 0 sent, 0 refused EAGAIN (rate limit), 1 refused other: Permission denied
 PASS  1000 fast writes by root (test APPID 0x3fff, allowed): the rate limit refused some
-      wrote 1000 GOOSE frames APPID 0x3fff to 01:0c:cd:01:00:3f: 206 sent, 794 refused EAGAIN (rate limit), 0 refused other
-      guard A: goose_guard stats (vtnet1): txFrames=243 txRejected=0 txDenied=1 txRateLimited=794 rxFrames=1562 rxMalformed=3 rxReplayDropped=22 rxDropped=0 openCount=2
+      wrote 1000 GOOSE frames APPID 0x3fff to 01:0c:cd:01:00:3f: 205 sent, 795 refused EAGAIN (rate limit), 0 refused other
+      guard A: goose_guard stats (vtnet1): txFrames=243 txRejected=0 txDenied=1 txRateLimited=795 rxFrames=638 rxMalformed=3 rxReplayDropped=23 rxDropped=0 openCount=2
 PASS  real trip after the attacks: fault (800 A) -> breaker opened
 PASS  real trip after the attacks: fault cleared, breaker closed over MMS
 PASS  EXPECTED GAP: a forged frame with higher counters (stNum 100000) opened the breaker (no authentication)
