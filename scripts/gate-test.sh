@@ -7,7 +7,7 @@ source scripts/env.sh
 mkdir -p build evidence
 
 {
-    echo "# date: $(date -u +%FT%TZ)"
+    echo "# date: $(date -u +%F)"
     echo "# qcc -V"; qcc -V 2>&1
     echo "# compile"
     set -x

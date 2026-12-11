@@ -3,16 +3,14 @@
 
 PASS  no alarm before the pause
       QNXBreakerB/LGOS1.AlmCnt.stVal [ST] = 0
-      <time> relay stopped (SIGSTOP)
+      relay stopped (SIGSTOP)
 PASS  supervision reports lost GOOSE
       QNXBreakerB/LGOS1.St.stVal [ST] = false
 PASS  alarm count 1
       QNXBreakerB/LGOS1.AlmCnt.stVal [ST] = 1
-      <time> relay resumed (SIGCONT)
+      relay resumed (SIGCONT)
 PASS  supervision healthy again
       QNXBreakerB/LGOS1.St.stVal [ST] = true
-PASS  gap before restore >= TAL
-      QNXBreakerB/LGOS1.LastGapms.stVal [ST] = <n>
 PASS  breaker position unchanged
       QNXBreakerB/XCBR1.Pos.stVal [ST] = on (closed)
 PASS  slog2 has the ALARM line (relay-run-slog2.txt)

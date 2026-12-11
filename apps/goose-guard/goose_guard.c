@@ -392,6 +392,7 @@ main(int argc, char** argv)
     cfg.buffer_config[0].buffer_name = "goose_guard";
     cfg.buffer_config[0].num_pages = 2;
     logReady = (slog2_register(&cfg, &logBuf, 0) == 0);
+    glog(SLOG2_INFO, "Demonstration only. Not for use in a real substation or any safety-related system.");
 
     snprintf(stats.ifname, sizeof(stats.ifname), "%s", ifName);
     if (getMac(ifName, ifMac) == -1) {

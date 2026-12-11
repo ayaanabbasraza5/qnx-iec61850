@@ -1,0 +1,53 @@
+# QNX licence check, 2026-12-11
+#
+# Which licence applies
+#   ~/qnx800/.packages/metadata/com.qnx.qnx800.eula.qdl (SDP 8.0 EULA package 0.4 build 135, 2023-11-19)
+#   says that a "Non-commercial/Academic License Class" accepts the agreement at http://www.qnx.com/nc_qdl.
+#   The package holds no licence text of its own; the same pointer is in ~/qnx/qnxsoftwarecenter/license.txt.
+#   http://www.qnx.com/nc_qdl -> http://www.qnx.com/download/feature.html?programid=51624 -> PDF
+#   BB_QNX_Development_License_Non-Commercial_License_Class_v7_2025-12-10.pdf (page dated December 11, 2025),
+#   15 pages, MD5 a8d2a5eca284ed27e004d0bf653b3660, fetched 2026-12-11. The PDF is not committed (BlackBerry copyright).
+#   Clause 14.12 says continued use after a posted revision means acceptance, so v7 is the text that applies now.
+#
+# Verbatim excerpts (line breaks from the PDF text extraction)
+
+## 4.6 (general restrictions), item (i)
+4.6 GENERAL RESTRICTIONS AND REQUIREMENTS APPLICABLE TO ALL SOFTWARE AND ALL LICENSES GRANTED HEREUNDER. 
+Except as otherwise expressly permitted under this Agreement, Developer shall not (and shall not authorize or permit any third party (including any 
+Academic User) or Non-Academic User to): (a) use the Software in excess of or beyond the feature set(s), License Term, License Parameters, and/or 
+...
+whether on a service bureau, software as a service, time sharing basis or otherwise; (i) release, publish, and/or otherwise make available to any third 
+party the results of any performance or functional evaluation of the Software without the prior written approval of BlackBerry; (j) disable or circumvent 
+
+## 4.2.5 (high-risk applications) and the definition
+“High Risk Application” means any product, device, component, or system which if it fails or is interrupted, may result in loss of life, or other serious 
+or catastrophic personal injury and/or substantial financial or commercial or societal loss.  
+4.2.5 Developer may not develop (and may not authorize any Academic User(s) or Non-Academic User(s) to develop) any Non-Commercial 
+Application(s) or Non-Commercial Target System(s) that could be deemed a High-Risk Application, unless written consent has been obtained from 
+BlackBerry in advance. 
+
+## 10.1 (confidential information), excerpt
+advantage in its markets.  Developer agrees that, without limiting the foregoing, all Software (and any information that is delivered with or embedded 
+in or related to Software or to the development, testing or commercial exploitation thereof, and any performance data, benchmark results, training 
+materials and technical information relating thereto), the Documentation, BlackBerry pricing information, Software Center, content, account information, 
+
+## 11.4 (disclaimer for non-commercial applications), excerpt
+COMMERCIAL TARGET SYSTEM(S) DEVELOPED USING SOFTWARE.  THE SOFTWARE IS NOT SPECIFICALLY DESIGNED FOR USE IN ANY 
+HAZARDOUS ENVIRONMENT REQUIRING FAIL-SAFE PERFORMANCE OR OPERATION, OR FOR ANY APPLICATION OR INSTALLATION 
+WHERE FAILURE COULD RESULT IN DEATH, SEVERE PHYSICAL INJURY OR PROPERTY DAMAGE.  THE SOFTWARE IS NOT FAULT-
+TOLERANT AND THE SOFTWARE MAY CONTAIN ERRORS AND MAY FAIL AND USE OF THE SOFTWARE (INCLUDING RUNTIME 
+SUBSYSTEMS, HEADERS AND LIBRARIES) IN CONNECTION WITH ANY NON-COMMERCIAL APPLICATION OR NON-COMMERCIAL TARGET 
+SYSTEM (INCLUDING ANY HIGH RISK APPLICATION) IS DONE AT DEVELOPER’S SOLE RISK AND LIABILITY.  DEVELOPER, NOT 
+
+## 4.2.6 (cloud)
+4.2.6  Except as otherwise authorized herein, Developer may not, and may not authorize any Academic User(s) or Non-Academic User(s) to use 
+the Software in a Cloud Computing Environment. 
+
+# What this project does about it
+# - 4.6(i): no measured times or other performance figures are published. Tests report pass/fail against
+#   configured thresholds (for example: no lost-GOOSE alarm, so the restart finished within the 2000 ms TAL).
+#   scripts/notime.py strips clock times from logs and sets pcap capture times to the frame number.
+#   Pass/fail of our own tests is still a functional result on QNX; see docs/DECISIONS.md for that open point.
+# - 4.2.5 and 11.4: the relay and breaker are a demonstration, not a protection product. Every program logs
+#   "Demonstration only. Not for use in a real substation or any safety-related system." at start-up.
+# - 4.2.6: the QNX SDP is not used in any cloud CI; public CI builds only the Linux parts.

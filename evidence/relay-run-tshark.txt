@@ -1,5 +1,6 @@
-# tshark 4.6.9; vtnet1 of guest B; sha256 9ab27d4d08bc5236b62409b445c9414ed732dca620f3263682d437d2683eeb88
-## Frames: time, stNum, sqNum, trip (boolean), TAL
+# tshark 4.6.9; vtnet1 of guest B; sha256 5c82f3b3b4bbbf3820adbfaf4cd2bbe4c5c501d028d7cdb817d567677269f0a6
+# Capture times in the pcap are replaced by the frame number (scripts/notime.py).
+## Frames: stNum, sqNum, trip (boolean), TAL
 frame.number	goose.stNum	goose.sqNum	goose.boolean	goose.timeAllowedtoLive
 1	1	0	False	2000
 2	1	1	False	2000
@@ -24,13 +25,8 @@ frame.number	goose.stNum	goose.sqNum	goose.boolean	goose.timeAllowedtoLive
 21	3	9	False	2000
 22	3	10	False	2000
 
-## Largest gaps between frames (the SIGSTOP pause shows as one gap of about 3 s)
-19
-2
-20
-
 ## Full decode of the trip frame (stNum 2, sqNum 0)
-Frame 5: Packet, 151 bytes on wire (1208 bits), 151 bytes captured (1208 bits) on interface unknown, id 0
+Frame 5: Packet, 151 bytes on wire (1208 bits), 151 bytes captured (1208 bits)
 Ethernet II, Src: 52:54:00:61:85:0a (52:54:00:61:85:0a), Dst: IecTc57_01:00:30 (01:0c:cd:01:00:30)
 802.1Q Virtual LAN, PRI: 4, DEI: 0, ID: 0
     100. .... .... .... = Priority: Video, < 100ms latency and jitter (4)

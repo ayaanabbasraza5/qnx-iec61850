@@ -21,7 +21,8 @@ Goal: port libiec61850 (IEC 61850 MMS + GOOSE, GPLv3) to QNX 8.0 x86_64, run und
 
 ## Claims and evidence
 - Every claim in the README must point to a file under `evidence/`.
-- No QNX-vs-Linux performance comparisons or QNX benchmark numbers until the QNX licence terms have been checked.
+- Licence checked 2026-12-11 (QNX non-commercial licence v7, clause 4.6(i), `evidence/qnx-licence-check.txt`): publish no measured times, benchmark numbers or QNX-vs-Linux comparisons. Tests report pass/fail against configured thresholds; run `scripts/notime.py fix` on new evidence and `scripts/notime.py check` before committing.
+- Every program logs "Demonstration only. Not for use in a real substation or any safety-related system." at start-up, and the README starts with that line.
 - Long command output goes to files (`evidence/` or `logs/`); summarise in chat.
 
 ## Docs

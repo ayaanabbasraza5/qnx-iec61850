@@ -5,11 +5,24 @@
 - **Image.** `scripts/build-image.sh` builds the QEMU image with `--secpol=secure --policy=policy/secpol.txt`. Every test was rerun on this image; all evidence comes from it.
 - **Relay demo (part 1).** `apps/relay/relay.c` on guest A: MMS server on 102, overcurrent logic in a SCHED_FIFO (prio 40) thread woken every 5 ms by a CLOCK_MONOTONIC timer pulse (MsgReceivePulse), trip sent as a GOOSE state change, events in slog2. `apps/relay/breaker.c` on guest B: opens on the trip, closed by an MMS direct control, refuses close while the trip is active. `scripts/relay-test.sh`: 17/17 (`evidence/relay-trip.txt`).
 - **GOOSE supervision (part 2).** The breaker's SCHED_FIFO thread checks every 10 ms whether a valid message arrived within its TAL; alarm in slog2 and `LGOS1.St`/`AlmCnt` over MMS. SIGSTOP of the relay for 3 s raises it, SIGCONT clears it: 8/8 (`evidence/goose-alarm.txt`).
-- **Self-healing (part 3).** QNX slm from the SDP (copied to `/data/demo`) restarts the relay after SIGKILL (`scripts/guest/relay-slm.xml`). The breaker accepts the restarted publisher (stNum 1, newer header time). Gaps in `evidence/selfheal.txt`, measured in QEMU, not a performance claim.
+- **Self-healing (part 3).** QNX slm from the SDP (copied to `/data/demo`) restarts the relay after SIGKILL (`scripts/guest/relay-slm.xml`). The breaker accepts the restarted publisher (stNum 1, newer header time) and raises no lost-GOOSE alarm, so each restart finished within the TAL (`evidence/selfheal.txt`, pass/fail only).
 - **Guard and policy (part 4).** `apps/goose-guard/goose_guard.c` serves `/dev/goose` and is the only BPF user; relay and breaker link `hal_goosedev.c` instead of the library's BPF HAL. Policy: guard uid 1101, relay 1102, breaker 1103, group 1100, each with its own type; `/dev/bpf` and `/dev/goose` permissions come from `mount_point` rules. `scripts/secpol-test.sh`: 9/9 (`evidence/secpol-test.txt`).
 - **ARM (part 5).** Library, patches and apps cross-compile for aarch64le, 0 warnings in our code; not run (`evidence/aarch64-build.txt`).
 - **Demo.** `scripts/demo.sh`: 13/13 steps (`evidence/demo-run.txt`). `DEMO_PAUSE=2` (default) paces it for recording.
 - **tshark.** 4.6.9 from the Wireshark PPA decodes MMS (0 errors) and GOOSE including data values. The 4.2.2 assertion is gone.
+
+## Review stage (started 2026-12-11)
+Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, S2, S6, T5, then stretch items. Each item's result is in DECISIONS.md.
+- **0. Licence.** Done. QNX non-commercial licence v7 clause 4.6(i) confirmed; no measured times are published (`evidence/qnx-licence-check.txt`, `scripts/notime.py`). Disclaimer at the top of README and in every program's start-up log.
+
+## Licence: what the user should know
+- History: older commits on the public GitHub repo still contain measured times (restart and gap figures, send offsets, slog2 and tshark time columns, real pcap times). Options: (a) leave history as is and rely on the current files; (b) ask BlackBerry or the hackathon organisers for written approval under 4.6(i), which also settles the pass/fail question; (c) rewrite history (git filter-repo over evidence/ and README, then force-push) and ask GitHub support to purge cached views; this breaks existing clones and links. Nothing was rewritten.
+- Clause 4.2.5 (high-risk applications need BlackBerry's written consent in advance) may apply to a protection relay demo. It is a lab demo with a simulated input, and it carries the disclaimer, but only BlackBerry can say whether that is enough. Asking the organisers settles this too.
+
+## For the README (collected this stage; the README itself is rewritten in the next prompt)
+- Disclaimer line at the top: "Demonstration only. Not for use in a real substation or any safety-related system."
+- Licence: no measured times; tests are pass/fail against configured thresholds. Evidence: `evidence/qnx-licence-check.txt`. Tool: `scripts/notime.py` (fix, check). Limit: pcap capture times are the frame number, not real time; GOOSE header t and UtcTime values inside frames are real.
+- The 20 ms relay setting is a definite-time pickup delay (configured), not a measurement.
 
 ## Known limits
 - The root ssh login (`user_root_t`) can open `/dev/bpf`: it needs io-sock for ssh, io-sock serves `/dev/bpf` on the same channel (secpolcompile refuses a separate channel type), and root passes the ACL. Only a root process without a channel to io-sock (`intruder_t`) is refused.

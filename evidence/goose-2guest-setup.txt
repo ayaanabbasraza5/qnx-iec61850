@@ -2,9 +2,9 @@
 ## guest a
 QNX qnx-a 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 qnx-a
-CPU:X86_64 Release:8.0.0  FreeMem:857MB/1023MB BootTime:Dec 11 <time> UTC 2026
-Processes: 22, Threads: 123
-Processor1: 656046 Intel 686 F6M170S4 2688MHz FPU 
+CPU:X86_64 Release:8.0.0  FreeMem:856MB/1023MB BootTime:Dec 11 <time> UTC 2026
+Processes: 22, Threads: 124
+Processor1: 656046 Intel 686 F6M170S4 2689MHz FPU 
 vtnet1: flags=8843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> metric 0 mtu 1500
 	options=880028<VLAN_MTU,JUMBO_MTU,LINKSTATE,HWSTATS>
 	ether 52:54:00:61:85:0a
@@ -13,19 +13,19 @@ vtnet1: flags=8843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> metric 0 mtu 1500
 	media: Ethernet autoselect (10Gbase-T <full-duplex>)
 	status: active
 	nd6 options=1<PERFORMNUD>
-crw-rw----+ 1 33 33 0,   1 2026-12-11 06:29 /dev/bpf
+crw-rw----+ 1 33 33 0,   1 2026-12-11 13:45 /dev/bpf
 ## guest b
 QNX qnx-b 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 qnx-b
-CPU:X86_64 Release:8.0.0  FreeMem:857MB/1023MB BootTime:Dec 11 <time> UTC 2026
-Processes: 22, Threads: 124
-Processor1: 656046 Intel 686 F6M170S4 2686MHz FPU 
+CPU:X86_64 Release:8.0.0  FreeMem:856MB/1023MB BootTime:Dec 11 <time> UTC 2026
+Processes: 22, Threads: 121
+Processor1: 656046 Intel 686 F6M170S4 2697MHz FPU 
 vtnet1: flags=8843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> metric 0 mtu 1500
 	options=880028<VLAN_MTU,JUMBO_MTU,LINKSTATE,HWSTATS>
 	ether 52:54:00:61:85:0b
-	inet6 fe80::3e0f:636c:44da:318f%vtnet1 prefixlen 64 scopeid 0x6
+	inet6 fe80::6bf8:dfd:f92e:f4fc%vtnet1 prefixlen 64 scopeid 0x6
 	inet 169.254.213.192 netmask 0xffff0000 broadcast 169.254.255.255
 	media: Ethernet autoselect (10Gbase-T <full-duplex>)
 	status: active
 	nd6 options=1<PERFORMNUD>
-crw-rw----+ 1 33 33 0,   1 2026-12-11 06:29 /dev/bpf
+crw-rw----+ 1 33 33 0,   1 2026-12-11 13:46 /dev/bpf

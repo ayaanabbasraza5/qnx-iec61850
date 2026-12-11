@@ -16,11 +16,14 @@
 #include <time.h>
 #include <sys/slog2.h>
 
-/* Open the slog2 buffer set <name> (one buffer, also named <name>).
- * Returns 0 on success. Logging to stdout works even if this fails. */
+/* Logged by every program at start-up. */
+#define RT_DISCLAIMER "Demonstration only. Not for use in a real substation or any safety-related system."
+
+/* Register the slog2 buffer set `name` (one buffer, same name) and log
+ * RT_DISCLAIMER. Returns 0 on success; stdout logging works even if it fails. */
 int rt_log_init(const char* name);
 
-/* Log one event: "[+   s.mmm s] <text>" on stdout, <text> to slog2.
+/* Log one event: <text> on stdout and to slog2 (no time stamp on stdout).
  * severity is SLOG2_INFO, SLOG2_NOTICE, SLOG2_WARNING, ... */
 void rt_log(uint8_t severity, const char* fmt, ...) __attribute__((format(printf, 2, 3)));
 

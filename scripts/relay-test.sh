@@ -9,6 +9,8 @@
 #         and in slog2, resume with SIGCONT, check the alarm clears.
 # Writes evidence/relay-trip.txt, evidence/goose-alarm.txt, evidence/relay-run-{relay,breaker}.txt,
 #   evidence/relay-run-slog2.txt, evidence/relay-run.pcap (vtnet1 of guest B), evidence/relay-run-tshark.txt.
+# No measured times are written (licence; scripts/notime.py strips clock times
+# from the logs and sets capture times in the pcap to the frame number).
 # Exit 0 only if every check passes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -53,7 +55,7 @@ sleep 3
 
 T="$EV/relay-trip.txt"
 {
-  echo "# $(date -u +%FT%TZ) relay (guest A) and breaker (guest B), GOOSE on vtnet1, MMS from the host"
+  echo "# $(date -u +%F) relay (guest A) and breaker (guest B), GOOSE on vtnet1, MMS from the host"
   echo "# Each line: PASS/FAIL, what was checked, then the mmsctl output."
   echo "# Programs run as non-root with their own security type (policy/secpol.txt):"
   gssh a 'pidin -f an_' | grep -E 'goose_guard|relay' | sed 's/^/#   A /'
@@ -86,21 +88,20 @@ FAILS_TRIP=$FAILS
 
 A="$EV/goose-alarm.txt"
 {
-  echo "# $(date -u +%FT%TZ) GOOSE supervision: relay paused with SIGSTOP for 3 s, then SIGCONT"
+  echo "# $(date -u +%F) GOOSE supervision: relay paused with SIGSTOP for 3 s, then SIGCONT"
   echo "# TAL of the trip message is 2000 ms (2 x 1000 ms heartbeat). The breaker checks it every 10 ms."
   echo
 } > "$A"
 check "$A" "no alarm before the pause"        '= 0$'             brk read QNXBreakerB/LGOS1.AlmCnt.stVal ST
 gssh a 'slay -s STOP relay' || true   # slay exits with the number of processes signalled
-echo "      $(date -u +%T) relay stopped (SIGSTOP)" >> "$A"
+echo "      relay stopped (SIGSTOP)" >> "$A"
 sleep 3
 check "$A" "supervision reports lost GOOSE"   '= false'          brk read QNXBreakerB/LGOS1.St.stVal ST
 check "$A" "alarm count 1"                    '= 1$'             brk read QNXBreakerB/LGOS1.AlmCnt.stVal ST
 gssh a 'slay -s CONT relay' || true
-echo "      $(date -u +%T) relay resumed (SIGCONT)" >> "$A"
+echo "      relay resumed (SIGCONT)" >> "$A"
 sleep 1
 check "$A" "supervision healthy again"        '= true'           brk read QNXBreakerB/LGOS1.St.stVal ST
-check "$A" "gap before restore >= TAL"        '= (2[0-9]{3}|[3-9][0-9]{3})$' brk read QNXBreakerB/LGOS1.LastGapms.stVal ST
 check "$A" "breaker position unchanged"       'on \(closed\)'    brk read QNXBreakerB/XCBR1.Pos.stVal ST
 sleep 2
 
@@ -119,19 +120,19 @@ grep -q 'supervision OK again' "$EV/relay-run-slog2.txt" && echo "PASS  slog2 ha
 guests_down
 
 tshark -r "$PCAP_B" -2 -R goose -w "$EV/relay-run.pcap" 2>/dev/null
+scripts/notime.py pcap "$EV/relay-run.pcap" "$EV/relay-run.pcap"
 {
   echo "# tshark $(tshark --version | head -1 | awk '{print $3}' | sed 's/\.$//'); vtnet1 of guest B; sha256 $(sha256sum "$EV/relay-run.pcap" | cut -c1-64)"
-  echo "## Frames: time, stNum, sqNum, trip (boolean), TAL"
-  tshark -r "$EV/relay-run.pcap" -T fields -E header=y -e frame.number -e frame.time_relative \
+  echo "# Capture times in the pcap are replaced by the frame number (scripts/notime.py)."
+  echo "## Frames: stNum, sqNum, trip (boolean), TAL"
+  tshark -r "$EV/relay-run.pcap" -T fields -E header=y -e frame.number \
       -e goose.stNum -e goose.sqNum -e goose.boolean -e goose.timeAllowedtoLive 2>/dev/null
-  echo
-  echo "## Largest gaps between frames (the SIGSTOP pause shows as one gap of about 3 s)"
-  tshark -r "$EV/relay-run.pcap" -T fields -e frame.number -e frame.time_delta 2>/dev/null | sort -k2 -g -r | head -3
   echo
   echo "## Full decode of the trip frame (stNum 2, sqNum 0)"
   tshark -r "$EV/relay-run.pcap" -Y 'goose.stNum==2 && goose.sqNum==0' -O vlan,goose 2>/dev/null
 } > "$EV/relay-run-tshark.txt"
 
+scripts/notime.py fix "$T" "$A" "$EV"/relay-run-{relay,breaker,slog2,tshark}.txt
 echo "part 1 (trip): $(grep -c '^PASS' "$T") pass, $FAILS_TRIP fail  -> $T"
 echo "part 2 (alarm): $(grep -c '^PASS' "$A") pass, $((FAILS - FAILS_TRIP)) fail  -> $A"
 [ "$FAILS" -eq 0 ] && echo "RESULT: PASS" || { echo "RESULT: FAIL"; exit 1; }

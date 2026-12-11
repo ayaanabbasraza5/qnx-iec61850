@@ -37,7 +37,7 @@ GUEST=a GOOSE_NET="$NETSPEC" GOOSE_MAC=52:54:00:61:85:0a GOOSE_PCAP="$PCAP_A" sc
 GUEST=b GOOSE_NET="$NETSPEC" GOOSE_MAC=52:54:00:61:85:0b GOOSE_PCAP="$PCAP_B" scripts/start-qemu.sh
 
 {
-  echo "# $(date -u +%FT%TZ) two QNX guests, GOOSE NIC vtnet1 on QEMU -netdev socket,$NETSPEC"
+  echo "# $(date -u +%F) two QNX guests, GOOSE NIC vtnet1 on QEMU -netdev socket,$NETSPEC"
   for g in a b; do
     gssh $g "hostname qnx-$g; mkdir -p /data/demo; ifconfig vtnet1 up"
     gscp $g "$WORK/stage/apps/goose_demo_pub" "$WORK/stage/apps/goose_demo_sub" root@127.0.0.1:/data/demo/
@@ -59,6 +59,7 @@ GUEST=b scripts/stop-qemu.sh >/dev/null
 GUEST=a scripts/stop-qemu.sh >/dev/null
 
 tshark -r "$PCAP_B" -2 -R goose -w "$EV/goose-2guest.pcap" 2>/dev/null
+scripts/notime.py pcap "$EV/goose-2guest.pcap" "$EV/goose-2guest.pcap"
 TX=$(grep -c '^tx ' "$EV/goose-2guest-pub.txt")
 RX=$(grep -c '^rx ' "$EV/goose-2guest-sub.txt" || true)
 NB=$(tshark -r "$EV/goose-2guest.pcap" 2>/dev/null | wc -l)
@@ -71,6 +72,7 @@ NA=$(tshark -r "$PCAP_A" -Y goose 2>/dev/null | wc -l)
   echo
   scripts/decode-goose-pcap.sh "$EV/goose-2guest.pcap"
 } > "$EV/goose-2guest-tshark.txt"
+scripts/notime.py fix "$EV"/goose-2guest-{setup,pub,sub,tshark}.txt
 
 echo "publisher sent $TX, B's NIC saw $NB, subscriber printed $RX"
 tail -1 "$EV/goose-2guest-sub.txt"
