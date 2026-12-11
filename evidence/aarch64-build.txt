@@ -1,0 +1,30 @@
+# 2026-12-11 aarch64le compile check. Compiled only; NOT run on any ARM target or emulator.
+# toolchain: cmake/qnx800-aarch64le.cmake (qcc -Vgcc_ntoaarch64le); full log: evidence/aarch64-build.log
+# same patched source as the x86_64 build (upstream v1.6.2.1 + patches/0001-0006, see evidence/fetch-upstream.log)
+
+## Compiler
+	12.2.0,gcc_ntoaarch64le
+	12.2.0,gcc_ntoaarch64le_cxx
+	12.2.0,gcc_ntoaarch64le_gpp
+
+## Warnings
+libiec61850 (upstream code): 48 lines with 'warning:' in the aarch64le log; the x86_64 build log (evidence/qnx-build.log) has 48
+our apps: 0 warnings (-Wall -Wextra)
+
+## Library
+42082 ~/qnx-work/build/qnx-aarch64le/hal/libhal.a
+1737914 ~/qnx-work/build/qnx-aarch64le/src/libiec61850.a
+  Class:                             ELF64
+  Machine:                           AArch64
+
+## Our programs (ELF header machine and interpreter)
+relay            AArch64 | interpreter: /usr/lib/ldqnx-64.so.2
+breaker          AArch64 | interpreter: /usr/lib/ldqnx-64.so.2
+goose_guard      AArch64 | interpreter: /usr/lib/ldqnx-64.so.2
+net_probe        AArch64 | interpreter: /usr/lib/ldqnx-64.so.2
+mmsctl           AArch64 | interpreter: /usr/lib/ldqnx-64.so.2
+goose_demo_pub   AArch64 | interpreter: /usr/lib/ldqnx-64.so.2
+goose_demo_sub   AArch64 | interpreter: /usr/lib/ldqnx-64.so.2
+
+## Upstream examples built for aarch64le
+39
