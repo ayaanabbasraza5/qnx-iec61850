@@ -1,4 +1,4 @@
-# tshark 4.6.9; vtnet1 of guest B; sha256 8f9b77fbdd4b28cb2bfaa368febc75b3bc90b9b2b3e9b06b5df31402f5cc9fa2
+# tshark 4.6.9; vtnet1 of guest B; sha256 5b1301359f527c9e0bb3da4bc3706888433550fcc416b029a16f10a914031396
 # Capture times in the pcap are replaced by the frame number (scripts/notime.py).
 ## Frames: stNum, sqNum, trip (boolean), TAL
 frame.number	goose.stNum	goose.sqNum	goose.boolean	goose.timeAllowedtoLive
@@ -13,18 +13,17 @@ frame.number	goose.stNum	goose.sqNum	goose.boolean	goose.timeAllowedtoLive
 9	2	4	True	2000
 10	2	5	True	2000
 11	2	6	True	2000
-12	2	7	True	2000
-13	3	0	False	2000
-14	3	1	False	2000
-15	3	2	False	2000
-16	3	3	False	2000
-17	3	4	False	2000
-18	3	5	False	2000
-19	3	6	False	2000
-20	3	7	False	2000
-21	3	8	False	2000
-22	3	9	False	2000
-23	3	10	False	2000
+12	3	0	False	2000
+13	3	1	False	2000
+14	3	2	False	2000
+15	3	3	False	2000
+16	3	4	False	2000
+17	3	5	False	2000
+18	3	6	False	2000
+19	3	7	False	2000
+20	3	8	False	2000
+21	3	9	False	2000
+22	3	10	False	2000
 
 ## Full decode of the trip frame (stNum 2, sqNum 0)
 Frame 5: Packet, 151 bytes on wire (1208 bits), 151 bytes captured (1208 bits)

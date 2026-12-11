@@ -1,0 +1,18 @@
+# 2026-12-11 hardening of our QNX x86_64 binaries (/home/syedayaan/qnx-work/build/apps-qnx, built by scripts/build-apps.sh qnx)
+## qchecksec (SDP tool)
+RELRO           STACK CANARY       PIE             NX            RPATH           RUNPATH           FORTIFY             FILE
+Full RELRO      Canary found       PIE enabled     NX enabled    RPATH disabled  RUNPATH disabled  FORTIFY unknown     relay
+Full RELRO      Canary found       PIE enabled     NX enabled    RPATH disabled  RUNPATH disabled  FORTIFY unknown     breaker
+Full RELRO      Canary found       PIE enabled     NX enabled    RPATH disabled  RUNPATH disabled  FORTIFY unknown     goose_guard
+Full RELRO      Canary found       PIE enabled     NX enabled    RPATH disabled  RUNPATH disabled  FORTIFY unknown     net_probe
+Full RELRO      Canary found       PIE enabled     NX enabled    RPATH disabled  RUNPATH disabled  FORTIFY unknown     mmsctl
+
+## fortified libc functions imported (present only with _FORTIFY_SOURCE)
+relay        __fprintf_chk __snprintf_chk __vsnprintf_chk 
+breaker      __fprintf_chk __snprintf_chk __vsnprintf_chk 
+goose_guard  __fprintf_chk __printf_chk __snprintf_chk __vsnprintf_chk 
+net_probe    __printf_chk 
+mmsctl       __printf_chk 
+
+## recorded compile flags (relay)
+-fstack-protector-strong

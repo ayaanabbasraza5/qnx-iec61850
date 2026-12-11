@@ -13,7 +13,7 @@ our apps: 0 warnings (-Wall -Wextra)
 
 ## Library
 42082 ~/qnx-work/build/qnx-aarch64le/hal/libhal.a
-1737914 ~/qnx-work/build/qnx-aarch64le/src/libiec61850.a
+1737922 ~/qnx-work/build/qnx-aarch64le/src/libiec61850.a
   Class:                             ELF64
   Machine:                           AArch64
 

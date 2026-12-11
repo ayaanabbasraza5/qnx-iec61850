@@ -1,0 +1,51 @@
+# Continuous integration for the parts that run without QNX.
+# The QNX SDP is licensed per user and cannot be installed on a public CI
+# runner, so nothing here builds or runs QNX code: the QNX cross-builds and
+# every QEMU test run on a developer machine (scripts/test-all.sh 2 or 3).
+# Jobs: tier 1 of scripts/test-all.sh (host build of the patched library,
+# host unit tests under ASan/UBSan, a short fuzz run, re-decoding the
+# committed captures with tshark, the no-measured-times check), cppcheck, and
+# a secret scan over the whole git history.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  host-tier1:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo add-apt-repository -y ppa:wireshark-dev/stable
+          sudo apt-get update
+          echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y cmake clang cppcheck tshark
+      - name: Preflight
+        run: scripts/preflight.sh
+      - name: Tier 1 tests
+        run: scripts/test-all.sh 1
+      - name: Static analysis (cppcheck, host gcc -fanalyzer)
+        run: scripts/static-check.sh
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: logs/
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks over the full history
+        run: |
+          curl -sSLf -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks git --redact --no-banner -v .

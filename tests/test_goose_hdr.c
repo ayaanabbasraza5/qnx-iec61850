@@ -79,6 +79,8 @@ main(void)
     /* Exact size, no padding: must parse (upstream issue #603 is about such frames). */
     n = build(f, 2, 0, 1);
     unsigned char* exact = malloc(n);
+    if (exact == NULL)
+        return 2;
     memcpy(exact, f, n);
     expect("exact-size frame in an exact-size buffer parses", goose_hdr_parse(exact, n, &h) == 0);
     free(exact);
@@ -93,6 +95,8 @@ main(void)
     int allRefused = 1;
     for (size_t k = 0; k < n; k++) {
         unsigned char* cut = malloc(k ? k : 1);
+        if (cut == NULL)
+            return 2;
         memcpy(cut, f, k);
         if (goose_hdr_parse(cut, k, &h) == 0)
             allRefused = 0;

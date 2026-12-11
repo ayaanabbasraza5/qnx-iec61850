@@ -14,4 +14,4 @@ breaker: GOOSE state change stNum=3 trip=false current=100.0 A
 breaker: CLOSED (MMS control)
 breaker: ALARM GOOSE lost: no valid message within TAL (2000 ms)
 breaker: GOOSE supervision OK again (alarm cleared)
-breaker: SUMMARY messages=23 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=1 position=closed opCnt=1
+breaker: SUMMARY messages=22 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=1 position=closed opCnt=1

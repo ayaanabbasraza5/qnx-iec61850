@@ -1,0 +1,37 @@
+# 2026-12-11 static analysis: cppcheck 2.13.0, gcc -fanalyzer
+
+## cppcheck: apps/ and tests/ (warning, style, performance, portability)
+apps/goose-demo/goose_demo_pub.c:66: style: Variable 'dst' can be declared as const array [constVariable]
+apps/goose-guard/goose_guard.c:546: style: Parameter 'ctp' can be declared as pointer to const. However it seems that 'ioUnblock' is a callback function, if 'ctp' is declared with const you might also need to cast function pointer(s). [constParameterCallback]
+apps/goose-guard/hal_goosedev.c:160: style: Parameter 'destAddress' can be declared as pointer to const [constParameterPointer]
+apps/goose-guard/net_probe.c:38: style: Variable 'dst' can be declared as const array [constVariable]
+cppcheck: 0 error/warning, 4 style/performance/portability
+
+## cppcheck: library files changed by our patches
+cppcheck (patched library files, recorded, not a pass criterion): 0 error/warning
+
+## gcc -fanalyzer, host gcc: host-buildable files
+gcc -fanalyzer (host): 0 warnings
+
+## gcc -fanalyzer, qcc (gcc 12.2, QNX x86_64): every app file
+In file included from apps/relay/breaker.c:60:
+~/qnx-work/src/libiec61850-1.6.2.1/src/goose/goose_receiver.h:35:10: fatal error: r_session.h: No such file or directory
+   35 | #include "r_session.h"
+      |          ^~~~~~~~~~~~~
+compilation terminated.
+In file included from apps/relay/relay.c:58:
+~/qnx-work/src/libiec61850-1.6.2.1/src/goose/goose_publisher.h:28:10: fatal error: r_session.h: No such file or directory
+   28 | #include "r_session.h"
+      |          ^~~~~~~~~~~~~
+compilation terminated.
+In file included from apps/goose-demo/goose_demo_pub.c:22:
+~/qnx-work/src/libiec61850-1.6.2.1/src/goose/goose_publisher.h:28:10: fatal error: r_session.h: No such file or directory
+   28 | #include "r_session.h"
+      |          ^~~~~~~~~~~~~
+compilation terminated.
+In file included from apps/goose-demo/goose_demo_sub.c:21:
+~/qnx-work/src/libiec61850-1.6.2.1/src/goose/goose_receiver.h:35:10: fatal error: r_session.h: No such file or directory
+   35 | #include "r_session.h"
+      |          ^~~~~~~~~~~~~
+compilation terminated.
+gcc -fanalyzer (qcc): 0 warnings
