@@ -1,0 +1,4 @@
+# 2026-12-11 libFuzzer + ASan + UBSan on the Linux host, 20000 runs per target
+# Library: libiec61850 v1.6.2.1 with patches 0001-0007, clang 18.1.3.
+# Columns: target, runs done, coverage (edges), features, corpus files, crashes.
+# Rates and times are not recorded (see evidence/qnx-licence-check.txt).

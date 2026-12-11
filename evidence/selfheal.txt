@@ -3,15 +3,15 @@
 # slm config (scripts/guest/relay-slm.xml): repair=restart, relay as uid 1102 type relay_t; slm -R 20/min, type slm_t
 ## processes before the first kill
  1060886 data/demo/slm                                                                    slm_t            
- 1073172 data/demo/relay                                                                  relay_t          
+ 1081346 data/demo/relay                                                                  relay_t          
 
-kill 1: SIGKILL to relay pid 1073172
-kill 2: SIGKILL to relay pid 1216532
-kill 3: SIGKILL to relay pid 1282071
+kill 1: SIGKILL to relay pid 1081346
+kill 2: SIGKILL to relay pid 1216514
+kill 3: SIGKILL to relay pid 1286146
 
 ## processes after the last restart
  1060886 data/demo/slm                                                                    slm_t            
- 1355796 data/demo/relay                                                                  relay_t          
+ 1355778 data/demo/relay                                                                  relay_t          
 
 PASS  MMS on the restarted relay answers: QNXRelayA/PTOC1.Op.general [ST] = false
 PASS  slm saw 3 deaths

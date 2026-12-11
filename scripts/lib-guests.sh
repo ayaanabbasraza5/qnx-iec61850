@@ -50,6 +50,8 @@ guests_up() {
 }
 
 RUN_GUARD="on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1"
+# Guest A's guard lets only the relay's uid write the trip APPID to its multicast address.
+GUARD_A_RULES="-W 1102:0x3001:01:0c:cd:01:00:30"
 RUN_RELAY="on -T relay_t -u 1102:1100 /data/demo/relay -i /dev/goose"
 RUN_BREAKER="on -T breaker_t -u 1103:1100 /data/demo/breaker -i /dev/goose"
 RUN_SLM="on -T slm_t /data/demo/slm -R 20/min"   # + /data/demo/slm-a.xml or slm-b.xml
@@ -63,7 +65,9 @@ install_apps() {
 }
 
 start_guard() {
-    gssh "$1" "$RUN_GUARD < /dev/null > /data/demo/guard.log 2>&1 &
+    local rules=""
+    [ "$1" = a ] && rules="$GUARD_A_RULES"
+    gssh "$1" "$RUN_GUARD $rules < /dev/null > /data/demo/guard.log 2>&1 &
                waitfor /dev/goose 5 && cat /data/demo/guard.log"
 }
 

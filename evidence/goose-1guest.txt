@@ -1,6 +1,6 @@
 # 2026-12-11 GOOSE in one QNX guest, interface vtnet0 (BPF)
 QNX qnx-iec61850 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-crw-rw----+ 1 33 33 0,   1 2026-12-11 14:41 /dev/bpf
+crw-rw----+ 1 33 33 0,   1 2026-12-11 14:59 /dev/bpf
 --- goose_publisher_example vtnet0
 Using interface vtnet0
 publisher exit=0
@@ -9,7 +9,7 @@ Set interface id: vtnet0
 GOOSE event:
   vlanTag: found
     vlanId: 0
-    vlanPrio: 0
+    vlanPrio: 4
   appId: 1000
   srcMac: 52:54:00:12:34:56
   dstMac: 01:0C:CD:01:00:01
@@ -21,13 +21,13 @@ GOOSE event:
   simul: false
   stNum: 1 sqNum: 0
   timeToLive: 500
-  timestamp: 1797000103.476
+  timestamp: 1797001181.671
   message is valid
   AllData: {1234,19840101000000.000Z,5678}
 GOOSE event:
   vlanTag: found
     vlanId: 0
-    vlanPrio: 0
+    vlanPrio: 4
   appId: 1000
   srcMac: 52:54:00:12:34:56
   dstMac: 01:0C:CD:01:00:01
@@ -39,13 +39,13 @@ GOOSE event:
   simul: false
   stNum: 1 sqNum: 1
   timeToLive: 500
-  timestamp: 1797000103.476
+  timestamp: 1797001181.671
   message is valid
   AllData: {1234,19840101000000.000Z,5678}
 GOOSE event:
   vlanTag: found
     vlanId: 0
-    vlanPrio: 0
+    vlanPrio: 4
   appId: 1000
   srcMac: 52:54:00:12:34:56
   dstMac: 01:0C:CD:01:00:01
@@ -57,13 +57,13 @@ GOOSE event:
   simul: false
   stNum: 1 sqNum: 2
   timeToLive: 500
-  timestamp: 1797000103.476
+  timestamp: 1797001181.671
   message is valid
   AllData: {1234,19840101000000.000Z,5678}
 GOOSE event:
   vlanTag: found
     vlanId: 0
-    vlanPrio: 0
+    vlanPrio: 4
   appId: 1000
   srcMac: 52:54:00:12:34:56
   dstMac: 01:0C:CD:01:00:01
@@ -75,7 +75,7 @@ GOOSE event:
   simul: false
   stNum: 1 sqNum: 3
   timeToLive: 500
-  timestamp: 1797000103.476
+  timestamp: 1797001181.671
   message is valid
   AllData: {1234,19840101000000.000Z,5678,true}
 --- goose_subscriber_example output
@@ -83,24 +83,24 @@ Set interface id: vtnet0
 GOOSE event:
   stNum: 1 sqNum: 0
   timeToLive: 500
-  timestamp: 1797000103.476
+  timestamp: 1797001181.671
   message is valid
   allData: {1234,19840101000000.000Z,5678}
 GOOSE event:
   stNum: 1 sqNum: 1
   timeToLive: 500
-  timestamp: 1797000103.476
+  timestamp: 1797001181.671
   message is valid
   allData: {1234,19840101000000.000Z,5678}
 GOOSE event:
   stNum: 1 sqNum: 2
   timeToLive: 500
-  timestamp: 1797000103.476
+  timestamp: 1797001181.671
   message is valid
   allData: {1234,19840101000000.000Z,5678}
 GOOSE event:
   stNum: 1 sqNum: 3
   timeToLive: 500
-  timestamp: 1797000103.476
+  timestamp: 1797001181.671
   message is INVALID
   allData: {1234,19840101000000.000Z,5678}

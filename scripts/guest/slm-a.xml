@@ -12,7 +12,7 @@
 <SLM:system>
   <SLM:component name="goose_guard">
     <SLM:command>/data/demo/goose_guard</SLM:command>
-    <SLM:args>-i vtnet1</SLM:args>
+    <SLM:args>-i vtnet1 -W 1102:0x3001:01:0c:cd:01:00:30</SLM:args>
     <SLM:user>1101:1100</SLM:user>
     <SLM:type>goose_guard_t</SLM:type>
     <SLM:stdout iomode="a">/data/demo/log/goose_guard.log</SLM:stdout>

@@ -9,4 +9,4 @@ breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
 breaker: publisher restarted (stNum 1 -> 1)
 breaker: publisher restarted (stNum 1 -> 1)
 breaker: publisher restarted (stNum 1 -> 1)
-breaker: SUMMARY messages=22 sequenceErrors=0 publisherRestarts=3 alarms=0 position=closed opCnt=0
+breaker: SUMMARY messages=22 sequenceErrors=0 publisherRestarts=3 replaysRejected=0 inputRefused=0 alarms=0 position=closed opCnt=0
