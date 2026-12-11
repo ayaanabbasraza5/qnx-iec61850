@@ -6,14 +6,15 @@
 #                                     root has a random password nobody knows, no other users
 #   scripts/build-image.sh prod-a     production image for guest A ($WORK/vm-prod-a)
 #   scripts/build-image.sh prod-b     production image for guest B ($WORK/vm-prod-b)
-#                                     no sshd, no qconn, no console shell; at boot slm starts goose_guard,
-#                                     waits for /dev/goose, then starts the relay (A) or the
-#                                     breaker (B), and restarts them if they die
+#                                     no sshd, no qconn, no console shell; at boot slm starts
+#                                     server-monitor and goose_guard, waits for /dev/goose, then
+#                                     starts the relay (A) or the breaker (B), and restarts them
+#                                     if they die; server-monitor kills a hung guard
 # Extra arguments go to mkqnximage. Both kinds enforce policy/secpol.txt.
 #
 # How the production image is made (mkqnximage's documented hooks, files in
 # $VM_DIR/local/snippets):
-#   data_files.custom  our programs, slm and the slm configuration under /data/demo
+#   data_files.custom  our programs, slm, server-monitor and the slm configuration under /data/demo
 #   post_start.custom  brings up vtnet1 and starts slm (scripts/image/post_start.custom)
 #   ifs_files.custom   libexpat.so.2 in /proc/boot (slm needs it at boot)
 #   generate.custom    regenerates startup.sh from a copy of the SDP's
@@ -69,7 +70,10 @@ else
     ST="$DIR/local/files"; mkdir -p "$ST"
     for b in goose_guard "$APP" net_probe; do ntox86_64-strip -o "$ST/$b" "$APPS/$b"; done
     cp "$QNX_TARGET/x86_64/usr/sbin/slm" "$ST/slm"
+    cp "$QNX_TARGET/x86_64/sbin/server-monitor" "$ST/server-monitor"
     cp "scripts/guest/slm-$ROLE.xml" "$ST/slm.xml"
+    # The production guard never gets the test hook (-H, DCMD_GOOSE_TEST_HANG).
+    grep -q '<SLM:args>-H' "$ST/slm.xml" && { echo "ERROR: test hook -H in slm.xml"; exit 1; }
     # startup.sh without the remote-access services (sshd, qconn, gdbserver)
     # and without the root shells on the serial consoles.
     awk '/^echo "---> Starting sshd"/ {skip=1; print "# sshd, qconn and gdbserver removed for the production image (scripts/build-image.sh)"}
@@ -89,6 +93,7 @@ EOF
 [uid=0 gid=0 perms=555] demo/$APP=$ST/$APP
 [uid=0 gid=0 perms=555] demo/net_probe=$ST/net_probe
 [uid=0 gid=0 perms=555] demo/slm=$ST/slm
+[uid=0 gid=0 perms=555] demo/server-monitor=$ST/server-monitor
 [uid=0 gid=0 perms=444] demo/slm.xml=$ST/slm.xml
 [uid=0 gid=1100 perms=440] demo/mms.pw=$MMS_PW_FILE
 EOF

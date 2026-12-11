@@ -13,6 +13,15 @@
  * breaker keep working after slm restarts the guard. goosedev_reopen_count()
  * lets the program log it. A frame sent while the guard is down is lost.
  *
+ * Hung guard: each write() and read() to the guard has a kernel timeout
+ * (TimerTimeout, GOOSEDEV_TIMEOUT_MS, send and reply). If the guard received
+ * the message but does not reply, the timeout makes the kernel send the guard
+ * an unblock pulse; server-monitor sees that it is not handled and kills the
+ * guard, and the call then fails like any lost connection. If the guard does
+ * not even receive the message in time, the call fails with ETIMEDOUT and the
+ * frame is lost; the relay's repeats carry the state again. poll() has no
+ * such timeout of its own.
+ *
  * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include <errno.h>
@@ -23,6 +32,9 @@
 #include <string.h>
 #include <unistd.h>
 #include <devctl.h>
+#include <stdint.h>
+#include <time.h>
+#include <sys/neutrino.h>
 
 #include "hal_ethernet.h"
 #include "goose_dev.h"
@@ -35,6 +47,16 @@ struct sEthernetSocket {
 };
 
 static volatile unsigned reopenCount;
+
+/* Kernel timeout for one message to the guard (configured, not measured). */
+#define GOOSEDEV_TIMEOUT_MS 200
+
+static void
+armTimeout(void)
+{
+    uint64_t ns = (uint64_t) GOOSEDEV_TIMEOUT_MS * 1000000u;
+    (void) TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, NULL, &ns, NULL);
+}
 
 unsigned
 goosedev_reopen_count(void)
@@ -195,10 +217,13 @@ Ethernet_sendPacket(EthernetSocket ethSocket, uint8_t* buffer, int packetSize)
         return;
     if (ethSocket->fd == -1 && !reopen(ethSocket))
         return;
+    armTimeout();
     if (write(ethSocket->fd, buffer, (size_t) packetSize) == -1 && connectionLost(errno)) {
         /* The guard was restarted: reopen and send this frame once more. */
-        if (reopen(ethSocket))
+        if (reopen(ethSocket)) {
+            armTimeout();
             (void) write(ethSocket->fd, buffer, (size_t) packetSize);
+        }
     }
 }
 
@@ -232,6 +257,7 @@ Ethernet_receivePacket(EthernetSocket ethSocket, uint8_t* buffer, int bufferSize
         return 0;
     if (ethSocket->fd == -1 && !reopen(ethSocket))
         return 0;
+    armTimeout();
     ssize_t n = read(ethSocket->fd, buffer, (size_t) bufferSize);
     if (n == -1 && connectionLost(errno))
         reopen(ethSocket);

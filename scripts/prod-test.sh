@@ -45,7 +45,7 @@ prod b env GOOSE_NET="$GOOSE_NETSPEC" GOOSE_MAC=52:54:00:61:85:0b GOOSE_PCAP="$P
 CA="$WORK/vm-prod-a/output/console.log"; CB="$WORK/vm-prod-b/output/console.log"
 
 {
-  echo "# $(date -u +%F) production images: no sshd, slm starts goose_guard then the relay (A) / breaker (B)"
+  echo "# $(date -u +%F) production images: no sshd, slm starts server-monitor and goose_guard, then the relay (A) / breaker (B)"
   echo "# Observed from outside only: serial console log, MMS on 127.0.0.1:10102/10103, GOOSE capture."
   echo
 } > "$OUT"
@@ -55,6 +55,9 @@ for g in a b; do
     ok "guest ${g^^}: console shows the disclaimer and slm start" \
        "$(c 'grep -q "Demonstration only. Not for use in a real substation" "$con" && grep -q "starting slm" "$con"')"
     ok "guest ${g^^}: startup script has no sshd step (console shows none)" "$(c '! grep -q "Starting sshd" "$con"')"
+    P=$(sed -n '/supervised programs/,/net_probe as root/p' "$con" | tr -d '\r')
+    ok "guest ${g^^}: at boot slm started server-monitor (uid 1104, server_monitor_t) and goose_guard (uid 1101)" \
+       "$(c '[[ "$P" =~ 1104\ +server_monitor_t\ +server-monitor ]] && [[ "$P" =~ 1101\ +goose_guard_t\ +goose_guard ]]')"
     P=$(sed -n '/net_probe as root, type intruder_t/,/net_probe as uid 1102/p' "$con" | tr -d '\r')
     ok "guest ${g^^}: boot-time probe as root (intruder_t): /dev/bpf and /dev/goose refused" \
        "$(c '[[ "$P" == *"/dev/bpf O_RDWR: refused"* ]] && [[ "$P" == *"/dev/goose O_WRONLY: refused"* ]]')"

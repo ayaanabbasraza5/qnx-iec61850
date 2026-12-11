@@ -16,6 +16,11 @@
  *            seen on the interface, the last stNum/sqNum passed to readers,
  *            its TAL, whether that frame is still inside its TAL, and the
  *            numbers of frames passed and dropped as old (used by goose_top).
+ *            DCMD_GOOSE_TEST_HANG is for tests only: a guard started with -H
+ *            stops serving inside this devctl and never replies, so the
+ *            caller stays REPLY-blocked (scripts/supervise-test.sh uses it to
+ *            show server-monitor terminating a hung guard). Without -H the
+ *            guard refuses it with EPERM.
  *
  * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -62,6 +67,7 @@ struct goose_appids {
 #define DCMD_GOOSE_GET_MAC   __DIOF(_DCMD_MISC, 0x60, struct goose_mac)
 #define DCMD_GOOSE_GET_STATS __DIOF(_DCMD_MISC, 0x61, struct goose_stats)
 #define DCMD_GOOSE_GET_APPIDS __DIOF(_DCMD_MISC, 0x62, struct goose_appids)
+#define DCMD_GOOSE_TEST_HANG __DION(_DCMD_MISC, 0x63)   /* tests only, needs goose_guard -H */
 
 #define GOOSE_FRAME_MAX 1518
 

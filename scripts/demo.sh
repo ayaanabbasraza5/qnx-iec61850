@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end demo for the video: one short line per step.
-#   guest A: goose_guard + relay (started and restarted by slm)
+#   guest A: server-monitor, goose_guard + relay (all started and restarted by slm;
+#            slm-a.xml with the guard's test hook -H and the relay in test mode -T)
 #   guest B: goose_guard + breaker
 #   host:    mmsctl (MMS client), the "operator"
 # Needs: scripts/build-image.sh (image with the security policy),
@@ -37,23 +38,27 @@ grep -q "^OPT_SECPOL='secure'" "$VM_DIR/output/options" || { echo "Build the ima
 [ -x "$M" ] && [ -x "$WORK/build/apps-qnx/relay" ] || { echo "Build first: scripts/build-apps.sh qnx; scripts/build-apps.sh host"; exit 1; }
 
 # 1. Boot
-stage_apps relay breaker goose_guard net_probe
+stage_apps relay breaker goose_guard net_probe goose_hang
 guests_up > "$LOGD/boot.log" 2>&1
 OK=$(gssh a 'ls /proc/boot/secpol.bin' >/dev/null 2>&1 && gssh b true && echo 0 || echo 1)
 step "$OK" "Booted two QNX 8.0 guests in QEMU (A: relay, B: breaker), security policy enforced"
 
 # 2. Start the programs
+# Guest A: slm-a.xml with the guard's test hook (-H, for the hung-guard step)
+# and the relay in test mode (-T: the fault goes in through its test input).
+slm_test_config a "$LOGD/slm-a.xml" && sed -i 's#-a /data/demo/mms.pw</SLM:args>#-a /data/demo/mms.pw -T</SLM:args>#' "$LOGD/slm-a.xml"
 install_apps a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" "$WORK/stage/apps/net_probe" \
-    "$QNX_TARGET/x86_64/usr/sbin/slm" scripts/guest/relay-slm.xml > "$LOGD/install.log" 2>&1
+    "$WORK/stage/apps/goose_hang" "$QNX_TARGET/x86_64/usr/sbin/slm" "$SERVMON" "$LOGD/slm-a.xml" > "$LOGD/install.log" 2>&1
 install_apps b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" >> "$LOGD/install.log" 2>&1
-{ start_guard a; start_guard b; } > "$LOGD/guards.log" 2>&1
+start_guard b > "$LOGD/guards.log" 2>&1
 gssh b "exec $RUN_BREAKER" > "$LOGD/breaker.log" 2>&1 &
 BRK=$!
-gssh a "$RUN_SLM /data/demo/relay-slm.xml < /dev/null > /data/demo/slm.out 2>&1 &"
-sleep 3
+start_slm a >> "$LOGD/guards.log" 2>&1
+sleep 2
 PS=$(gssh a 'pidin -F "%U %_ %N"'; gssh b 'pidin -F "%U %_ %N"')
-OK=1; echo "$PS" | grep -q '1101 goose_guard_t' && echo "$PS" | grep -q '1102 relay_t' && echo "$PS" | grep -q '1103 breaker_t' && OK=0
-step "$OK" "Started /dev/goose guards (uid 1101), relay under slm (uid 1102), breaker (uid 1103)"
+OK=1; echo "$PS" | grep -q '1101 goose_guard_t' && echo "$PS" | grep -q '1102 relay_t' && echo "$PS" | grep -q '1103 breaker_t' \
+    && echo "$PS" | grep -q '1104 server_monitor_t' && OK=0
+step "$OK" "Started guards (uid 1101), relay (1102) and server-monitor (1104) under slm on A; breaker (1103) on B"
 
 # 3. Normal operation
 OP=$(relay read QNXRelayA/PTOC1.Op.general ST | val); POS=$(brk read QNXBreakerB/XCBR1.Pos.stVal ST | val)
@@ -114,10 +119,21 @@ P=$(gssh a 'on -T relay_t -u 1102:1100 /data/demo/net_probe')
 OK=$([[ "$P" == *"/dev/bpf O_RDWR: refused"* ]] && [[ "$P" == *"non-GOOSE frame to /dev/goose: refused"* ]] && echo 0 || echo 1)
 step "$OK" "Even the relay's own uid cannot open /dev/bpf; the guard refuses a non-GOOSE frame"
 
-# 11. Trip still works
+# 11. Hung guard: the test request makes the guard on A stop answering;
+# server-monitor kills it, slm starts a new one, the relay reconnects.
+OLD=$(gpid a goose_guard)
+H=$(gssh a '/data/demo/goose_hang' 2>&1); sleep 2
+NEW=$(gpid a goose_guard)
+OK=$([[ "$H" == *"is gone"* ]] && [ -n "$NEW" ] && [ "$NEW" != "$OLD" ] \
+     && gssh a "slog2info -b server_monitor" | grep -q "Sent signal 9 to server $OLD" \
+     && gssh a 'grep -q reopened /data/demo/log/relay.log' && echo 0 || echo 1)
+step "$OK" "Guard on A hung (test request): server-monitor killed it, slm restarted it, the relay reconnected"
+
+# 12. Trip still works
 relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 900 > /dev/null; sleep 0.5
 POS=$(brk read QNXBreakerB/XCBR1.Pos.stVal ST | val)
 step "$(is "$POS" "off (open)")" "Trip still works through the guards: second fault (900 A) opened the breaker"
+gssh a 'slog2info -b server_monitor' > "$LOGD/server-monitor-a.txt" 2>&1
 
 gssh b 'slay -s INT breaker' > /dev/null 2>&1; wait "$BRK" 2>/dev/null
 gssh a 'slog2info -b relay; slog2info -b goose_guard' > "$LOGD/slog2-a.txt" 2>&1

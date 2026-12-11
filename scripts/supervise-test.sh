@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Supervision test on the development image (review item 1).
-#   guest A: slm (slm-a.xml) supervises goose_guard and the relay
-#   guest B: slm (slm-b.xml) supervises goose_guard and the breaker
+#   guest A: slm (slm-a.xml) supervises server-monitor, goose_guard and the relay
+#   guest B: slm (slm-b.xml) supervises server-monitor, goose_guard and the breaker
+#   The guards run with the test hook -H (slm_test_config in lib-guests.sh).
 # Steps: kill each supervised program in turn (SIGKILL) and check that slm
 # restarts it and that a trip still opens the breaker; drop and delay GOOSE
 # frames from the host (QEMU monitor: set_link, filter-buffer on guest B's
-# vtnet1) and check the lost-GOOSE alarm rises and clears; stop the relay with
-# SIGSTOP (slm does not see a hung process); kill slm itself and show that
-# nothing restarts the relay afterwards.
+# vtnet1) and check the lost-GOOSE alarm rises and clears; make each guard
+# hang (goose_hang, test devctl) and check that server-monitor kills it, slm
+# restarts it, the relay or breaker reopens /dev/goose and a trip still works;
+# stop the relay with SIGSTOP (neither slm nor server-monitor sees a stopped
+# relay); kill slm itself and show that nothing restarts the relay afterwards.
 # Frame drop and delay act only on our own QEMU guests.
 # Pass/fail only, no measured times. Writes evidence/supervise-test.txt and
 # evidence/supervise-slog2.txt. Exit 0 only if every check passes.
@@ -21,11 +24,14 @@ M="$WORK/build/apps-host/mmsctl"
 FAILS=0
 
 [ -x "$M" ] || scripts/build-apps.sh host >/dev/null
-stage_apps relay breaker goose_guard
+stage_apps relay breaker goose_guard goose_hang
 guests_up
 SLM="$QNX_TARGET/x86_64/usr/sbin/slm"
-install_apps a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" "$SLM" scripts/guest/slm-a.xml >/dev/null
-install_apps b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" "$SLM" scripts/guest/slm-b.xml >/dev/null
+slm_test_config a "$WORK/stage/slm-a.xml"; slm_test_config b "$WORK/stage/slm-b.xml"
+install_apps a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" "$WORK/stage/apps/goose_hang" \
+    "$SLM" "$SERVMON" "$WORK/stage/slm-a.xml" >/dev/null
+install_apps b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" "$WORK/stage/apps/goose_hang" \
+    "$SLM" "$SERVMON" "$WORK/stage/slm-b.xml" >/dev/null
 
 relay() { "$M" 127.0.0.1 10102 "$@" 2>&1 || true; }
 brk()   { "$M" 127.0.0.1 10103 "$@" 2>&1 || true; }
@@ -68,6 +74,7 @@ kill_check() {
 {
   echo "# $(date -u +%F) supervision test, development image, slm on both guests"
   echo "# slm restarts a program that exits or dies; it does not detect a hung one; nothing restarts slm."
+  echo "# server-monitor (started by slm) kills a goose_guard that does not answer an unblock pulse within 500 ms."
   echo "## guest A (slm-a.xml)"; start_slm a
   echo "## guest B (slm-b.xml)"; start_slm b
   echo
@@ -131,7 +138,49 @@ ok "frames to B delayed (released every 3 s, TAL 2 s): alarm raised, cleared aft
    "$(c '[ "$A1" -gt "$A0" ] && [ "$(st)" = true ]')" "AlmCnt $A0 -> $A1, St now $(st)"
 trip_cycle "after the drop and delay tests"
 
-# 7. A hung relay (SIGSTOP): slm does not restart it; the breaker alarms.
+# 7. A hung guard: goose_hang sends the test devctl (guard started with -H) with
+# a 100 ms reply timeout. The guard stops serving and never replies; the
+# kernel sends it an unblock pulse that it does not take; after 500 ms the
+# kernel tells server-monitor, which sends SIGKILL; slm starts a new guard.
+CHF=$(gssh a 'pidin -p goose_guard channels' | awk '/flags/ {print $3; exit}')
+ok "guest A: the guard's channel has _NTO_CHF_UNBLOCK (flags 0x$CHF, bit 0x2)" \
+   "$(c '[ -n "$CHF" ] && [ $(( 0x$CHF & 0x2 )) -ne 0 ]')"
+# A guard started without -H (as on the production image) refuses the test
+# devctl. It is started as a second guard on /dev/goose (the only path the
+# policy lets the guard attach); new opens reach the newest attach, while the
+# relay keeps its connection to slm's guard. Then it is stopped again.
+gssh a "$RUN_GUARD < /dev/null > /data/demo/guard-noh.log 2>&1 & sleep 1; cat /data/demo/guard-noh.log" > "$WORK/guard-noh.out" 2>&1
+H=$(gssh a '/data/demo/goose_hang' 2>&1 || true)
+gssh a 'kill $(pidin -F "%a %N %A" | awk "\$2 ~ /goose_guard/ && !/-H/ {print \$1}")' >/dev/null 2>&1 || true
+ok "a guard started without -H refuses the test hang request (EPERM)" \
+   "$(c 'grep -q "serving /dev/goose" "$WORK/guard-noh.out" && [[ "$H" == *"refused the request"* ]]')" \
+   "$(echo "$H" | grep 'devctl returned')"
+sleep 1
+hang_check() {   # hang_check <guest> <client program that must reopen /dev/goose>
+    local g=$1 app=$2 old new out r0 r1
+    old=$(gpid "$g" goose_guard)
+    r0=$(gssh "$g" "grep -c reopened /data/demo/log/$app.log" || true)
+    out=$(gssh "$g" '/data/demo/goose_hang' 2>&1 || true)
+    sleep 2
+    new=$(gpid "$g" goose_guard)
+    ok "guest ${g^^}: guard (pid $old) hung on the test request; goose_hang saw it end" \
+       "$(c '[[ "$out" == *"guard this program opened is gone"* ]]')" "$(echo "$out" | grep -E 'devctl returned|is gone|still serving')"
+    ok "guest ${g^^}: server-monitor sent SIGKILL to the hung guard (slog2)" \
+       "$(c 'gssh "$g" "slog2info -b server_monitor" | grep -q "Sent signal 9 to server $old"')"
+    ok "guest ${g^^}: slm started a new guard (pid ${new:-none})" "$(c '[ -n "$new" ] && [ "$new" != "$old" ]')"
+    sleep 1
+    r1=$(gssh "$g" "grep -c reopened /data/demo/log/$app.log" || true)
+    ok "guest ${g^^}: $app kept running and reopened /dev/goose" "$(c '[ "${r1:-0}" -gt "${r0:-0}" ]')"
+}
+hang_check a relay
+trip_cycle "after the hung guard on A"
+hang_check b breaker
+trip_cycle "after the hung guard on B"
+sleep 2.5
+ok "breaker supervision healthy after both hung guards (alarms so far: $(alm))" "$(c '[ "$(st)" = true ]')"
+
+# 8. A hung relay (SIGSTOP): slm does not restart it, server-monitor does not
+# watch it (it has no clients waiting on it); the breaker alarms.
 RPID=$(gpid a relay)
 gssh a "kill -STOP $RPID"; sleep 3.5
 ok "relay stopped with SIGSTOP: slm did not restart it (same pid), breaker alarm raised" \
@@ -139,7 +188,7 @@ ok "relay stopped with SIGSTOP: slm did not restart it (same pid), breaker alarm
 gssh a "kill -CONT $RPID"; sleep 2
 ok "relay resumed with SIGCONT: alarm cleared" "$(c '[ "$(st)" = true ]')"
 
-# 8. Kill slm on A, then the relay: nothing restarts it.
+# 9. Kill slm on A, then the relay: nothing restarts it.
 SPID=$(gpid a slm)
 gssh a "kill -9 $SPID"; sleep 1
 RPID=$(gpid a relay)
@@ -150,6 +199,8 @@ ok "slm on A killed, then the relay killed: no new relay (supervision stops with
 {
   echo "# slog2info -b slm (guest A)"; gssh a 'slog2info -b slm'
   echo; echo "# slog2info -b slm (guest B)"; gssh b 'slog2info -b slm'
+  echo; echo "# slog2info -b server_monitor (guest A)"; gssh a 'slog2info -b server_monitor'
+  echo; echo "# slog2info -b server_monitor (guest B)"; gssh b 'slog2info -b server_monitor'
   echo; echo "# /data/demo/log/relay.log (guest A, all relay processes)"; gssh a 'cat /data/demo/log/relay.log'
   echo; echo "# /data/demo/log/breaker.log (guest B, all breaker processes)"; gssh b 'cat /data/demo/log/breaker.log'
 } > "$EV/supervise-slog2.txt" 2>&1

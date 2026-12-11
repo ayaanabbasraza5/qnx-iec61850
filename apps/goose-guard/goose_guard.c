@@ -9,6 +9,8 @@
  *     Anything else is refused with EINVAL and counted.
  *   - read(): receive GOOSE frames (each reader has its own queue of 64 frames).
  *   - devctl(): DCMD_GOOSE_GET_MAC, DCMD_GOOSE_GET_STATS, DCMD_GOOSE_GET_APPIDS (goose_dev.h).
+ *     DCMD_GOOSE_TEST_HANG (tests only, with -H): the guard stops serving and
+ *     never replies, to test that server-monitor terminates a hung guard.
  * Clients never get the BPF descriptor, so they cannot send other frame types,
  * change the BPF filter or pick another interface.
  *
@@ -28,7 +30,7 @@
  *   IEC 62351-6 authentication a forged frame with higher counters still passes.
  *
  * Usage: goose_guard -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid] [-P prio]
- *                    [-W uid:appid:mac]... [-r frames_per_s] [-R]
+ *                    [-W uid:appid:mac]... [-r frames_per_s] [-R] [-H]
  *   -m  permissions of /dev/goose (octal, default 0660)
  *   -g  group of /dev/goose (default: the guard's group)
  *   On a system with a security policy, a mount_point rule for /dev/goose in
@@ -40,9 +42,15 @@
  *       mac (01:0c:cd:01:00:30); repeat for more rules (at most 8)
  *   -r  per-writer rate limit in frames per second (default 200)
  *   -R  do not drop received frames that go backwards (testing only)
+ *   -H  accept DCMD_GOOSE_TEST_HANG (testing only; never on the production image)
  *   -P  SCHED_FIFO priority of the guard thread and of its BPF input pulse
  *       (default 40, the relay's and breaker's trip priority)
  * Single-threaded: one dispatch loop handles client messages and BPF input.
+ * Hang detection: the dispatch channel is created by dispatch_create() with
+ * _NTO_CHF_UNBLOCK (the resource manager library sets it), so the kernel
+ * sends the guard an unblock pulse when a REPLY-blocked client times out or
+ * is signalled. If the guard does not reply within server-monitor's limit,
+ * server-monitor kills it and slm starts it again (scripts/guest/slm-a.xml).
  * Priorities: client messages are handled at the client thread's priority
  * (QNX message-passing priority inheritance, the channel default; the relay's
  * trip write and the breaker's read come from SCHED_FIFO 40 threads). BPF
@@ -113,6 +121,7 @@ static struct {
     uint16_t appid; uint32_t stNum, sqNum, tal, passed, dropped; uint64_t t, lastNs; int used;
 } seen[MAX_APPIDS];
 static int rxCheck = 1;
+static int testHooks;                /* -H: accept DCMD_GOOSE_TEST_HANG */
 
 static const char* ifName;
 static int bpfFd = -1;
@@ -553,6 +562,18 @@ ioDevctl(resmgr_context_t* ctp, io_devctl_t* msg, goose_ocb_t* o)
         }
         break;
     }
+    case DCMD_GOOSE_TEST_HANG:
+        if (!testHooks) {
+            glog(SLOG2_WARNING, "refused a test hang request from pid %d: guard not started with -H", ctp->info.pid);
+            return EPERM;
+        }
+        /* Test only: stop serving without replying. The caller stays
+         * REPLY-blocked; when it times out, the kernel sends this channel an
+         * unblock pulse that nobody receives, and server-monitor acts. */
+        glog(SLOG2_WARNING, "TEST: hang requested by pid %d; the guard stops serving until it is killed",
+             ctp->info.pid);
+        for (;;)
+            sleep(3600);
     default:
         return ENOSYS;
     }
@@ -602,7 +623,7 @@ main(int argc, char** argv)
     int dropUid = -1, dropGid = -1;
     int prio = 40;
     int c;
-    while ((c = getopt(argc, argv, "i:d:m:g:U:P:W:r:R")) != -1) {
+    while ((c = getopt(argc, argv, "i:d:m:g:U:P:W:r:RH")) != -1) {
         switch (c) {
         case 'i': ifName = optarg; break;
         case 'd': devPath = optarg; break;
@@ -611,6 +632,7 @@ main(int argc, char** argv)
         case 'P': prio = atoi(optarg); break;
         case 'r': rateLimit = (unsigned) atoi(optarg); break;
         case 'R': rxCheck = 0; break;
+        case 'H': testHooks = 1; break;
         case 'W': {
             unsigned u, ap, m[6];
             if (nRules == MAX_RULES ||
@@ -631,7 +653,7 @@ main(int argc, char** argv)
     }
     if (ifName == NULL) {
         fprintf(stderr, "usage: %s -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid] [-P prio] [-W uid:appid:mac]... "
-                "[-r frames_per_s] [-R]\n", argv[0]);
+                "[-r frames_per_s] [-R] [-H]\n", argv[0]);
         return 1;
     }
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -722,6 +744,8 @@ main(int argc, char** argv)
              rules[i].mac[5]);
     glog(SLOG2_INFO, "write rate limit %u frames/s per uid; receive replay check %s", rateLimit,
          rxCheck ? "on" : "OFF (-R)");
+    if (testHooks)
+        glog(SLOG2_WARNING, "TEST hooks on (-H): DCMD_GOOSE_TEST_HANG accepted; not for production use");
 
     dispatch_context_t* ctp = dispatch_context_alloc(dpp);
     for (;;) {

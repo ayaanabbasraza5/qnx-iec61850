@@ -5,11 +5,23 @@
      restarts, slm leaves the breaker running, and the breaker reopens /dev/goose
      itself (apps/goose-guard/hal_goosedev.c).
      slm restarts processes that exit or die; it does not detect a process that
-     hangs. Nothing restarts slm itself.
+     hangs. For goose_guard, server-monitor (first component) turns a hang
+     into a death. Nothing restarts slm itself.
      Used on the development image (started from ssh) and the production image
      (started at boot by scripts/image/post_start.custom).
      Start: on -T slm_t /data/demo/slm -R 20/min /data/demo/slm-b.xml -->
 <SLM:system>
+  <!-- server-monitor: if goose_guard does not handle an unblock pulse within
+       500 ms (a client timed out while REPLY-blocked on it), send it SIGKILL;
+       slm then restarts the guard like any other death. Own uid and type,
+       only the abilities it needs (policy/secpol.txt, server_monitor_t). -->
+  <SLM:component name="server_monitor">
+    <SLM:command>/data/demo/server-monitor</SLM:command>
+    <SLM:args>-f -v 500 goose_guard SIGKILL</SLM:args>
+    <SLM:user>1104:1104</SLM:user>
+    <SLM:type>server_monitor_t</SLM:type>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
   <SLM:component name="goose_guard">
     <SLM:command>/data/demo/goose_guard</SLM:command>
     <SLM:args>-i vtnet1</SLM:args>
