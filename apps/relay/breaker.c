@@ -67,6 +67,7 @@ static struct {
     uint64_t lastRxMs;       /* CLOCK_MONOTONIC */
     uint64_t deadlineMs;     /* lastRxMs + TAL */
     uint32_t tal;
+    uint64_t lastT;          /* header time t of the last valid message (UTC ms) */
     bool     alarm;
     int32_t  almCnt;
     uint32_t maxGapMs;
@@ -130,8 +131,18 @@ onGoose(GooseSubscriber sub, void* param)
     (void) param;
     uint64_t now = rt_now_ms();
 
-    if (!GooseSubscriber_isValid(sub)) {
-        rt_log(SLOG2_WARNING, "breaker: invalid GOOSE message ignored (parse error %d)",
+    /* libiec61850 marks a message invalid when it has the same stNum as the last
+     * one and a sqNum that is not higher (replay protection). A restarted
+     * publisher starts again at stNum 1, sqNum 0, which can look like that.
+     * Accept it as a restart only if the header time t (time of the last state
+     * change, set when the publisher starts) is newer than in the last message:
+     * a replayed old frame carries an old t. */
+    bool valid = GooseSubscriber_isValid(sub);
+    bool parsedOk = (GooseSubscriber_getParseError(sub) == GOOSE_PARSE_ERROR_NO_ERROR);
+    uint64_t hdrT = GooseSubscriber_getTimestamp(sub);
+    if (!valid && !(parsedOk && GooseSubscriber_getStNum(sub) == 1 && GooseSubscriber_getSqNum(sub) == 0)) {
+        rt_log(SLOG2_WARNING, "breaker: invalid GOOSE message ignored (stNum=%u sqNum=%u parse error %d)",
+               GooseSubscriber_getStNum(sub), GooseSubscriber_getSqNum(sub),
                (int) GooseSubscriber_getParseError(sub));
         return;
     }
@@ -149,6 +160,15 @@ onGoose(GooseSubscriber sub, void* param)
     uint32_t tal = GooseSubscriber_getTimeAllowedToLive(sub);
 
     pthread_mutex_lock(&lock);
+    bool restart = false;
+    if (!valid) {
+        if (!st.seen || hdrT <= st.lastT) {
+            rt_log(SLOG2_WARNING, "breaker: GOOSE stNum=1 sqNum=0 with old time t ignored (replay?)");
+            pthread_mutex_unlock(&lock);
+            return;
+        }
+        restart = true;
+    }
     uint32_t gap = st.seen ? (uint32_t) (now - st.lastRxMs) : 0;
     if (st.seen && gap > st.maxGapMs)
         st.maxGapMs = gap;
@@ -156,15 +176,15 @@ onGoose(GooseSubscriber sub, void* param)
     if (!st.seen)
         rt_log(SLOG2_INFO, "breaker: first GOOSE message stNum=%u sqNum=%u trip=%s TAL=%u ms", stNum, sqNum,
                trip ? "true" : "false", tal);
+    else if (restart || (stNum == 1 && sqNum == 0 && st.stNum != 0 && stNum != st.stNum + 1)) {
+        st.restarts++;
+        rt_log(SLOG2_NOTICE, "breaker: publisher restarted (stNum %u -> 1), gap %u ms", st.stNum, gap);
+    }
     else if (stNum == st.stNum && sqNum == st.sqNum + 1)
         ; /* normal retransmission */
     else if (stNum == st.stNum + 1 && sqNum == 0)
         rt_log(SLOG2_NOTICE, "breaker: GOOSE state change stNum=%u trip=%s current=%.1f A", stNum,
                trip ? "true" : "false", current);
-    else if (stNum == 1 && sqNum == 0) {
-        st.restarts++;
-        rt_log(SLOG2_NOTICE, "breaker: publisher restarted (stNum %u -> 1), gap %u ms", st.stNum, gap);
-    }
     else {
         st.seqErrors++;
         rt_log(SLOG2_WARNING, "breaker: GOOSE sequence error: stNum %u->%u sqNum %u->%u", st.stNum, stNum,
@@ -176,8 +196,9 @@ onGoose(GooseSubscriber sub, void* param)
         st.alarm = false;
         rt_log(SLOG2_NOTICE, "breaker: GOOSE supervision OK again after a gap of %u ms (alarm cleared)", gap);
     }
-    bool newSt = (!st.seen || stNum != st.stNum);
+    bool newSt = (!st.seen || restart || stNum != st.stNum);
     st.seen = true;
+    st.lastT = hdrT;
     st.stNum = stNum;
     st.sqNum = sqNum;
     st.trip = trip;

@@ -12,7 +12,7 @@ else
     SSH_PORT="${SSH_PORT:-2222}"; MMS_PORT="${MMS_PORT:-10102}"; STATE_DIR="$VM_DIR/output"
 fi
 # SSH_PORT: host port -> guest :22; MMS_PORT: host port -> guest :102 (MMS)
-# STATE_DIR: disk (disk-qemu.vmdk), qemu.pid and console.log of this guest
+# STATE_DIR: raw disk (disk-qemu), qemu.pid and console.log of this guest
 VM_RAM="${VM_RAM:-1G}"
 VM_CPUS="${VM_CPUS:-2}"
 

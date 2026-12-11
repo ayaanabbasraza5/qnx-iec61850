@@ -1,4 +1,4 @@
-# tshark 4.6.9.; vtnet1 of guest B; sha256 4cc0a47f06e00f1661b9d2e9462c6ce4031ef88c4fc449e16f22c6967c4556a8
+# tshark 4.6.9; vtnet1 of guest B; sha256 c4131361e026e73434432f17c3388f03e95b3f5f1d52f5a7e64224a5b6de4f8f
 ## Frames: time, stNum, sqNum, trip (boolean), TAL
 frame.number	goose.stNum	goose.sqNum	goose.boolean	goose.timeAllowedtoLive
 1	1	0	False	2000
@@ -27,7 +27,7 @@ frame.number	goose.stNum	goose.sqNum	goose.boolean	goose.timeAllowedtoLive
 ## Largest gaps between frames (the SIGSTOP pause shows as one gap of about 3 s)
 19
 2
-20
+4
 
 ## Full decode of the trip frame (stNum 2, sqNum 0)
 Frame 5: Packet, 151 bytes on wire (1208 bits), 151 bytes captured (1208 bits) on interface unknown, id 0

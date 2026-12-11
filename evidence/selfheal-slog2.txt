@@ -1,0 +1,22 @@
+# slog2info -b slm (guest A)
+slm.851988                 high*     0  slm: Component 'relay' (pid 856086) terminated by uncaught signal 9
+slm.851988                 high      0  slm: Component 'relay' (pid 999445) terminated by uncaught signal 9
+slm.851988                 high      0  slm: Component 'relay' (pid 1073173) terminated by uncaught signal 9
+
+# slog2info -b relay (guest A, all relay processes)
+relay.856086                relay*     0  relay: starting pid 856086 uid 0, GOOSE on vtnet1, MMS port 102, heartbeat 1000 ms
+relay.856086                relay      0  relay: MMS server listening on port 102
+relay.856086                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.856086                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay.999445                relay*     0  relay: starting pid 999445 uid 0, GOOSE on vtnet1, MMS port 102, heartbeat 1000 ms
+relay.999445                relay      0  relay: MMS server listening on port 102
+relay.999445                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.999445                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay.1073173                relay*     0  relay: starting pid 1073173 uid 0, GOOSE on vtnet1, MMS port 102, heartbeat 1000 ms
+relay.1073173                relay      0  relay: MMS server listening on port 102
+relay.1073173                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.1073173                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay.1142805                relay*     0  relay: starting pid 1142805 uid 0, GOOSE on vtnet1, MMS port 102, heartbeat 1000 ms
+relay.1142805                relay      0  relay: MMS server listening on port 102
+relay.1142805                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.1142805                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
