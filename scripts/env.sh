@@ -4,6 +4,7 @@ WORK="${QNX_WORK:-$HOME/qnx-work}"
 VM_DIR="$WORK/vm"                 # mkqnximage output (not in git)
 SSH_KEY="$WORK/ssh/id_ed25519"    # dedicated key for the guest (not in git)
 SSH_PORT="${SSH_PORT:-2222}"      # host port forwarded to guest :22
+MMS_PORT="${MMS_PORT:-10102}"     # host port forwarded to guest :102 (MMS)
 VM_RAM="${VM_RAM:-1G}"
 VM_CPUS="${VM_CPUS:-2}"
 

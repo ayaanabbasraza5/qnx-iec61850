@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Boot the mkqnximage QNX image in QEMU (KVM if available) in the background,
-# with user-mode networking: host tcp/$SSH_PORT -> guest tcp/22. No root needed.
-# Extra host forwards: EXTRA_FWD="hostfwd=tcp::10102-:102" scripts/start-qemu.sh
+# with user-mode networking (no root needed):
+#   host 127.0.0.1:$SSH_PORT -> guest tcp/22 (ssh), host 127.0.0.1:$MMS_PORT -> guest tcp/102 (MMS)
+# Options (env): EXTRA_FWD="hostfwd=..."  extra forwards
+#                PCAP=/path/file.pcap     record all guest NIC traffic (QEMU filter-dump)
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 OUT="$VM_DIR/output"
@@ -12,16 +14,18 @@ fi
 
 ACCEL=(-cpu max)
 [ -w /dev/kvm ] && ACCEL=(-enable-kvm -cpu host)
-NET="user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22${EXTRA_FWD:+,$EXTRA_FWD}"
+NET="user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22,hostfwd=tcp:127.0.0.1:${MMS_PORT}-:102${EXTRA_FWD:+,$EXTRA_FWD}"
+DUMP=()
+[ -n "${PCAP:-}" ] && DUMP=(-object "filter-dump,id=dump0,netdev=net0,file=$PCAP")
 
 qemu-system-x86_64 "${ACCEL[@]}" -smp "$VM_CPUS" -m "$VM_RAM" \
     -drive file="$OUT/disk-qemu.vmdk",if=ide,id=drv0 \
-    -netdev "$NET" -device virtio-net-pci,netdev=net0 \
+    -netdev "$NET" -device virtio-net-pci,netdev=net0 "${DUMP[@]}" \
     -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
     -kernel "$OUT/ifs.bin" -display none -serial file:"$OUT/console.log" \
     -monitor none -pidfile "$OUT/qemu.pid" -daemonize
 
-echo "QEMU started (pid $(cat "$OUT/qemu.pid")); console log: $OUT/console.log"
+echo "QEMU started (pid $(cat "$OUT/qemu.pid")); console log: $OUT/console.log${PCAP:+; pcap: $PCAP}"
 echo -n "Waiting for ssh on port $SSH_PORT"
 for _ in $(seq 1 90); do
     if ssh "${SSH_OPTS[@]}" root@127.0.0.1 true 2>/dev/null; then echo " ready"; exit 0; fi

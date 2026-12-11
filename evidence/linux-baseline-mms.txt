@@ -1,0 +1,15 @@
+# Linux-native baseline: server_example_basic_io on 127.0.0.1:10200, mms_utility client
+MMS connected.
+
+Server identity:
+----------------
+  vendor:	MZ
+  model:	basic io
+  revision:	1.6.0
+
+Domains present on server:
+--------------------------
+simpleIOGenericIO
+MMS connected.
+Read SUCCESS
+false

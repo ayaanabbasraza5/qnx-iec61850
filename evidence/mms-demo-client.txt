@@ -1,0 +1,67 @@
+# Host (Linux) clients -> 127.0.0.1:10102 -> QEMU user-net -> QNX guest tcp/102
+# host: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64   date: 2026-12-11
+
+## mms_utility -i -d (server identity, domains)
+MMS connected.
+
+Server identity:
+----------------
+  vendor:	MZ
+  model:	basic io
+  revision:	1.6.0
+
+Domains present on server:
+--------------------------
+simpleIOGenericIO
+
+## mms_utility -t simpleIOGenericIO (domain directory, first 15 lines)
+MMS connected.
+
+MMS domain variables for domain simpleIOGenericIO
+  GGIO1
+  GGIO1$CF
+  GGIO1$CF$Mod
+  GGIO1$CF$Mod$ctlModel
+  GGIO1$CF$SPCSO1
+  GGIO1$CF$SPCSO1$ctlModel
+  GGIO1$CF$SPCSO2
+  GGIO1$CF$SPCSO2$ctlModel
+  GGIO1$CF$SPCSO3
+  GGIO1$CF$SPCSO3$ctlModel
+  GGIO1$CF$SPCSO4
+  GGIO1$CF$SPCSO4$ctlModel
+
+## mms_utility read GGIO1$MX$AnIn1$mag$f
+MMS connected.
+Read SUCCESS
+0.909297
+
+## mms_utility read GGIO1$MX$AnIn2$mag$f
+MMS connected.
+Read SUCCESS
+0.141120
+
+## mms_utility read GGIO1$ST$SPCSO1$stVal
+MMS connected.
+Read SUCCESS
+false
+
+## mms_utility read GGIO1$DC$NamPlt$vendor
+MMS connected.
+Read SUCCESS
+
+
+## iec61850_client_example4 (read data set LLN0.AnalogueValues)
+  GGIO1.AnIn0.mag.f: 0.808496
+  GGIO1.AnIn1.mag.f: -0.058374
+  GGIO1.AnIn2.mag.f: -0.871576
+  GGIO1.AnIn3.mag.f: -0.883455
+
+## client_example_control (control operations, first 12 lines)
+simpleIOGenericIO/GGIO1.SPCSO1 operated successfully
+New status of simpleIOGenericIO/GGIO1.SPCSO1.stVal: 1
+failed to select simpleIOGenericIO/GGIO1.SPCSO2!
+simpleIOGenericIO/GGIO1.SPCSO3 operated successfully
+New status of simpleIOGenericIO/GGIO1.SPCSO3.stVal: 1
+failed to select simpleIOGenericIO/GGIO1.SPCSO4!
+Control object simpleIOGenericIO/GGIO1.SPCSO9 not found in server

@@ -1,0 +1,32 @@
+# Crash found by the QNX self-test before patch 0004 (cores from /data/var/dumper on the guest)
+# Cause: upstream examples pass NULL to printf("%s"). glibc prints (null); QNX libc dereferences it (SIGSEGV).
+
+## server_example_basic_io
+Program terminated with signal SIGSEGV, Segmentation fault.
+#0  strlen () at /builds/workspace/qnxos_be-800/code/lib/c/public/private/x86_64/strlen.si:65
+#0  strlen () at /builds/workspace/qnxos_be-800/code/lib/c/public/private/x86_64/strlen.si:65
+#1  0x000000419aedb34d in _Putfld (px=px@entry=0x24d8d4a0e0, pap=<optimized out>, code=<optimized out>, ac=ac@entry=0x24d8d4a290 "0") at /builds/workspace/qnxos_be-800/code/lib/c/stdio/xputfld.c:261
+#2  0x000000419aeda638 in _Printf (pfn=<optimized out>, arg=arg@entry=0x419af1c260 <_Stdout>, fmt=<optimized out>, fmt@entry=0x5bafd13897 "  param:  %s\n", ap_arg=ap_arg@entry=0x24d8d4a320, secure=secure@entry=0) at /builds/workspace/qnxos_be-800/code/lib/c/stdio/xprintf.c:603
+#3  0x000000419aed503c in printf (fmt=0x5bafd13897 "  param:  %s\n") at /builds/workspace/qnxos_be-800/code/lib/c/stdio/printf.c:37
+#4  0x0000005bafcacf19 in ?? ()
+#5  0x000000419af1d970 in __main_arena () from ~/qnx800/target/qnx/x86_64/lib/libc.so.6
+#6  0x000000419af1e660 in __main_arena () from ~/qnx800/target/qnx/x86_64/lib/libc.so.6
+#7  0x0000000000000001 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+## server_example_files
+Program terminated with signal SIGSEGV, Segmentation fault.
+#0  strlen () at /builds/workspace/qnxos_be-800/code/lib/c/public/private/x86_64/strlen.si:65
+#0  strlen () at /builds/workspace/qnxos_be-800/code/lib/c/public/private/x86_64/strlen.si:65
+#1  0x00000036e53d534d in _Putfld (px=px@entry=0x2776f18730, pap=<optimized out>, code=<optimized out>, ac=ac@entry=0x2776f188e0 "0") at /builds/workspace/qnxos_be-800/code/lib/c/stdio/xputfld.c:261
+#2  0x00000036e53d4638 in _Printf (pfn=<optimized out>, arg=arg@entry=0x36e5416260 <_Stdout>, fmt=<optimized out>, fmt@entry=0x5ec4c7b478 "fileAccessHandler: service = %i, local-file: %s other-file: %s\n", ap_arg=ap_arg@entry=0x2776f18970, secure=secure@entry=0) at /builds/workspace/qnxos_be-800/code/lib/c/stdio/xprintf.c:603
+#3  0x00000036e53cf03c in printf (fmt=0x5ec4c7b478 "fileAccessHandler: service = %i, local-file: %s other-file: %s\n") at /builds/workspace/qnxos_be-800/code/lib/c/stdio/printf.c:37
+#4  0x0000005ec4c139f2 in fileAccessHandler ()
+#5  0x0000005ec4c5d6a6 in mmsServer_handleFileDirectoryRequest ()
+#6  0x0000005ec4c18bb9 in messageReceived ()
+#7  0x0000005ec4c48291 in IsoConnection_handleTcpConnection ()
+#8  0x0000005ec4c48a72 in handleClientConnections ()
+#9  0x0000005ec4c18580 in MmsServer_handleIncomingMessages ()
+#10 0x0000005ec4c1fac9 in singleThreadedServerThread ()
+#11 0x00000036e53a0377 in __thread_entry (arg=0x36e5417840 <__main_arena+2240>, start_routine=0x5ec4c1fab0 <installDefaultValuesForDataObject+496>) at /builds/workspace/qnxos_be-800/code/lib/c/1c/__thread_entry.c:34
+#12 0x0000000000000000 in ?? ()

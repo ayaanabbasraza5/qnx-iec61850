@@ -1,0 +1,15 @@
+# QNX cross-build summary (2026-12-11)
+set(CMAKE_SYSTEM "QNX-8.0.0")
+set(CMAKE_SYSTEM_NAME "QNX")
+set(CMAKE_SYSTEM_PROCESSOR "x86_64")
+CMAKE_TOOLCHAIN_FILE:FILEPATH=~/qnx-iec61850/cmake/qnx800-x86_64.cmake
+# warnings: 48, all -Wstringop-overflow in upstream code. The host gcc build shows the same 48 plus 10 others (format-overflow, unused-result); none are from our patches.
+# artifacts:
+src/libiec61850.so.1.6.2:                                 ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[md5/uuid]=3eb2bc1564bb0bff70445da6638f1ad3, with debug_info, not stripped
+examples/server_example_basic_io/server_example_basic_io: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=20570fab59f9901fa5a11d5253caa4c2, with debug_info, not stripped
+examples/mms_utility/mms_utility:                         ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=7552343e0bf4338f828bf3df4cd47e64, with debug_info, not stripped
+# NEEDED (server_example_basic_io):
+ 0x0000000000000001 (NEEDED)             Shared library: [libsocket.so.4]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
