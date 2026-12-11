@@ -1,0 +1,9 @@
+/home/syedayaan/qnx-work/dl/libiec61850-v1.6.2.1.tar.gz: OK
+Applying 0001-cmake-add-QNX-platform.patch
+patching file hal/CMakeLists.txt
+patching file src/CMakeLists.txt
+Applying 0002-hal-socket-bsd-use-POLLIN.patch
+patching file hal/socket/bsd/socket_bsd.c
+Applying 0003-hal-filesystem-QNX-no-d_type.patch
+patching file hal/filesystem/linux/file_provider_linux.c
+Source ready: /home/syedayaan/qnx-work/src/libiec61850-1.6.2.1

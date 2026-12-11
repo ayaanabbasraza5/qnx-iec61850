@@ -1,0 +1,145 @@
+# TShark (Wireshark) 4.2.2 (Git v4.2.2 packaged as 4.2.2-1.1build3).
+# File: mms-demo.pcap  sha256: bc22954ab8617f5cf6a98066b5a389872bbbc8c2ab0f77fe693bc0e70c5fe2b3
+# Capture point: QNX guest virtio NIC (QEMU filter-dump), so addresses are the guest view:
+#   10.0.2.15 = QNX guest (MMS server, tcp/102); 10.0.2.2 = QEMU user-net gateway (Linux host client).
+
+## Protocol hierarchy, tcp port 102 (TPKT > COTP > Session > Presentation > [ACSE] > MMS)
+
+===================================================================
+Protocol Hierarchy Statistics
+Filter: tcp.port==102
+
+eth                                      frames:169 bytes:23467
+  ip                                     frames:169 bytes:23467
+    tcp                                  frames:169 bytes:23467
+      tpkt                               frames:84 bytes:11513
+        cotp                             frames:84 bytes:11513
+          ses                            frames:68 bytes:10297
+            pres                         frames:16 bytes:3504
+              acse                       frames:16 bytes:3504
+                mms                      frames:16 bytes:3504
+            ses                          frames:52 bytes:6793
+              pres                       frames:52 bytes:6793
+                mms                      frames:52 bytes:6793
+                  tcp.segments           frames:1 bytes:403
+                  _ws.malformed          frames:9 bytes:1905
+===================================================================
+
+## All MMS PDUs
+frame.number	ip.src	tcp.srcport	ip.dst	tcp.dstport	_ws.col.info
+6	10.0.2.2	39918	10.0.2.15	102	initiate-RequestPDU
+7	10.0.2.15	102	10.0.2.2	39918	initiate-ResponsePDU
+8	10.0.2.2	39918	10.0.2.15	102	01 confirmed-RequestPDU
+9	10.0.2.15	102	10.0.2.2	39918	01 confirmed-ResponsePDU
+10	10.0.2.2	39918	10.0.2.15	102	02 confirmed-RequestPDU
+11	10.0.2.15	102	10.0.2.2	39918	02 confirmed-ResponsePDU
+22	10.0.2.2	39932	10.0.2.15	102	initiate-RequestPDU
+23	10.0.2.15	102	10.0.2.2	39932	initiate-ResponsePDU
+25	10.0.2.2	39932	10.0.2.15	102	01 confirmed-RequestPDU
+35	10.0.2.15	102	10.0.2.2	39932	01 confirmed-ResponsePDU
+37	10.0.2.2	39932	10.0.2.15	102	02 confirmed-RequestPDU
+38	10.0.2.15	102	10.0.2.2	39932	02 confirmed-ResponsePDU
+49	10.0.2.2	39934	10.0.2.15	102	initiate-RequestPDU
+50	10.0.2.15	102	10.0.2.2	39934	initiate-ResponsePDU
+52	10.0.2.2	39934	10.0.2.15	102	01 confirmed-RequestPDU simpleIOGenericIO GGIO1$MX$AnIn1$mag$f
+53	10.0.2.15	102	10.0.2.2	39934	01 confirmed-ResponsePDU 0.909297
+64	10.0.2.2	39936	10.0.2.15	102	initiate-RequestPDU
+65	10.0.2.15	102	10.0.2.2	39936	initiate-ResponsePDU
+67	10.0.2.2	39936	10.0.2.15	102	01 confirmed-RequestPDU simpleIOGenericIO GGIO1$MX$AnIn2$mag$f
+68	10.0.2.15	102	10.0.2.2	39936	01 confirmed-ResponsePDU 0.141120
+79	10.0.2.2	39946	10.0.2.15	102	initiate-RequestPDU
+80	10.0.2.15	102	10.0.2.2	39946	initiate-ResponsePDU
+81	10.0.2.2	39946	10.0.2.15	102	01 confirmed-RequestPDU simpleIOGenericIO GGIO1$ST$SPCSO1$stVal
+82	10.0.2.15	102	10.0.2.2	39946	01 confirmed-ResponsePDU
+93	10.0.2.2	39952	10.0.2.15	102	initiate-RequestPDU
+94	10.0.2.15	102	10.0.2.2	39952	initiate-ResponsePDU
+96	10.0.2.2	39952	10.0.2.15	102	01 confirmed-RequestPDU simpleIOGenericIO GGIO1$DC$NamPlt$vendor
+97	10.0.2.15	102	10.0.2.2	39952	01 confirmed-ResponsePDU
+108	10.0.2.2	39966	10.0.2.15	102	initiate-RequestPDU
+109	10.0.2.15	102	10.0.2.2	39966	initiate-ResponsePDU
+111	10.0.2.2	39966	10.0.2.15	102	[Dissector bug, protocol MMS: ./epan/dissectors/packet-mms.c:1817: failed assertion "recursion_depth <= 100"]
+112	10.0.2.15	102	10.0.2.2	39966	01 confirmed-ResponsePDU
+113	10.0.2.2	39966	10.0.2.15	102	02 confirmed-RequestPDU simpleIOGenericIO LLN0$AnalogueValues
+114	10.0.2.15	102	10.0.2.2	39966	[Dissector bug, protocol MMS: ./epan/dissectors/packet-mms.c:2103: failed assertion "recursion_depth <= 100"]
+116	10.0.2.2	39966	10.0.2.15	102	03 confirmed-RequestPDU simpleIOGenericIO LLN0$AnalogueValues
+117	10.0.2.15	102	10.0.2.2	39966	03 confirmed-ResponsePDU
+128	10.0.2.2	39982	10.0.2.15	102	initiate-RequestPDU
+129	10.0.2.15	102	10.0.2.2	39982	initiate-ResponsePDU
+131	10.0.2.2	39982	10.0.2.15	102	01 confirmed-RequestPDU simpleIOGenericIO GGIO1$CF$SPCSO1$ctlModel
+132	10.0.2.15	102	10.0.2.2	39982	01 confirmed-ResponsePDU
+133	10.0.2.2	39982	10.0.2.15	102	02 confirmed-RequestPDU simpleIOGenericIO GGIO1$CO$SPCSO1
+134	10.0.2.15	102	10.0.2.2	39982	[Dissector bug, protocol MMS: ./epan/dissectors/packet-mms.c:1564: failed assertion "recursion_depth <= 100"]
+135	10.0.2.2	39982	10.0.2.15	102	[Dissector bug, protocol MMS: ./epan/dissectors/packet-mms.c:2103: failed assertion "recursion_depth <= 100"]
+136	10.0.2.15	102	10.0.2.2	39982	03 confirmed-ResponsePDU
+137	10.0.2.2	39982	10.0.2.15	102	04 confirmed-RequestPDU simpleIOGenericIO GGIO1$ST$SPCSO1$stVal
+138	10.0.2.15	102	10.0.2.2	39982	04 confirmed-ResponsePDU
+139	10.0.2.2	39982	10.0.2.15	102	05 confirmed-RequestPDU simpleIOGenericIO GGIO1$CF$SPCSO2$ctlModel
+140	10.0.2.15	102	10.0.2.2	39982	05 confirmed-ResponsePDU
+141	10.0.2.2	39982	10.0.2.15	102	06 confirmed-RequestPDU simpleIOGenericIO GGIO1$CO$SPCSO2
+142	10.0.2.15	102	10.0.2.2	39982	[Dissector bug, protocol MMS: ./epan/dissectors/packet-mms.c:1564: failed assertion "recursion_depth <= 100"]
+144	10.0.2.2	39982	10.0.2.15	102	07 confirmed-RequestPDU simpleIOGenericIO GGIO1$CO$SPCSO2$SBO
+145	10.0.2.15	102	10.0.2.2	39982	07 confirmed-ResponsePDU
+146	10.0.2.2	39982	10.0.2.15	102	08 confirmed-RequestPDU simpleIOGenericIO GGIO1$CF$SPCSO3$ctlModel
+147	10.0.2.15	102	10.0.2.2	39982	08 confirmed-ResponsePDU
+149	10.0.2.2	39982	10.0.2.15	102	09 confirmed-RequestPDU simpleIOGenericIO GGIO1$CO$SPCSO3
+150	10.0.2.15	102	10.0.2.2	39982	[Dissector bug, protocol MMS: ./epan/dissectors/packet-mms.c:1564: failed assertion "recursion_depth <= 100"]
+151	10.0.2.2	39982	10.0.2.15	102	[Dissector bug, protocol MMS: ./epan/dissectors/packet-mms.c:2103: failed assertion "recursion_depth <= 100"]
+152	10.0.2.15	102	10.0.2.2	39982	10 confirmed-ResponsePDU
+154	10.0.2.2	39982	10.0.2.15	102	11 confirmed-RequestPDU simpleIOGenericIO GGIO1$ST$SPCSO3$stVal
+155	10.0.2.15	102	10.0.2.2	39982	11 confirmed-ResponsePDU
+156	10.0.2.2	39982	10.0.2.15	102	12 confirmed-RequestPDU simpleIOGenericIO GGIO1$CF$SPCSO4$ctlModel
+157	10.0.2.15	102	10.0.2.2	39982	12 confirmed-ResponsePDU
+158	10.0.2.2	39982	10.0.2.15	102	13 confirmed-RequestPDU simpleIOGenericIO GGIO1$CO$SPCSO4
+159	10.0.2.15	102	10.0.2.2	39982	[Dissector bug, protocol MMS: ./epan/dissectors/packet-mms.c:1564: failed assertion "recursion_depth <= 100"]
+160	10.0.2.2	39982	10.0.2.15	102	[Dissector bug, protocol MMS: ./epan/dissectors/packet-mms.c:2103: failed assertion "recursion_depth <= 100"]
+161	10.0.2.15	102	10.0.2.2	39982	14 confirmed-ResponsePDU
+163	10.0.2.2	39982	10.0.2.15	102	15 confirmed-RequestPDU simpleIOGenericIO GGIO1$CF$SPCSO9$ctlModel
+164	10.0.2.15	102	10.0.2.2	39982	15 confirmed-ResponsePDU
+
+## MMS PDU count: 68 (tshark dissector errors: 9)
+## Frames where tshark's MMS dissector stopped (sender, size):
+111	10.0.2.2	241
+114	10.0.2.15	184
+134	10.0.2.15	166
+135	10.0.2.2	110
+142	10.0.2.15	166
+150	10.0.2.15	166
+151	10.0.2.2	110
+159	10.0.2.15	166
+160	10.0.2.2	110
+# Note: these are 'recursion_depth <= 100' assertions inside tshark's MMS dissector on
+# nested structure/type-spec PDUs. They also occur on frames sent by the Linux client
+# (10.0.2.2), and the libiec61850 peers decoded every message, so this is a tshark
+# limitation, not malformed traffic. (Not re-checked with a newer Wireshark yet.)
+
+## Full decode of the first MMS read of GGIO1$MX$AnIn1$mag$f (request + response)
+Frame 52: 132 bytes on wire (1056 bits), 132 bytes captured (1056 bits) on interface unknown, id 0
+Internet Protocol Version 4, Src: 10.0.2.2, Dst: 10.0.2.15
+Transmission Control Protocol, Src Port: 39934, Dst Port: 102, Seq: 210, Ack: 166, Len: 78
+MMS
+    confirmed-RequestPDU
+        invokeID: 1
+        confirmedServiceRequest: read (4)
+            read
+                variableAccessSpecificatn: listOfVariable (0)
+                    listOfVariable: 1 item
+                        listOfVariable item
+                            variableSpecification: name (0)
+                                name: domain-specific (1)
+                                    domain-specific
+                                        domainId: simpleIOGenericIO
+                                        itemId: GGIO1$MX$AnIn1$mag$f
+
+Frame 53: 90 bytes on wire (720 bits), 90 bytes captured (720 bits) on interface unknown, id 0
+Internet Protocol Version 4, Src: 10.0.2.15, Dst: 10.0.2.2
+Transmission Control Protocol, Src Port: 102, Dst Port: 39934, Seq: 166, Ack: 288, Len: 36
+MMS
+    confirmed-ResponsePDU
+        invokeID: 1
+        confirmedServiceResponse: read (4)
+            read
+                listOfAccessResult: 1 item
+                    AccessResult: success (1)
+                        success: floating-point (7)
+                            floating-point: 083f68c7b6
+

@@ -1,0 +1,227 @@
+# libiec61850 example self-test on: QNX qnx-iec61850 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# Fri Dec 11 <time> UTC 2026
+
+### server: server_example_basic_io (port 102)
+### client: mms_utility.identity
+MMS connected.
+
+Server identity:
+----------------
+  vendor:	MZ
+  model:	basic io
+  revision:	1.6.0
+
+Domains present on server:
+--------------------------
+simpleIOGenericIO
+RESULT mms_utility.identity: PASS (exit 0)
+
+### client: mms_utility.read
+MMS connected.
+Read SUCCESS
+-0.999990
+RESULT mms_utility.read: PASS (exit 0)
+
+### client: client_example1
+Connecting to 127.0.0.1:102
+Connected
+read float value: 0.887137
+RptEna = 0
+received report for simpleIOGenericIO/LLN0.RP.EventsRCB01
+  GGIO1.SPCSO0.stVal: 0 (included for reason 16)
+  GGIO1.SPCSO1.stVal: 0 (included for reason 16)
+  GGIO1.SPCSO2.stVal: 0 (included for reason 16)
+  GGIO1.SPCSO3.stVal: 0 (included for reason 16)
+received report for simpleIOGenericIO/LLN0.RP.EventsRCB01
+  GGIO1.SPCSO0.stVal: 0 (included for reason 8)
+  GGIO1.SPCSO1.stVal: 0 (included for reason 8)
+  GGIO1.SPCSO2.stVal: 0 (included for reason 8)
+  GGIO1.SPCSO3.stVal: 0 (included for reason 8)
+received report for simpleIOGenericIO/LLN0.RP.EventsRCB01
+  GGIO1.SPCSO0.stVal: 0 (included for reason 8)
+  GGIO1.SPCSO1.stVal: 0 (included for reason 8)
+  GGIO1.SPCSO2.stVal: 0 (included for reason 8)
+  GGIO1.SPCSO3.stVal: 0 (included for reason 8)
+received report for simpleIOGenericIO/LLN0.RP.EventsRCB01
+  GGIO1.SPCSO0.stVal: 0 (included for reason 8)
+  GGIO1.SPCSO1.stVal: 0 (included for reason 8)
+  GGIO1.SPCSO2.stVal: 0 (included for reason 8)
+  GGIO1.SPCSO3.stVal: 0 (included for reason 8)
+received report for simpleIOGenericIO/LLN0.RP.EventsRCB01
+RESULT client_example1: PASS (exit 0)
+
+### client: client_example4
+  GGIO1.AnIn0.mag.f: 0.814194
+  GGIO1.AnIn1.mag.f: 0.928463
+  GGIO1.AnIn2.mag.f: 0.189107
+  GGIO1.AnIn3.mag.f: -0.724113
+RESULT client_example4: PASS (exit 0)
+
+### client: client_example_reporting
+received report for simpleIOGenericIO/LLN0.RP.EventsRCB with rptId Events1
+  report contains timestamp (1796961390): Fri Dec 11 <time> 2026
+  simpleIOGenericIO/GGIO1.SPCSO1.stVal[ST] (included for reason 16): false
+  simpleIOGenericIO/GGIO1.SPCSO2.stVal[ST] (included for reason 16): false
+  simpleIOGenericIO/GGIO1.SPCSO3.stVal[ST] (included for reason 16): false
+  simpleIOGenericIO/GGIO1.SPCSO4.stVal[ST] (included for reason 16): false
+received report for simpleIOGenericIO/LLN0.RP.EventsRCB with rptId Events1
+  report contains timestamp (1796961391): Fri Dec 11 <time> 2026
+  simpleIOGenericIO/GGIO1.SPCSO1.stVal[ST] (included for reason 16): false
+  simpleIOGenericIO/GGIO1.SPCSO2.stVal[ST] (included for reason 16): false
+  simpleIOGenericIO/GGIO1.SPCSO3.stVal[ST] (included for reason 16): false
+  simpleIOGenericIO/GGIO1.SPCSO4.stVal[ST] (included for reason 16): false
+RESULT client_example_reporting: PASS (exit 0)
+
+### client: client_example_async
+LD: simpleIOGenericIO variables:
+LD: simpleIOGenericIO data sets:
+  simpleIOGenericIO/GGIO1
+  simpleIOGenericIO/GGIO1$CF
+  simpleIOGenericIO/GGIO1$CF$Mod
+  simpleIOGenericIO/GGIO1$CF$Mod$ctlModel
+  simpleIOGenericIO/GGIO1$CF$SPCSO1
+  simpleIOGenericIO/GGIO1$CF$SPCSO1$ctlModel
+  simpleIOGenericIO/GGIO1$CF$SPCSO2
+  simpleIOGenericIO/GGIO1$CF$SPCSO2$ctlModel
+  simpleIOGenericIO/GGIO1$CF$SPCSO3
+  simpleIOGenericIO/GGIO1$CF$SPCSO3$ctlModel
+  simpleIOGenericIO/GGIO1$CF$SPCSO4
+  simpleIOGenericIO/GGIO1$CF$SPCSO4$ctlModel
+  simpleIOGenericIO/GGIO1$CO
+  simpleIOGenericIO/GGIO1$CO$SPCSO1
+  simpleIOGenericIO/GGIO1$CO$SPCSO1$Oper
+  simpleIOGenericIO/GGIO1$CO$SPCSO1$Oper$Check
+  simpleIOGenericIO/GGIO1$CO$SPCSO1$Oper$ctlNum
+  simpleIOGenericIO/GGIO1$CO$SPCSO1$Oper$ctlVal
+  simpleIOGenericIO/GGIO1$CO$SPCSO1$Oper$origin
+  simpleIOGenericIO/GGIO1$CO$SPCSO1$Oper$origin$orCat
+  simpleIOGenericIO/GGIO1$CO$SPCSO1$Oper$origin$orIdent
+  simpleIOGenericIO/GGIO1$CO$SPCSO1$Oper$T
+  simpleIOGenericIO/GGIO1$CO$SPCSO1$Oper$Test
+RESULT client_example_async: PASS (exit 0)
+
+RESULT server.server_example_basic_io: PASS (still running after its clients)
+--- server log (tail):
+RCB: EventsBRCB01 event: 9
+RCB: EventsBRCBPreConf01 event: 9
+RCB: EventsBRCB01 event: 9
+RCB: EventsBRCBPreConf01 event: 9
+
+### server: server_example_control (port 102)
+### client: client_example_control
+simpleIOGenericIO/GGIO1.SPCSO1 operated successfully
+New status of simpleIOGenericIO/GGIO1.SPCSO1.stVal: 1
+simpleIOGenericIO/GGIO1.SPCSO2 operated successfully
+simpleIOGenericIO/GGIO1.SPCSO3 operated successfully
+Received CommandTermination+.
+New status of simpleIOGenericIO/GGIO1.SPCSO3.stVal: 1
+simpleIOGenericIO/GGIO1.SPCSO4 operated successfully
+Received CommandTermination+.
+simpleIOGenericIO/GGIO1.SPCSO9 operated successfully
+Received CommandTermination+.
+RESULT client_example_control: PASS (exit 0)
+
+RESULT server.server_example_control: PASS (still running after its clients)
+--- server log (tail):
+  ctlNum: 1
+control handler called
+  ctlNum: 1
+Control from client 127.0.0.1:35171
+
+### server: server_example_ca (port 102)
+### client: client_example_array
+RESULT client_example_array: PASS (exit 0)
+
+RESULT server.server_example_ca: PASS (still running after its clients)
+--- server log (tail):
+
+### server: server_example_files (port 102)
+### client: file_tool.dir
+test 5
+RESULT file_tool.dir: PASS (exit 0)
+
+RESULT server.server_example_files: PASS (still running after its clients)
+--- server log (tail):
+Using libIEC61850 version 1.6.2
+Connection opened
+fileAccessHandler: service = 0, local-file:  other-file: (null)
+Connection closed
+
+### server: server_example_simple (port 102)
+### client: server_example_simple.domains
+MMS connected.
+
+Domains present on server:
+--------------------------
+SampleIEDDevice1
+RESULT server_example_simple.domains: PASS (exit 0)
+
+RESULT server.server_example_simple: PASS (still running after its clients)
+--- server log (tail):
+
+### server: server_example_dynamic (port 102)
+### client: server_example_dynamic.domains
+MMS connected.
+
+Domains present on server:
+--------------------------
+testmodelSENSORS
+RESULT server_example_dynamic.domains: PASS (exit 0)
+
+RESULT server.server_example_dynamic: PASS (still running after its clients)
+--- server log (tail):
+
+### server: server_example_sg (port 102)
+### client: server_example_sg.domains
+MMS connected.
+
+Domains present on server:
+--------------------------
+DEMOPROT
+RESULT server_example_sg.domains: PASS (exit 0)
+
+RESULT server.server_example_sg: PASS (still running after its clients)
+--- server log (tail):
+
+### server: server_example_threadless (port 102)
+### client: server_example_threadless.domains
+MMS connected.
+
+Domains present on server:
+--------------------------
+simpleIOGenericIO
+RESULT server_example_threadless.domains: PASS (exit 0)
+
+RESULT server.server_example_threadless: PASS (still running after its clients)
+--- server log (tail):
+
+### server: server_example_write_handler (port 102)
+### client: server_example_write_handler.domains
+MMS connected.
+
+Domains present on server:
+--------------------------
+ied1Battery
+ied1Inverter
+ied1Physical_Measurements
+RESULT server_example_write_handler.domains: PASS (exit 0)
+
+RESULT server.server_example_write_handler: PASS (still running after its clients)
+--- server log (tail):
+
+### server: server_example_deadband (port 102)
+### client: server_example_deadband.domains
+MMS connected.
+
+Domains present on server:
+--------------------------
+IED1LD1
+RESULT server_example_deadband.domains: PASS (exit 0)
+
+RESULT server.server_example_deadband: PASS (still running after its clients)
+--- server log (tail):
+Using libIEC61850 version 1.6.2
+Connection opened
+Connection closed
+
+# SUMMARY: 25 passed, 0 failed.
