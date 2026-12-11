@@ -1,0 +1,55 @@
+# Threat model
+
+Demonstration only. Not for use in a real substation or any safety-related system.
+
+## Scope
+
+Two QNX 8.0 guests in QEMU on one host. Guest A runs goose_guard and the
+relay; guest B runs goose_guard and the breaker. GOOSE travels on a QEMU
+socket network (UDP multicast on 127.0.0.1); MMS reaches each guest through a
+forwarded TCP port. The host plays the engineering workstation (mmsctl) and,
+in the tests, the attacker (scripts/inject/goose_inject.py).
+
+The table maps each control to the idea it follows in IEC 62351 (security
+for IEC 61850 protocols) or IEC 62443 (security for industrial automation and
+control systems). "Maps to" means the control follows that idea. It does not
+mean the project meets the standard; no part of it claims compliance. The
+requirement IDs (CR, SM, SI, SVV) come from public summaries of the standards;
+we did not check them against the paid texts.
+
+Assets: the trip signal (it must arrive, and only when real), the breaker
+position, the relay settings, and the integrity of the evidence.
+
+## Threats, controls and gaps
+
+| # | Attacker and what they try | What stops it here | Maps to (idea) | Evidence | Still open |
+|---|---|---|---|---|---|
+| 1 | Someone on the GOOSE network replays a captured trip frame | Breaker and goose_guard accept only frames that move forward (stNum, sqNum, header time t); restart rule for stNum 1, sqNum 0 with a newer t | IEC 62351-6 replay protection, without its authentication | `evidence/replay-before.txt`, `evidence/replay-after.txt` | A replay right after a publisher restart, before the next state change, is not tested |
+| 2 | Someone on the GOOSE network forges a trip with higher counters | Nothing: GOOSE is not authenticated | IEC 62351-6 message authentication (not built) | `evidence/replay-after.txt` (EXPECTED GAP) | Open. The forged frame opens the breaker and then locks out the real relay until it restarts |
+| 3 | Someone sends malformed, truncated or oversized frames | goose_guard's bounds-checked header parser drops them (rxMalformed); the library checks lengths; both fuzzed | IEC 62443-4-2 CR 3.5 input validation; IEC 62443-4-1 SVV-3 robustness testing | `evidence/replay-after.txt`, `evidence/fuzz-summary.txt`, `scripts/host-tests.sh` | Fuzzing covered the upstream targets for a limited number of runs; no formal proof |
+| 4 | Someone floods the GOOSE network | Write side: per-uid rate limit in goose_guard. Receive side: only malformed and old frames are dropped | IEC 62443-4-2 CR 7.1 denial-of-service protection | `evidence/replay-after.txt` | No receive-side rate limit; flood handling not measured (licence: no performance results) |
+| 5 | A local program on a guest sends fake GOOSE | /dev/goose allowlist per uid, APPID and destination; secpol types; mount_point permissions | IEC 62443-4-2 CR 2.1 authorization enforcement, least privilege | `evidence/secpol-test.txt`, `evidence/replay-after.txt` | A root login of type user_root_t on the dev image can still open /dev/bpf |
+| 6 | A local program reads or writes the raw network (/dev/bpf) | Only goose_guard's type and uid may open /dev/bpf; intruder_t refused even as root | IEC 62443-4-2 CR 2.1, CR 7.7 least functionality | `evidence/secpol-test.txt` | Same as 5 |
+| 7 | A network client changes relay settings, injects a test current or operates the breaker | ACSE password on both MMS servers; settings and the SimA test input read-only outside test mode (LLN0.Mod = 3); breaker select-before-operate with enhanced security | IEC 62351-4 (authentication part only); IEC 62443-4-2 CR 1.1, CR 1.2 identification and authentication | `evidence/access-test.txt`, `evidence/prod-test.txt` | One shared password, no roles (IEC 62351-8), no lockout after failed attempts |
+| 8 | Someone listens on the MMS connection | Nothing: no TLS | IEC 62351-4 TLS (not built) | none | Open. Password and values cross the network in clear text |
+| 9 | Accidental test or commissioning data is taken as real | Breaker refuses simulation-flagged frames outside test mode, wrong confRev, wrong data set, wrong members; ndsCom raises the alarm | IEC 61850-7-4 LGOS supervision, IEC 61850-8-1 simulation flag | `evidence/replay-after.txt` | The breaker's own test mode (-T) is not tested end to end |
+| 10 | GOOSE is lost or delayed (fault, cable, attack) | TAL supervision in the breaker: alarm in slog2 and LGOS1 over MMS | IEC 61850 GOOSE supervision | `evidence/goose-alarm.txt`, `evidence/supervise-test.txt` | Alarm only; no fallback protection |
+| 11 | A program crashes or is killed | slm restarts goose_guard, relay and breaker; relay and breaker reopen /dev/goose | IEC 62443-4-2 CR 7.4 recovery and reconstitution | `evidence/supervise-test.txt`, `evidence/selfheal.txt` | slm does not detect a hung program; nothing restarts slm; no hardware watchdog |
+| 12 | Someone logs in to the device | Production image: no sshd, qconn or console shell. Dev image: root only, random password, ssh with a key only | IEC 62443-4-2 CR 1.1, CR 7.7 | `evidence/prod-test.txt`, `evidence/secpol-test.txt` | Root login over ssh with a key on the development image (open item) |
+| 13 | Upstream source is changed in transit | Pinned archive with SHA-256; fallback clone checks the tag's commit | IEC 62443-4-1 SM-9 / SM-10 ideas (third-party components) | `scripts/fetch-upstream.sh` | Upstream signs nothing, so a compromised upstream release would not be noticed |
+| 14 | Secrets end up in the public repository | gitleaks over the whole history, locally and in CI | IEC 62443-4-1 SM-8 (controls for private keys) idea | `evidence/secret-scan.txt` | Older commits still contain measured times (licence point, see HANDOFF) |
+| 15 | Memory-safety bugs in our code are exploited | Bounds-checked parsing, ASan/UBSan tests, static analysis, FORTIFY, stack canaries, PIE, full RELRO, NX | IEC 62443-4-1 SI-2 secure coding, SVV-3 | `evidence/static-check.txt`, `evidence/hardening.txt`, `evidence/fuzz-summary.txt` | The library is used as is beyond our patches; not audited |
+
+## Open items
+
+- MMS over TLS (IEC 62351-4): not built. The library supports TLS with
+  mbedTLS, which we did not fetch or port.
+- GOOSE message authentication (IEC 62351-6): not built. Threat 2 stays open.
+- Root login on the development image: ssh with a key as root. The
+  production image has no login at all.
+
+## Out of scope this week
+
+Not built and not claimed: GOOSE message authentication with keys, MMS over
+TLS, Sampled Values, SCL configuration, PTP time sync, a web dashboard, and
+comparisons with Linux.

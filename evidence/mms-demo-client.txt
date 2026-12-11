@@ -34,12 +34,12 @@ MMS domain variables for domain simpleIOGenericIO
 ## mms_utility read GGIO1$MX$AnIn1$mag$f
 MMS connected.
 Read SUCCESS
-0.946300
+0.909297
 
 ## mms_utility read GGIO1$MX$AnIn2$mag$f
 MMS connected.
 Read SUCCESS
-0.239249
+0.041581
 
 ## mms_utility read GGIO1$ST$SPCSO1$stVal
 MMS connected.
@@ -52,10 +52,10 @@ Read SUCCESS
 
 
 ## iec61850_client_example4 (read data set LLN0.AnalogueValues)
-  GGIO1.AnIn0.mag.f: 0.863209
-  GGIO1.AnIn1.mag.f: 0.041581
-  GGIO1.AnIn2.mag.f: -0.818277
-  GGIO1.AnIn3.mag.f: -0.925815
+  GGIO1.AnIn0.mag.f: 0.808496
+  GGIO1.AnIn1.mag.f: -0.058374
+  GGIO1.AnIn2.mag.f: -0.871576
+  GGIO1.AnIn3.mag.f: -0.883455
 
 ## client_example_control (control operations, first 12 lines)
 simpleIOGenericIO/GGIO1.SPCSO1 operated successfully

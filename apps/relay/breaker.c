@@ -171,7 +171,7 @@ checkInput(GooseSubscriber sub, MmsValue* values, bool* alarmNow)
         return "ndsCom is set (publisher needs commissioning)";
     }
     if (GooseSubscriber_getConfRev(sub) != TRIP_CONF_REV) {
-        snprintf(why, sizeof(why), "confRev %u, expected %u", GooseSubscriber_getConfRev(sub), TRIP_CONF_REV);
+        snprintf(why, sizeof(why), "confRev %u, expected %u", GooseSubscriber_getConfRev(sub), (unsigned) TRIP_CONF_REV);
         return why;
     }
     const char* ds = GooseSubscriber_getDataSet(sub);

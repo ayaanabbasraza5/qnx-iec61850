@@ -22,6 +22,16 @@ else()
     list(APPEND IEC_LIBS pthread m)
 endif()
 
+# Hardening (review item S2). qcc already links with full RELRO, stack
+# canaries, PIE and NX (qchecksec, evidence/hardening.txt). For QNX we add
+# _FORTIFY_SOURCE=2, make format-string misuse an error and record the flags
+# in the binary (.GCC.command.line). The host build is
+# left alone: Ubuntu's gcc already sets _FORTIFY_SOURCE itself.
+if(CMAKE_SYSTEM_NAME MATCHES "QNX")
+    add_compile_options(-Wformat -Werror=format-security -frecord-gcc-switches)
+    add_compile_definitions(_FORTIFY_SOURCE=2)
+endif()
+
 foreach(app goose_demo_pub goose_demo_sub)
     add_executable(${app} goose-demo/${app}.c)
     target_include_directories(${app} PRIVATE ${IEC_INCLUDES})
