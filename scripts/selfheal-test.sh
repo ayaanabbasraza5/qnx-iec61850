@@ -98,8 +98,8 @@ tshark -r "$PCAP_B" -2 -R goose -w "$EV/selfheal.pcap" 2>/dev/null
 {
   echo "# tshark $(tshark --version | head -1 | awk '{print $3}' | sed 's/\.$//'); vtnet1 of guest B; sha256 $(sha256sum "$EV/selfheal.pcap" | cut -c1-64)"
   echo "## Frames where stNum/sqNum restart at 1/0 (first message of each relay process), with the gap before them"
-  tshark -r "$EV/selfheal.pcap" -T fields -E header=y -e frame.number -e frame.time_relative -e frame.time_delta \
-      -e goose.stNum -e goose.sqNum 2>/dev/null | awk 'NR==1 || ($4==1 && $5==0)'
+  tshark -r "$EV/selfheal.pcap" -T fields -E header=y -e frame.number -e goose.stNum -e goose.sqNum \
+      -e frame.time_relative -e frame.time_delta 2>/dev/null | awk 'NR==1 || ($2==1 && $3==0)'
 } > "$EV/selfheal-tshark.txt"
 
 cat "$OUT" | sed -n '/## Measured/,$p'
