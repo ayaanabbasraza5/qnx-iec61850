@@ -1,0 +1,143 @@
+# 2026-12-11 security policy test, image built with mkqnximage --secpol=secure --policy=policy/secpol.txt
+## guest A: policy file in the boot image, no policy generator running
+-r-xr-xr-x  1 root root 8256 2026-12-11 06:03 /proc/boot/secpol.bin
+ls: /dev/secpolgenerate: No such file or directory
+## guest A: our processes (pid uid gid type name)
+     pid        uid        gid type             name              
+  983061       1101       1100 goose_guard_t    goose_guard       
+ 1036310          0          0 slm_t            slm               
+ 1056770       1102       1100 relay_t          relay             
+## guest B: our processes
+     pid        uid        gid type             name              
+  966677       1101       1100 goose_guard_t    goose_guard       
+ 1019924       1103       1100 breaker_t        breaker           
+## guard start lines
+A: goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 983061 uid 1101
+B: goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 966677 uid 1101
+## /dev/bpf and /dev/goose on guest A (owner, mode and ACL come from mount_point rules in the policy)
+crw-rw----+ 1 33   33   0,   1 2026-12-11 06:03 /dev/bpf
+crw-rw----+ 1 1101 1100 0,   1 2026-12-11 06:04 /dev/goose
+# file: /dev/bpf
+# owner: 33
+# group: 33
+# flags: ---
+user::rw-
+user:38:rw-
+user:1101:rw-
+group::---
+mask::rw-
+other::---
+
+# file: /dev/goose
+# owner: 1101
+# group: 1100
+# flags: ---
+user::rw-
+user:1102:-w-
+user:1103:r--
+group::---
+mask::rw-
+other::---
+
+## Policy rules for our types (policy/secpol.txt)
+# === Rules for type goose_guard_t ============
+allow_attach goose_guard_t {
+    /dev/goose
+};
+allow goose_guard_t self:ability {
+    nonroot
+    pathspace
+    prot_exec
+    map_fixed
+    public_channel
+    channel_connect:slogger_t,io_sock_t
+    network/jailroot
+};
+
+# === Rules for type intruder_t ============ (ADDED)
+# A process of this type, even with uid 0, may connect only to slogger2, the
+# filesystem and pipes. It has no channel to io-sock (so no /dev/bpf and no
+# sockets) and none to goose_guard_t (so no /dev/goose).
+allow intruder_t self:ability {
+    nonroot
+    prot_exec
+    map_fixed
+    channel_connect:slogger_t,devb_t,pipe_t
+};
+
+# === Rules for type relay_t ============
+allow relay_t self:ability {
+    nonroot
+    prot_exec
+    map_fixed
+    channel_connect:slogger_t,io_sock_t,goose_guard_t
+    network/privport
+    network/jailroot
+};
+
+# === Rules for type breaker_t ============ (ADDED, recorded on guest B)
+allow breaker_t self:ability {
+    nonroot
+    prot_exec
+    map_fixed
+    channel_connect:slogger_t,io_sock_t,goose_guard_t
+    network/privport
+    network/jailroot
+};
+
+mount_point 33:33 { rw------- u:38:rw u:1101:rw } /dev/bpf;
+mount_point 1101:1100 { rw------- u:1102:w u:1103:r } /dev/goose;
+
+## Probe 1: root (uid 0) process of type intruder_t on guest A
+net_probe: pid 1208344 uid 0 gid 0
+open /dev/bpf O_RDWR: refused (Operation not permitted)
+open /dev/goose O_WRONLY: refused (Operation not permitted)
+exit 0
+## Probe 2: process with the relay's uid 1102 and type relay_t on guest A
+net_probe: pid 1249304 uid 1102 gid 1100
+open /dev/bpf O_RDWR: refused (Permission denied)
+open /dev/goose O_WRONLY: ALLOWED
+write non-GOOSE frame to /dev/goose: refused (Invalid argument)
+exit 0
+## Probe 3: process with the breaker's uid 1103 and type breaker_t on guest B
+net_probe: pid 1085465 uid 1103 gid 1100
+open /dev/bpf O_RDWR: refused (Permission denied)
+open /dev/goose O_WRONLY: refused (Permission denied)
+exit 0
+## Probe 4 (recorded, not a pass criterion): the root ssh login, type user_root_t, on guest A
+net_probe: pid 1290264 uid 0 gid 0
+open /dev/bpf O_RDWR: ALLOWED
+open /dev/goose O_WRONLY: ALLOWED
+write non-GOOSE frame to /dev/goose: refused (Invalid argument)
+exit 1
+
+PASS  intruder_t as root: /dev/bpf refused
+PASS  intruder_t as root: /dev/goose refused
+PASS  relay uid/type: /dev/bpf refused
+PASS  relay uid/type: /dev/goose open for write
+PASS  relay uid/type: non-GOOSE frame refused by guard
+PASS  breaker uid/type: /dev/bpf refused
+PASS  breaker uid/type: /dev/goose write refused
+
+## Trip after the probes: fault injected over MMS (host -> relay on A, as uid 1102)
+write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 ok
+QNXRelayA/PTOC1.Op.general [ST] = true
+QNXBreakerB/XCBR1.Pos.stVal [ST] = off (open)
+PASS  relay trips (MMS on port 102 served by non-root relay)
+PASS  breaker opened by the GOOSE trip through both guards
+
+## slog2 of the guard on guest A (refused writes are logged with the client pid)
+goose_guard.983061          goose_guard*     0  serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 983061 uid 1101
+goose_guard.983061          goose_guard      0  refused a 60-byte write from pid 1249304: not a GOOSE frame
+goose_guard.983061          goose_guard      0  refused a 60-byte write from pid 1290264: not a GOOSE frame
+## relay start line (guest A)
+relay.1056770                relay*     0  relay: starting pid 1056770 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+## breaker output (guest B)
+breaker: starting pid 1019924 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: MMS server listening on port 102, breaker CLOSED
+breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
+breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
+breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
+breaker: GOOSE state change stNum=2 trip=true current=800.0 A
+breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
+breaker: SUMMARY messages=12 sequenceErrors=0 publisherRestarts=0 alarms=0 maxGap=<n> ms position=open opCnt=1

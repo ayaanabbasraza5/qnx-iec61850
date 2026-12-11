@@ -15,6 +15,8 @@
  * Usage: goose_guard -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid]
  *   -m  permissions of /dev/goose (octal, default 0660)
  *   -g  group of /dev/goose (default: the guard's group)
+ *   On a system with a security policy, a mount_point rule for /dev/goose in
+ *   the policy sets owner, permissions and ACL instead (secpol_resmgr_attach).
  *   -U  switch to this uid:gid after BPF is open and /dev/goose is attached
  *       (for systems without a security policy; with secpol, start the guard
  *       as non-root instead and give it the abilities in the policy)
@@ -35,6 +37,7 @@ struct goose_ocb;
 #include <net/if.h>
 #include <net/if_dl.h>
 #include <stdarg.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -43,6 +46,7 @@ struct goose_ocb;
 #include <sys/neutrino.h>
 #include <sys/slog2.h>
 #include <unistd.h>
+#include <secpol/secpol.h>
 
 #include "goose_dev.h"
 
@@ -410,7 +414,7 @@ main(int argc, char** argv)
     ioFuncs.close_ocb = ioCloseOcb;
 
     static iofunc_funcs_t ocbFuncs = { .nfuncs = _IOFUNC_NFUNCS, .ocb_calloc = ocbCalloc, .ocb_free = ocbFree };
-    static iofunc_mount_t mount = { .funcs = &ocbFuncs };
+    static iofunc_mount_t mount = { .funcs = &ocbFuncs, .conf = IOFUNC_PC_ACL };
     static iofunc_attr_t attr;
     iofunc_attr_init(&attr, S_IFCHR | mode, NULL, NULL);
     attr.mount = &mount;
@@ -421,7 +425,9 @@ main(int argc, char** argv)
     memset(&rattr, 0, sizeof(rattr));
     rattr.nparts_max = 1;
     rattr.msg_max_size = sizeof(io_write_t) + GOOSE_FRAME_MAX;
-    if (resmgr_attach(dpp, &rattr, devPath, _FTYPE_ANY, 0, &connectFuncs, &ioFuncs, &attr) == -1) {
+    bool fromPolicy = false;
+    if (secpol_resmgr_attach(NULL, dpp, &rattr, devPath, _FTYPE_ANY, 0, &connectFuncs, &ioFuncs, &attr,
+                             &fromPolicy) == -1) {
         glog(SLOG2_ERROR, "resmgr_attach %s failed: %s", devPath, strerror(errno));
         return 3;
     }
@@ -436,9 +442,10 @@ main(int argc, char** argv)
             return 4;
         }
     }
-    glog(SLOG2_INFO, "serving %s for %s (MAC %02x:%02x:%02x:%02x:%02x:%02x), mode %03o gid %d, pid %d uid %d",
-         devPath, ifName, ifMac[0], ifMac[1], ifMac[2], ifMac[3], ifMac[4], ifMac[5], (unsigned) mode,
-         (int) attr.gid, (int) getpid(), (int) getuid());
+    glog(SLOG2_INFO, "serving %s for %s (MAC %02x:%02x:%02x:%02x:%02x:%02x), owner %d:%d mode %03o%s, pid %d uid %d",
+         devPath, ifName, ifMac[0], ifMac[1], ifMac[2], ifMac[3], ifMac[4], ifMac[5], (int) attr.uid,
+         (int) attr.gid, (unsigned) (attr.mode & 0777), fromPolicy ? " (from security policy)" : "",
+         (int) getpid(), (int) getuid());
 
     dispatch_context_t* ctp = dispatch_context_alloc(dpp);
     for (;;) {

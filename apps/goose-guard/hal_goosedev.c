@@ -87,7 +87,8 @@ Ethernet_getInterfaceMACAddress(const char* interfaceId, uint8_t* addr)
 {
     struct goose_mac mac;
     memset(addr, 0, 6);
-    int fd = open(interfaceId, O_RDONLY);
+    /* Only a publisher needs the MAC, so ask with write access. */
+    int fd = open(interfaceId, O_WRONLY);
     if (fd == -1)
         return;
     if (devctl(fd, DCMD_GOOSE_GET_MAC, &mac, sizeof(mac), NULL) == EOK)
@@ -98,8 +99,9 @@ Ethernet_getInterfaceMACAddress(const char* interfaceId, uint8_t* addr)
 EthernetSocket
 Ethernet_createSocket(const char* interfaceId, uint8_t* destAddress)
 {
-    (void) destAddress;
-    int fd = open(interfaceId, O_RDWR | O_NONBLOCK);
+    /* The library passes a destination address for a publisher and NULL for
+     * a receiver, so each side asks only for the access it uses. */
+    int fd = open(interfaceId, (destAddress ? O_WRONLY : O_RDONLY) | O_NONBLOCK);
     if (fd == -1)
         return NULL;
     EthernetSocket s = malloc(sizeof(*s));

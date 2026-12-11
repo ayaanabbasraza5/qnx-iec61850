@@ -1,17 +1,17 @@
 # 2026-12-11 self-healing: slm restarts the relay; relay killed 3 times with SIGKILL
 # slm: 107936 bytes copied from $QNX_TARGET/x86_64/usr/sbin/slm (SDP 8.0)
-# slm config (scripts/guest/relay-slm.xml): repair=restart, slm -R 20/min
+# slm config (scripts/guest/relay-slm.xml): repair=restart, relay as uid 1102 type relay_t; slm -R 20/min, type slm_t
 ## processes before the first kill
-  901140 ./slm                                                                            
-  905239 data/demo/relay                                                                  
+ 1060886 data/demo/slm                                                                    slm_t            
+ 1081346 data/demo/relay                                                                  relay_t          
 
-kill 1: SIGKILL to relay pid 905239 at <time>
-kill 2: SIGKILL to relay pid 1052694 at <time>
-kill 3: SIGKILL to relay pid 1122326 at <time>
+kill 1: SIGKILL to relay pid 1081346 at <time>
+kill 2: SIGKILL to relay pid 1216514 at <time>
+kill 3: SIGKILL to relay pid 1286146 at <time>
 
 ## processes after the last restart
-  901140 ./slm                                                                            
- 1191958 data/demo/relay                                                                  
+ 1060886 data/demo/slm                                                                    slm_t            
+ 1351703 data/demo/relay                                                                  relay_t          
 
 PASS  MMS on the restarted relay answers: QNXRelayA/PTOC1.Op.general [ST] = false
 ## Measured in QEMU on this host (not a real-time performance claim)

@@ -1,4 +1,4 @@
-relay: starting pid 884756 uid 0, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay: starting pid 1048596 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay: MMS server listening on port 102
 relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
 relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
