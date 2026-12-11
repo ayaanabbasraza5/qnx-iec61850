@@ -8,6 +8,9 @@
 #   guests_down            stop both guests
 #   install_apps a|b <files...>  copy files to /data/demo, set owners for the demo uids
 #   start_guard a|b        start goose_guard (/dev/goose on vtnet1) from /data/demo
+#   start_slm a|b          start slm with /data/demo/slm-a|b.xml: goose_guard, then the relay (a)
+#                          or the breaker (b), both restarted by slm when they die
+#   gpid a|b <name>        pid of /data/demo/<name> on the guest (empty if not running)
 # The image enforces policy/secpol.txt, so each program starts with its own
 # security type and a non-root uid (see RUN_* below and the policy header).
 # Guest A: ssh 127.0.0.1:2222, MMS 127.0.0.1:10102. Guest B: 2223 and 10103.
@@ -49,17 +52,26 @@ guests_up() {
 RUN_GUARD="on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1"
 RUN_RELAY="on -T relay_t -u 1102:1100 /data/demo/relay -i /dev/goose"
 RUN_BREAKER="on -T breaker_t -u 1103:1100 /data/demo/breaker -i /dev/goose"
-RUN_SLM="on -T slm_t /data/demo/slm -R 20/min /data/demo/relay-slm.xml"
+RUN_SLM="on -T slm_t /data/demo/slm -R 20/min"   # + /data/demo/slm-a.xml or slm-b.xml
 
 install_apps() {
     local g=$1; shift
     gscp "$g" "$@" root@127.0.0.1:/data/demo/
     # Programs readable and executable by all; relay log directory owned by the relay's uid.
     gssh "$g" 'chmod 755 /data/demo /data/demo/*; mkdir -p /data/demo/log;
-               chown 1102:1100 /data/demo/log; chmod 770 /data/demo/log'
+               chown 0:1100 /data/demo/log; chmod 770 /data/demo/log'
 }
 
 start_guard() {
     gssh "$1" "$RUN_GUARD < /dev/null > /data/demo/guard.log 2>&1 &
                waitfor /dev/goose 5 && cat /data/demo/guard.log"
 }
+
+start_slm() {
+    local g=$1 app=relay
+    [ "$g" = b ] && app=breaker
+    gssh "$g" "rm -f /data/demo/log/*; $RUN_SLM /data/demo/slm-$g.xml < /dev/null > /data/demo/slm.out 2>&1 &
+               waitfor /dev/goose 10 && sleep 1 && pidin -f an | grep -E 'slm|goose_guard|$app' | grep -v grep"
+}
+
+gpid() { gssh "$1" 'pidin -f an' | awk -v p="/data/demo/$2" '$2 == p || $2 == substr(p, 2) {print $1; exit}'; }

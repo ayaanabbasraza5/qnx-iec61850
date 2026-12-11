@@ -12,7 +12,7 @@
  * Clients never get the BPF descriptor, so they cannot send other frame types,
  * change the BPF filter or pick another interface.
  *
- * Usage: goose_guard -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid]
+ * Usage: goose_guard -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid] [-P prio]
  *   -m  permissions of /dev/goose (octal, default 0660)
  *   -g  group of /dev/goose (default: the guard's group)
  *   On a system with a security policy, a mount_point rule for /dev/goose in
@@ -20,7 +20,16 @@
  *   -U  switch to this uid:gid after BPF is open and /dev/goose is attached
  *       (for systems without a security policy; with secpol, start the guard
  *       as non-root instead and give it the abilities in the policy)
+ *   -P  SCHED_FIFO priority of the guard thread and of its BPF input pulse
+ *       (default 40, the relay's and breaker's trip priority)
  * Single-threaded: one dispatch loop handles client messages and BPF input.
+ * Priorities: client messages are handled at the client thread's priority
+ * (QNX message-passing priority inheritance, the channel default; the relay's
+ * trip write and the breaker's read come from SCHED_FIFO 40 threads). BPF
+ * input is signalled by io-sock with a pulse that the guard arms with
+ * ionotify() at priority -P, so frames from the wire are copied to the
+ * readers at that priority. io-sock's own receive path runs at io-sock's
+ * priority, which this program does not control.
  * Events go to stdout and the slog2 buffer set "goose_guard".
  *
  * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
@@ -42,7 +51,10 @@ struct goose_ocb;
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <pthread.h>
+#include <sched.h>
 #include <sys/ioctl.h>
+#include <sys/mman.h>
 #include <sys/neutrino.h>
 #include <sys/slog2.h>
 #include <unistd.h>
@@ -200,14 +212,14 @@ deliver(const uint8_t* frame, size_t n)
     }
 }
 
-static int
-onBpfReadable(select_context_t* ctp, int fd, unsigned flags, void* handle)
+static struct sigevent bpfEvent;   /* pulse from io-sock when BPF has input */
+
+
+static void
+drainBpf(void)
 {
-    (void) ctp;
-    (void) flags;
-    (void) handle;
     for (;;) {
-        ssize_t got = read(fd, bpfBuf, bpfBufLen);
+        ssize_t got = read(bpfFd, bpfBuf, bpfBufLen);
         if (got <= 0)
             break;
         uint8_t* p = bpfBuf;
@@ -220,6 +232,33 @@ onBpfReadable(select_context_t* ctp, int fd, unsigned flags, void* handle)
             p += BPF_WORDALIGN(h->bh_hdrlen + h->bh_caplen);
         }
     }
+}
+
+/* Arm the input notification; if input is already there, read it and arm
+ * again, so no frame waits for a pulse that will not come. */
+static int
+armBpf(void)
+{
+    for (;;) {
+        int r = ionotify(bpfFd, _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &bpfEvent);
+        if (r == -1)
+            return -1;
+        if (!(r & _NOTIFY_COND_INPUT))
+            return 0;
+        drainBpf();
+    }
+}
+
+static int
+onBpfPulse(message_context_t* ctp, int code, unsigned flags, void* handle)
+{
+    (void) ctp;
+    (void) code;
+    (void) flags;
+    (void) handle;
+    drainBpf();
+    if (armBpf() == -1)
+        glog(SLOG2_ERROR, "ionotify on BPF failed: %s", strerror(errno));
     return 0;
 }
 
@@ -367,19 +406,21 @@ main(int argc, char** argv)
     mode_t mode = 0660;
     int devGid = -1;
     int dropUid = -1, dropGid = -1;
+    int prio = 40;
     int c;
-    while ((c = getopt(argc, argv, "i:d:m:g:U:")) != -1) {
+    while ((c = getopt(argc, argv, "i:d:m:g:U:P:")) != -1) {
         switch (c) {
         case 'i': ifName = optarg; break;
         case 'd': devPath = optarg; break;
         case 'm': mode = (mode_t) strtoul(optarg, NULL, 8); break;
         case 'g': devGid = atoi(optarg); break;
+        case 'P': prio = atoi(optarg); break;
         case 'U': if (sscanf(optarg, "%d:%d", &dropUid, &dropGid) != 2) dropUid = dropGid = -1; break;
         default: break;
         }
     }
     if (ifName == NULL) {
-        fprintf(stderr, "usage: %s -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid]\n", argv[0]);
+        fprintf(stderr, "usage: %s -i <iface> [-d /dev/goose] [-m mode] [-g gid] [-U uid:gid] [-P prio]\n", argv[0]);
         return 1;
     }
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -393,6 +434,14 @@ main(int argc, char** argv)
     cfg.buffer_config[0].num_pages = 2;
     logReady = (slog2_register(&cfg, &logBuf, 0) == 0);
     glog(SLOG2_INFO, "Demonstration only. Not for use in a real substation or any safety-related system.");
+
+    struct sched_param sp = { .sched_priority = prio };
+    int rc = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+    if (rc != 0)
+        glog(SLOG2_WARNING, "cannot set SCHED_FIFO prio %d: %s", prio, strerror(rc));
+    /* QNX 8.0 keeps all process memory locked; the call documents intent. */
+    if (mlockall(MCL_CURRENT | MCL_FUTURE) == -1)
+        glog(SLOG2_WARNING, "mlockall failed: %s", strerror(errno));
 
     snprintf(stats.ifname, sizeof(stats.ifname), "%s", ifName);
     if (getMac(ifName, ifMac) == -1) {
@@ -432,8 +481,17 @@ main(int argc, char** argv)
         glog(SLOG2_ERROR, "resmgr_attach %s failed: %s", devPath, strerror(errno));
         return 3;
     }
-    if (select_attach(dpp, NULL, bpfFd, SELECT_FLAG_READ | SELECT_FLAG_REARM, onBpfReadable, NULL) == -1) {
-        glog(SLOG2_ERROR, "select_attach on BPF failed: %s", strerror(errno));
+    int code = pulse_attach(dpp, MSG_FLAG_ALLOC_PULSE, 0, onBpfPulse, NULL);
+    int selfCoid = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
+    if (code == -1 || selfCoid == -1) {
+        glog(SLOG2_ERROR, "pulse setup failed: %s", strerror(errno));
+        return 3;
+    }
+    SIGEV_PULSE_INIT(&bpfEvent, selfCoid, prio, code, 0);
+    if (MsgRegisterEvent(&bpfEvent, bpfFd) == -1)
+        glog(SLOG2_WARNING, "MsgRegisterEvent for BPF input failed: %s", strerror(errno));
+    if (armBpf() == -1) {
+        glog(SLOG2_ERROR, "ionotify on BPF failed: %s", strerror(errno));
         return 3;
     }
 
@@ -443,11 +501,10 @@ main(int argc, char** argv)
             return 4;
         }
     }
-    glog(SLOG2_INFO, "serving %s for %s (MAC %02x:%02x:%02x:%02x:%02x:%02x), owner %d:%d mode %03o%s, pid %d uid %d",
+    glog(SLOG2_INFO, "serving %s for %s (MAC %02x:%02x:%02x:%02x:%02x:%02x), owner %d:%d mode %03o%s, pid %d uid %d, SCHED_FIFO %d",
          devPath, ifName, ifMac[0], ifMac[1], ifMac[2], ifMac[3], ifMac[4], ifMac[5], (int) attr.uid,
          (int) attr.gid, (unsigned) (attr.mode & 0777), fromPolicy ? " (from security policy)" : "",
-         (int) getpid(), (int) getuid());
-
+         (int) getpid(), (int) getuid(), prio);
     dispatch_context_t* ctp = dispatch_context_alloc(dpp);
     for (;;) {
         if (dispatch_block(ctp) == NULL) {

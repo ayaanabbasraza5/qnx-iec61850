@@ -8,7 +8,8 @@
 # Part 2: pause the relay with SIGSTOP for 3 s, check the breaker alarm over MMS
 #         and in slog2, resume with SIGCONT, check the alarm clears.
 # Writes evidence/relay-trip.txt, evidence/goose-alarm.txt, evidence/relay-run-{relay,breaker}.txt,
-#   evidence/relay-run-slog2.txt, evidence/relay-run.pcap (vtnet1 of guest B), evidence/relay-run-tshark.txt.
+#   evidence/relay-run-slog2.txt, evidence/relay-run.pcap (vtnet1 of guest B), evidence/relay-run-tshark.txt,
+#   evidence/trip-priorities.txt (pidin thread listings on both guests while the trip is active).
 # No measured times are written (licence; scripts/notime.py strips clock times
 # from the logs and sets capture times in the pcap to the frame number).
 # Exit 0 only if every check passes.
@@ -60,9 +61,6 @@ T="$EV/relay-trip.txt"
   echo "# Programs run as non-root with their own security type (policy/secpol.txt):"
   gssh a 'pidin -f an_' | grep -E 'goose_guard|relay' | sed 's/^/#   A /'
   gssh b 'pidin -f an_' | grep -E 'goose_guard|breaker' | sed 's/^/#   B /'
-  echo "# Threads (pidin): the protection and supervision threads run SCHED_FIFO at prio 40 ('40f')"
-  gssh a 'pidin -p relay' | sed 's/^/#   A /'
-  gssh b 'pidin -p breaker' | sed 's/^/#   B /'
   echo
 } > "$T"
 check "$T" "relay not tripped at start"       '= false'          relay read QNXRelayA/PTOC1.Op.general ST
@@ -75,6 +73,25 @@ check "$T" "relay tripped"                    '= true'           relay read QNXR
 check "$T" "relay trip count 1"               '= 1$'             relay read QNXRelayA/PTOC1.OpCnt.stVal ST
 check "$T" "breaker opened by GOOSE trip"     'off \(open\)'     brk read QNXBreakerB/XCBR1.Pos.stVal ST
 check "$T" "breaker operation count 1"        '= 1$'             brk read QNXBreakerB/XCBR1.OpCnt.stVal ST
+PF='%a %b %h %p %J %B'
+{
+  echo "# $(date -u +%F) thread priorities while the trip is active (pidin -F '$PF')"
+  echo "# Trip path: relay 'protection' thread (A) -> write() to /dev/goose -> goose_guard (A) -> BPF ->"
+  echo "# wire -> goose_guard (B) BPF input pulse -> breaker 'goose-rx' thread (B) -> open."
+  echo "# 'f' = SCHED_FIFO, 'r' = round robin. Threads named 1, 2 are main and the library's MMS server thread."
+  echo "# A server thread shows the priority of the last message or pulse it handled (QNX priority"
+  echo "# inheritance); the guard's own base priority and its BPF pulse priority are both 40 (-P)."
+  echo "## guest A: relay"; gssh a "pidin -p relay -F '$PF'"
+  echo "## guest A: goose_guard"; gssh a "pidin -p goose_guard -F '$PF'"
+  echo "## guest B: breaker"; gssh b "pidin -p breaker -F '$PF'"
+  echo "## guest B: goose_guard"; gssh b "pidin -p goose_guard -F '$PF'"
+} > "$EV/trip-priorities.txt" 2>&1
+grep -q 'protection  *40f' "$EV/trip-priorities.txt" && grep -q 'goose-rx  *40f' "$EV/trip-priorities.txt" \
+  && printf 'PASS  trip path threads at SCHED_FIFO 40 (relay protection, breaker goose-rx; trip-priorities.txt)\n' >> "$T" \
+  || { printf 'FAIL  trip path threads not at SCHED_FIFO 40 (trip-priorities.txt)\n' >> "$T"; FAILS=$((FAILS + 1)); }
+[ "$(grep -A2 'goose_guard$' "$EV/trip-priorities.txt" | grep -c ' 40f ')" -eq 2 ] \
+  && printf 'PASS  goose_guard thread at SCHED_FIFO 40 on both guests\n' >> "$T" \
+  || { printf 'FAIL  goose_guard not at SCHED_FIFO 40 on both guests\n' >> "$T"; FAILS=$((FAILS + 1)); }
 check "$T" "close refused while trip active"  'refused'          brk operate QNXBreakerB/XCBR1.Pos true
 check "$T" "breaker still open"               'off \(open\)'     brk read QNXBreakerB/XCBR1.Pos.stVal ST
 check "$T" "clear fault: write 100 A"         ' ok$'             relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 100
@@ -132,7 +149,7 @@ scripts/notime.py pcap "$EV/relay-run.pcap" "$EV/relay-run.pcap"
   tshark -r "$EV/relay-run.pcap" -Y 'goose.stNum==2 && goose.sqNum==0' -O vlan,goose 2>/dev/null
 } > "$EV/relay-run-tshark.txt"
 
-scripts/notime.py fix "$T" "$A" "$EV"/relay-run-{relay,breaker,slog2,tshark}.txt
+scripts/notime.py fix "$T" "$A" "$EV"/relay-run-{relay,breaker,slog2,tshark}.txt "$EV/trip-priorities.txt"
 echo "part 1 (trip): $(grep -c '^PASS' "$T") pass, $FAILS_TRIP fail  -> $T"
 echo "part 2 (alarm): $(grep -c '^PASS' "$A") pass, $((FAILS - FAILS_TRIP)) fail  -> $A"
 [ "$FAILS" -eq 0 ] && echo "RESULT: PASS" || { echo "RESULT: FAIL"; exit 1; }

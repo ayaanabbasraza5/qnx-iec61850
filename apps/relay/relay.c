@@ -16,8 +16,13 @@
  *   stays above the threshold for the operate delay, the relay trips; when the
  *   current falls back to or below the threshold, the trip clears.
  * - Every trip and clear is a GOOSE state change (stNum + 1, sqNum = 0), sent
- *   at once and repeated after 10, 20, 40, ... ms until the heartbeat interval.
- *   Without changes a heartbeat goes out every heartbeat interval.
+ *   at once, before any logging, and repeated with the interval doubling from
+ *   10 ms (10, 20, 40, ... ms) until it reaches the heartbeat interval; after
+ *   that a heartbeat goes out every heartbeat interval (configured values).
+ *   The repeats follow the idea of IEC 61850-8-1 fast retransmission; the
+ *   standard leaves the exact series to the implementation.
+ * - Memory: mlockall() is called at start-up. QNX 8.0 already keeps all
+ *   process memory locked, so the call documents intent and changes nothing.
  * - Events go to stdout and to the slog2 buffer set "relay" (slog2info -b relay).
  *
  * Usage: relay [-i iface] [-p tcp_port] [-H heartbeat_ms] [-t period_us] [-P prio]
@@ -49,7 +54,10 @@
 #include "mms_value.h"
 
 #include "goose_ids.h"
+#include "hal_goosedev.h"
 #include "qnx_rt.h"
+
+#define FAST_REPEAT_MS 10   /* first repeat after a state change */
 
 static const char* ifName = "vtnet1";
 static int tcpPort = 102;
@@ -170,6 +178,7 @@ protectionThread(void* arg)
         running = 0;
         return NULL;
     }
+    rt_name_thread("protection");
     rt_log(SLOG2_INFO, "relay: protection thread %s, period %u us (CLOCK_MONOTONIC timer, pulses)",
            rt_sched_desc(desc, sizeof(desc)), periodUs);
 
@@ -184,6 +193,7 @@ protectionThread(void* arg)
     rt_log(SLOG2_INFO, "relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)");
     uint32_t interval = heartbeatMs;
     uint64_t nextTx = now + interval;
+    unsigned reopens = goosedev_reopen_count();
 
     while (running) {
         if (rt_timer_wait(&tmr) == -1)
@@ -219,15 +229,19 @@ protectionThread(void* arg)
                 rt_log(SLOG2_INFO, "relay: start dropped out, no trip  I=%.1f A", i);
         }
 
+        bool newTrip = false;
         if (started && !tripped && (now - pickupMs) >= (uint64_t) atomic_load(&opDelayMs)) {
             tripped = true;
             tripCount++;
             stateChange = true;
-            rt_log(SLOG2_WARNING, "relay: TRIP  I=%.1f A > %.1f A for the set delay of %d ms (trip #%d)", i,
-                   thr, (int) atomic_load(&opDelayMs), (int) tripCount);
+            newTrip = true;
         }
 
         if (stateChange) {
+            /* Trip path: the GOOSE message goes out first, at this thread's
+             * SCHED_FIFO priority. The write to /dev/goose is a QNX message, so
+             * goose_guard handles it at this priority too (priority inheritance).
+             * The MMS data model and the logs come after the send. */
             uint64_t utc = Hal_getTimeInMs();
             MmsValue_setBoolean(vTrip, tripped);
             MmsValue_setInt32(vCount, tripCount);
@@ -237,9 +251,9 @@ protectionThread(void* arg)
             stNum++;
             sqNum = 0;
             gooseSend();
-            rt_log(SLOG2_NOTICE, "relay: GOOSE state change sent stNum=%u trip=%s", stNum,
-                   tripped ? "true" : "false");
-            interval = 10;
+            /* Fast retransmission (IEC 61850-8-1 idea): repeat after 10 ms, then
+             * double the interval each time until it reaches the heartbeat. */
+            interval = FAST_REPEAT_MS;
             nextTx = now + interval;
 
             IedServer_lockDataModel(server);
@@ -247,6 +261,12 @@ protectionThread(void* arg)
             IedServer_updateUTCTimeAttributeValue(server, daOpT, utc);
             IedServer_updateInt32AttributeValue(server, daOpCnt, tripCount);
             IedServer_unlockDataModel(server);
+
+            if (newTrip)
+                rt_log(SLOG2_WARNING, "relay: TRIP  I=%.1f A > %.1f A for the set delay of %d ms (trip #%d)", i,
+                       thr, (int) atomic_load(&opDelayMs), (int) tripCount);
+            rt_log(SLOG2_NOTICE, "relay: GOOSE state change sent stNum=%u trip=%s", stNum,
+                   tripped ? "true" : "false");
         }
         else if (now >= nextTx) {
             gooseSend();
@@ -256,6 +276,12 @@ protectionThread(void* arg)
                     interval = heartbeatMs;
             }
             nextTx = now + interval;
+        }
+
+        unsigned n = goosedev_reopen_count();
+        if (n != reopens) {
+            reopens = n;
+            rt_log(SLOG2_NOTICE, "relay: reopened %s (goose_guard restarted)", ifName);
         }
     }
     rt_timer_stop(&tmr);
@@ -293,8 +319,23 @@ main(int argc, char** argv)
     sigaddset(&stopSignals, SIGTERM);
     pthread_sigmask(SIG_BLOCK, &stopSignals, NULL);
     rt_log_init("relay");
+    rt_lock_memory();
     rt_log(SLOG2_INFO, "relay: starting pid %d uid %d, GOOSE on %s, MMS port %d, heartbeat %u ms",
            (int) getpid(), (int) getuid(), ifName, tcpPort, heartbeatMs);
+    {
+        /* The configured repeat intervals after a state change (not measured). */
+        char sched[160];
+        int len = snprintf(sched, sizeof(sched), "relay: GOOSE repeat intervals after a state change (configured):");
+        for (uint32_t iv = FAST_REPEAT_MS; len < (int) sizeof(sched) - 16; iv *= 2) {
+            if (iv >= heartbeatMs) {
+                snprintf(sched + len, sizeof(sched) - (size_t) len, " %u ms, then every %u ms", heartbeatMs,
+                         heartbeatMs);
+                break;
+            }
+            len += snprintf(sched + len, sizeof(sched) - (size_t) len, " %u", iv);
+        }
+        rt_log(SLOG2_INFO, "%s", sched);
+    }
 
     /* GOOSE publisher */
     CommParameters cp;

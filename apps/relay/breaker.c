@@ -15,6 +15,14 @@
  *     QNXBreakerB/LGOS1.St.stVal          [ST]  true while GOOSE supervision is healthy
  *     QNXBreakerB/LGOS1.LastStNum.stVal   [ST]  stNum of the last valid message
  *     QNXBreakerB/LGOS1.AlmCnt.stVal      [ST]  number of lost-message alarms (not in IEC 61850-7-4)
+ * - Threads: GOOSE is received in our own SCHED_FIFO thread (the library's
+ *   threadless receiver mode, GooseReceiver_tick), at the same priority as the
+ *   relay's protection thread, so the open decision runs at the trip priority.
+ *   The library's own receiver thread is not used. The MMS server threads stay
+ *   at the default priority. mlockall() is called (a no-op on QNX 8.0, where
+ *   process memory is always locked).
+ * - Guard restarts: the /dev/goose HAL reopens the device when the guard dies
+ *   and comes back (hal_goosedev.c); the receive thread logs it.
  * - Events go to stdout and to the slog2 buffer set "breaker".
  *
  * Usage: breaker [-i iface] [-p tcp_port] [-P prio]
@@ -41,6 +49,7 @@
 #include "mms_value.h"
 
 #include "goose_ids.h"
+#include "hal_goosedev.h"
 #include "qnx_rt.h"
 
 #define SUPERVISION_PERIOD_US 10000
@@ -202,10 +211,16 @@ onGoose(GooseSubscriber sub, void* param)
         st.closed = false;
         st.opCnt++;
         openNow = true;
-        rt_log(SLOG2_WARNING, "breaker: OPEN (GOOSE trip stNum=%u, current %.1f A)", stNum, current);
     }
     int32_t opCnt = st.opCnt;
     pthread_mutex_unlock(&lock);
+
+    /* Trip path: open first (here: the position in the data model; a real
+     * breaker would drive its trip coil output at this point), log after. */
+    if (openNow) {
+        updatePosition(false, opCnt);
+        rt_log(SLOG2_WARNING, "breaker: OPEN (GOOSE trip stNum=%u, current %.1f A)", stNum, current);
+    }
 
     IedServer_lockDataModel(server);
     if (wasAlarm || first)
@@ -213,8 +228,32 @@ onGoose(GooseSubscriber sub, void* param)
     if (newSt)
         IedServer_updateInt32AttributeValue(server, daLastStNum, (int32_t) stNum);
     IedServer_unlockDataModel(server);
-    if (openNow)
-        updatePosition(false, opCnt);
+}
+
+/* GOOSE receive thread (SCHED_FIFO): waits on /dev/goose, then lets the
+ * library parse every queued frame; onGoose() runs in this thread. */
+static GooseReceiver rx;
+
+static void*
+gooseRxThread(void* arg)
+{
+    EthernetSocket sock = (EthernetSocket) arg;
+    char desc[48];
+    rt_name_thread("goose-rx");
+    rt_log(SLOG2_INFO, "breaker: GOOSE receive thread %s (threadless receiver)", rt_sched_desc(desc, sizeof(desc)));
+    unsigned reopens = goosedev_reopen_count();
+    while (running) {
+        if (goosedev_wait_readable(sock, 100) > 0) {
+            while (GooseReceiver_tick(rx))
+                ;
+        }
+        unsigned n = goosedev_reopen_count();
+        if (n != reopens) {
+            reopens = n;
+            rt_log(SLOG2_NOTICE, "breaker: reopened %s (goose_guard restarted)", ifName);
+        }
+    }
+    return NULL;
 }
 
 static void*
@@ -223,6 +262,7 @@ supervisionThread(void* arg)
     (void) arg;
     rt_timer_t tmr;
     char desc[48];
+    rt_name_thread("supervision");
     if (rt_timer_start(&tmr, SUPERVISION_PERIOD_US, fifoPrio) == -1) {
         rt_log(SLOG2_ERROR, "breaker: timer setup failed: %s", strerror(errno));
         running = 0;
@@ -332,6 +372,7 @@ main(int argc, char** argv)
     sigaddset(&stopSignals, SIGTERM);
     pthread_sigmask(SIG_BLOCK, &stopSignals, NULL);
     rt_log_init("breaker");
+    rt_lock_memory();
     rt_log(SLOG2_INFO, "breaker: starting pid %d uid %d, GOOSE on %s, MMS port %d", (int) getpid(),
            (int) getuid(), ifName, tcpPort);
 
@@ -363,26 +404,33 @@ main(int argc, char** argv)
     }
     rt_log(SLOG2_INFO, "breaker: MMS server listening on port %d, breaker CLOSED", tcpPort);
 
-    GooseReceiver rx = GooseReceiver_create();
+    rx = GooseReceiver_create();
     GooseReceiver_setInterfaceId(rx, ifName);
     GooseSubscriber sub = GooseSubscriber_create(TRIP_GO_CB_REF, NULL);
     GooseSubscriber_setDstMac(sub, (uint8_t*) TRIP_DST_MAC);
     GooseSubscriber_setAppId(sub, TRIP_APP_ID);
     GooseSubscriber_setListener(sub, onGoose, NULL);
     GooseReceiver_addSubscriber(rx, sub);
-    GooseReceiver_start(rx);
-    if (!GooseReceiver_isRunning(rx)) {
-        rt_log(SLOG2_ERROR, "breaker: cannot start GOOSE receiver on %s", ifName);
+    EthernetSocket sock = GooseReceiver_startThreadless(rx);
+    if (sock == NULL) {
+        rt_log(SLOG2_ERROR, "breaker: cannot open GOOSE input %s", ifName);
         IedServer_stop(server);
         return 2;
     }
     rt_log(SLOG2_INFO, "breaker: subscribed to %s appId 0x%04x on %s", TRIP_GO_CB_REF, TRIP_APP_ID, ifName);
 
-    pthread_t th;
+    pthread_t th, rxTh;
     int rc = rt_start_fifo_thread(&th, fifoPrio, supervisionThread, NULL);
+    if (rc == 0) {
+        rc = rt_start_fifo_thread(&rxTh, fifoPrio, gooseRxThread, sock);
+        if (rc != 0) {
+            running = 0;
+            pthread_join(th, NULL);
+        }
+    }
     if (rc != 0) {
         rt_log(SLOG2_ERROR, "breaker: cannot start SCHED_FIFO thread at prio %d: %s", fifoPrio, strerror(rc));
-        GooseReceiver_stop(rx);
+        GooseReceiver_stopThreadless(rx);
         IedServer_stop(server);
         return 4;
     }
@@ -392,7 +440,8 @@ main(int argc, char** argv)
     running = 0;
 
     pthread_join(th, NULL);
-    GooseReceiver_stop(rx);
+    pthread_join(rxTh, NULL);
+    GooseReceiver_stopThreadless(rx);
     pthread_mutex_lock(&lock);
     rt_log(SLOG2_INFO,
            "breaker: SUMMARY messages=%u sequenceErrors=%u publisherRestarts=%u alarms=%d "

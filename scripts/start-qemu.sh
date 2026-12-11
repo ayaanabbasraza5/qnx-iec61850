@@ -3,6 +3,8 @@
 # with user-mode networking (no root needed):
 #   host 127.0.0.1:$SSH_PORT -> guest tcp/22 (ssh), host 127.0.0.1:$MMS_PORT -> guest tcp/102 (MMS)
 # Options (env): GUEST=a|b                 which guest (see env.sh; b uses its own disk copy)
+#                IMAGE=dev|prod           prod: boot $WORK/vm-prod-$GUEST (no sshd); wait for the
+#                                         boot-done line on the serial console instead of ssh
 #                EXTRA_FWD="hostfwd=..."  extra forwards
 #                PCAP=/path/file.pcap     record all traffic of the user-mode NIC (QEMU filter-dump)
 #                GOOSE_NET="mcast=..."    add a 2nd NIC (guest vtnet1) on a QEMU socket network
@@ -38,9 +40,17 @@ qemu-system-x86_64 "${ACCEL[@]}" -smp "$VM_CPUS" -m "$VM_RAM" \
     -netdev "$NET" -device virtio-net-pci,netdev=net0 "${DUMP[@]}" "${NIC2[@]}" \
     -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
     -kernel "$OUT/ifs.bin" -display none -serial file:"$ST/console.log" \
-    -monitor none -pidfile "$ST/qemu.pid" -daemonize
+    -monitor unix:"$ST/monitor.sock",server,nowait -pidfile "$ST/qemu.pid" -daemonize
 
 echo "QEMU guest $GUEST started (pid $(cat "$ST/qemu.pid")); console log: $ST/console.log${PCAP:+; pcap: $PCAP}${GOOSE_PCAP:+; goose pcap: $GOOSE_PCAP}"
+if [ "$IMAGE" = prod ]; then
+    echo -n "Waiting for the boot-done line on the console"
+    for _ in $(seq 1 90); do
+        if grep -q 'qnx-iec61850: boot done' "$ST/console.log" 2>/dev/null; then echo " ready"; exit 0; fi
+        echo -n .; sleep 2
+    done
+    echo " timed out; see $ST/console.log"; exit 1
+fi
 echo -n "Waiting for ssh on port $SSH_PORT"
 for _ in $(seq 1 90); do
     if ssh "${SSH_OPTS[@]}" root@127.0.0.1 true 2>/dev/null; then echo " ready"; exit 0; fi

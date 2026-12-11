@@ -14,6 +14,7 @@
 ## Review stage (started 2026-12-11)
 Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, S2, S6, T5, then stretch items. Each item's result is in DECISIONS.md.
 - **0. Licence.** Done. QNX non-commercial licence v7 clause 4.6(i) confirmed; no measured times are published (`evidence/qnx-licence-check.txt`, `scripts/notime.py`). Disclaimer at the top of README and in every program's start-up log.
+- **A. Trip path priority.** Done. Relay sends the trip before logging; breaker receives in its own SCHED_FIFO 40 thread (threadless receiver); guard at SCHED_FIFO 40 with its BPF pulse at 40; mlockall in all three (no-op on 8.0, needs mem_lock). Evidence: `evidence/trip-priorities.txt`, `evidence/relay-trip.txt`.
 
 ## Licence: what the user should know
 - History: older commits on the public GitHub repo still contain measured times (restart and gap figures, send offsets, slog2 and tshark time columns, real pcap times). Options: (a) leave history as is and rely on the current files; (b) ask BlackBerry or the hackathon organisers for written approval under 4.6(i), which also settles the pass/fail question; (c) rewrite history (git filter-repo over evidence/ and README, then force-push) and ask GitHub support to purge cached views; this breaks existing clones and links. Nothing was rewritten.
@@ -23,6 +24,9 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - Disclaimer line at the top: "Demonstration only. Not for use in a real substation or any safety-related system."
 - Licence: no measured times; tests are pass/fail against configured thresholds. Evidence: `evidence/qnx-licence-check.txt`. Tool: `scripts/notime.py` (fix, check). Limit: pcap capture times are the frame number, not real time; GOOSE header t and UtcTime values inside frames are real.
 - The 20 ms relay setting is a definite-time pickup delay (configured), not a measurement.
+- Trip path at one priority: relay protection thread, goose_guard on both guests and the breaker's goose-rx thread all at SCHED_FIFO 40 while a trip is active (`evidence/trip-priorities.txt`). The library's MMS threads stay at 10. Limit: io-sock's receive path runs at its own priority.
+- Fast GOOSE retransmission after a state change: 10, 20, 40 ... 640 ms, then the 1000 ms heartbeat (configured, follows the IEC 61850-8-1 idea; not measured).
+- mlockall() is called but is a no-op on QNX 8.0 (all memory is locked); it needs the mem_lock ability in the policy.
 
 ## Known limits
 - The root ssh login (`user_root_t`) can open `/dev/bpf`: it needs io-sock for ssh, io-sock serves `/dev/bpf` on the same channel (secpolcompile refuses a separate channel type), and root passes the ACL. Only a root process without a channel to io-sock (`intruder_t`) is refused.

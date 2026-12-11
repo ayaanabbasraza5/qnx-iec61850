@@ -5,11 +5,17 @@ VM_DIR="$WORK/vm"                 # mkqnximage output (not in git)
 SSH_KEY="$WORK/ssh/id_ed25519"    # dedicated key for the guest (not in git)
 # GUEST=a (default) is the main guest (mkqnximage output); GUEST=b is a second guest
 # that boots the same kernel image from its own copy of the disk ($WORK/vm-b).
+# IMAGE=prod boots the production images instead ($WORK/vm-prod-a, $WORK/vm-prod-b,
+# built by scripts/build-image.sh prod-a|prod-b): no sshd, slm starts the programs at boot.
 GUEST="${GUEST:-a}"
+IMAGE="${IMAGE:-dev}"
+if [ "$IMAGE" = prod ]; then
+    VM_DIR="$WORK/vm-prod-$GUEST"; STATE_DIR="${STATE_DIR:-$VM_DIR/output}"
+fi
 if [ "$GUEST" = b ]; then
-    SSH_PORT="${SSH_PORT:-2223}"; MMS_PORT="${MMS_PORT:-10103}"; STATE_DIR="$WORK/vm-b"
+    SSH_PORT="${SSH_PORT:-2223}"; MMS_PORT="${MMS_PORT:-10103}"; STATE_DIR="${STATE_DIR:-$WORK/vm-b}"
 else
-    SSH_PORT="${SSH_PORT:-2222}"; MMS_PORT="${MMS_PORT:-10102}"; STATE_DIR="$VM_DIR/output"
+    SSH_PORT="${SSH_PORT:-2222}"; MMS_PORT="${MMS_PORT:-10102}"; STATE_DIR="${STATE_DIR:-$VM_DIR/output}"
 fi
 # SSH_PORT: host port -> guest :22; MMS_PORT: host port -> guest :102 (MMS)
 # STATE_DIR: raw disk (disk-qemu), qemu.pid and console.log of this guest

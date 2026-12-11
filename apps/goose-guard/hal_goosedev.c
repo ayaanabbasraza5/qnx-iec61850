@@ -7,6 +7,12 @@
  * the device, e.g. GoosePublisher_create(&cp, "/dev/goose").
  * The program then needs no access to /dev/bpf at all.
  *
+ * Guard restarts: when goose_guard dies, the kernel breaks the connection and
+ * read()/write()/poll() on the old descriptor fail. The socket then reopens
+ * the device by path (on the next send, read or wait), so the relay and the
+ * breaker keep working after slm restarts the guard. goosedev_reopen_count()
+ * lets the program log it. A frame sent while the guard is down is lost.
+ *
  * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include <errno.h>
@@ -20,10 +26,64 @@
 
 #include "hal_ethernet.h"
 #include "goose_dev.h"
+#include "hal_goosedev.h"
 
 struct sEthernetSocket {
-    int fd;
+    int  fd;            /* -1 while the device is gone */
+    int  oflags;
+    char path[64];
 };
+
+static volatile unsigned reopenCount;
+
+unsigned
+goosedev_reopen_count(void)
+{
+    return reopenCount;
+}
+
+/* Errors that mean the connection to the guard is gone (not EINVAL or EAGAIN,
+ * which the guard returns for a refused frame or a full queue). */
+static bool
+connectionLost(int err)
+{
+    return err == EBADF || err == ESRCH || err == ENXIO || err == ENODEV || err == EPIPE || err == ENOTCONN;
+}
+
+static bool
+reopen(EthernetSocket s)
+{
+    if (s->fd != -1)
+        close(s->fd);
+    s->fd = open(s->path, s->oflags);
+    if (s->fd == -1)
+        return false;
+    reopenCount++;
+    return true;
+}
+
+int
+goosedev_wait_readable(EthernetSocket s, int timeoutMs)
+{
+    if (s == NULL)
+        return -1;
+    if (s->fd == -1 && !reopen(s)) {
+        usleep((useconds_t) timeoutMs * 1000u);
+        return 0;
+    }
+    struct pollfd p = { .fd = s->fd, .events = POLLIN, .revents = 0 };
+    int n = poll(&p, 1, timeoutMs);
+    if (n == -1) {
+        if (connectionLost(errno))
+            reopen(s);
+        return 0;
+    }
+    if (n > 0 && (p.revents & (POLLERR | POLLHUP | POLLNVAL))) {
+        reopen(s);
+        return 0;
+    }
+    return n;
+}
 
 struct sEthernetHandleSet {
     struct pollfd* fds;
@@ -101,7 +161,10 @@ Ethernet_createSocket(const char* interfaceId, uint8_t* destAddress)
 {
     /* The library passes a destination address for a publisher and NULL for
      * a receiver, so each side asks only for the access it uses. */
-    int fd = open(interfaceId, (destAddress ? O_WRONLY : O_RDONLY) | O_NONBLOCK);
+    int oflags = (destAddress ? O_WRONLY : O_RDONLY) | O_NONBLOCK;
+    if (strlen(interfaceId) >= sizeof(((struct sEthernetSocket*) 0)->path))
+        return NULL;
+    int fd = open(interfaceId, oflags);
     if (fd == -1)
         return NULL;
     EthernetSocket s = malloc(sizeof(*s));
@@ -110,6 +173,8 @@ Ethernet_createSocket(const char* interfaceId, uint8_t* destAddress)
         return NULL;
     }
     s->fd = fd;
+    s->oflags = oflags;
+    strcpy(s->path, interfaceId);
     return s;
 }
 
@@ -117,7 +182,8 @@ void
 Ethernet_destroySocket(EthernetSocket ethSocket)
 {
     if (ethSocket) {
-        close(ethSocket->fd);
+        if (ethSocket->fd != -1)
+            close(ethSocket->fd);
         free(ethSocket);
     }
 }
@@ -125,8 +191,15 @@ Ethernet_destroySocket(EthernetSocket ethSocket)
 void
 Ethernet_sendPacket(EthernetSocket ethSocket, uint8_t* buffer, int packetSize)
 {
-    if (ethSocket)
-        (void) write(ethSocket->fd, buffer, (size_t) packetSize);
+    if (ethSocket == NULL)
+        return;
+    if (ethSocket->fd == -1 && !reopen(ethSocket))
+        return;
+    if (write(ethSocket->fd, buffer, (size_t) packetSize) == -1 && connectionLost(errno)) {
+        /* The guard was restarted: reopen and send this frame once more. */
+        if (reopen(ethSocket))
+            (void) write(ethSocket->fd, buffer, (size_t) packetSize);
+    }
 }
 
 /* The guard delivers GOOSE frames only, so mode, multicast address and
@@ -157,7 +230,11 @@ Ethernet_receivePacket(EthernetSocket ethSocket, uint8_t* buffer, int bufferSize
 {
     if (ethSocket == NULL)
         return 0;
+    if (ethSocket->fd == -1 && !reopen(ethSocket))
+        return 0;
     ssize_t n = read(ethSocket->fd, buffer, (size_t) bufferSize);
+    if (n == -1 && connectionLost(errno))
+        reopen(ethSocket);
     return n > 0 ? (int) n : 0;
 }
 

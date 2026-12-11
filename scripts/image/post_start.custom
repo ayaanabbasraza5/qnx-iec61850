@@ -1,0 +1,14 @@
+# post_start.custom for the production image (copied into local/snippets by
+# scripts/build-image.sh). Runs as root at the end of the boot script.
+# Output goes to the serial console, which QEMU writes to console.log on the host.
+echo "---> qnx-iec61850: Demonstration only. Not for use in a real substation or any safety-related system."
+ifconfig vtnet1 up
+echo "---> qnx-iec61850: starting slm (/data/demo/slm.xml)"
+on -T slm_t /data/demo/slm -R 20/min /data/demo/slm.xml &
+waitfor /dev/goose 20
+echo "---> qnx-iec61850: boot-time security check (net_probe)"
+echo "net_probe as root, type intruder_t:"
+on -T intruder_t /data/demo/net_probe
+echo "net_probe as uid 1102 (the relay's uid), type relay_t:"
+on -T relay_t -u 1102:1100 /data/demo/net_probe
+echo "---> qnx-iec61850: boot done"
