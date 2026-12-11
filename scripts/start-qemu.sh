@@ -2,14 +2,20 @@
 # Boot the mkqnximage QNX image in QEMU (KVM if available) in the background,
 # with user-mode networking (no root needed):
 #   host 127.0.0.1:$SSH_PORT -> guest tcp/22 (ssh), host 127.0.0.1:$MMS_PORT -> guest tcp/102 (MMS)
-# Options (env): EXTRA_FWD="hostfwd=..."  extra forwards
-#                PCAP=/path/file.pcap     record all guest NIC traffic (QEMU filter-dump)
+# Options (env): GUEST=a|b                 which guest (see env.sh; b uses its own disk copy)
+#                EXTRA_FWD="hostfwd=..."  extra forwards
+#                PCAP=/path/file.pcap     record all traffic of the user-mode NIC (QEMU filter-dump)
+#                GOOSE_NET="mcast=..."    add a 2nd NIC (guest vtnet1) on a QEMU socket network
+#                GOOSE_MAC=52:54:00:..    MAC of that NIC
+#                GOOSE_PCAP=/path.pcap    record all traffic of the 2nd NIC (QEMU filter-dump)
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 OUT="$VM_DIR/output"
+ST="$STATE_DIR"
 [ -f "$OUT/ifs.bin" ] || { echo "No image; run scripts/build-image.sh"; exit 1; }
-if [ -f "$OUT/qemu.pid" ] && kill -0 "$(cat "$OUT/qemu.pid")" 2>/dev/null; then
-    echo "QEMU already running (pid $(cat "$OUT/qemu.pid"))"; exit 0
+[ -f "$ST/disk-qemu.vmdk" ] || { echo "No disk in $ST (guest b: run scripts/make-guest-b.sh)"; exit 1; }
+if [ -f "$ST/qemu.pid" ] && kill -0 "$(cat "$ST/qemu.pid")" 2>/dev/null; then
+    echo "QEMU guest $GUEST already running (pid $(cat "$ST/qemu.pid"))"; exit 0
 fi
 
 ACCEL=(-cpu max)
@@ -17,18 +23,23 @@ ACCEL=(-cpu max)
 NET="user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22,hostfwd=tcp:127.0.0.1:${MMS_PORT}-:102${EXTRA_FWD:+,$EXTRA_FWD}"
 DUMP=()
 [ -n "${PCAP:-}" ] && DUMP=(-object "filter-dump,id=dump0,netdev=net0,file=$PCAP")
+NIC2=()
+if [ -n "${GOOSE_NET:-}" ]; then
+    NIC2=(-netdev "socket,id=net1,$GOOSE_NET" -device "virtio-net-pci,netdev=net1${GOOSE_MAC:+,mac=$GOOSE_MAC}")
+    [ -n "${GOOSE_PCAP:-}" ] && NIC2+=(-object "filter-dump,id=dump1,netdev=net1,file=$GOOSE_PCAP")
+fi
 
 qemu-system-x86_64 "${ACCEL[@]}" -smp "$VM_CPUS" -m "$VM_RAM" \
-    -drive file="$OUT/disk-qemu.vmdk",if=ide,id=drv0 \
-    -netdev "$NET" -device virtio-net-pci,netdev=net0 "${DUMP[@]}" \
+    -drive file="$ST/disk-qemu.vmdk",if=ide,id=drv0 \
+    -netdev "$NET" -device virtio-net-pci,netdev=net0 "${DUMP[@]}" "${NIC2[@]}" \
     -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
-    -kernel "$OUT/ifs.bin" -display none -serial file:"$OUT/console.log" \
-    -monitor none -pidfile "$OUT/qemu.pid" -daemonize
+    -kernel "$OUT/ifs.bin" -display none -serial file:"$ST/console.log" \
+    -monitor none -pidfile "$ST/qemu.pid" -daemonize
 
-echo "QEMU started (pid $(cat "$OUT/qemu.pid")); console log: $OUT/console.log${PCAP:+; pcap: $PCAP}"
+echo "QEMU guest $GUEST started (pid $(cat "$ST/qemu.pid")); console log: $ST/console.log${PCAP:+; pcap: $PCAP}${GOOSE_PCAP:+; goose pcap: $GOOSE_PCAP}"
 echo -n "Waiting for ssh on port $SSH_PORT"
 for _ in $(seq 1 90); do
     if ssh "${SSH_OPTS[@]}" root@127.0.0.1 true 2>/dev/null; then echo " ready"; exit 0; fi
     echo -n .; sleep 2
 done
-echo " timed out; see $OUT/console.log"; exit 1
+echo " timed out; see $ST/console.log"; exit 1

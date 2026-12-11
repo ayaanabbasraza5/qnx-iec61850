@@ -27,3 +27,11 @@ Goal: port libiec61850 (IEC 61850 MMS + GOOSE, GPLv3) to QNX 8.0 x86_64, run und
 ## Docs
 - `docs/DECISIONS.md`: short dated decisions log.
 - `docs/HANDOFF.md`: current status and next steps; update at the end of each session.
+
+## Writing style
+Applies to everything a person reads: README, docs, patch notes, commit messages, the Devpost write-up, code comments, the video script.
+- Write like a competent engineer writing by hand: professional, clear, plain.
+- Short sentences, active voice, simple words. Concrete facts and numbers, backed by files in `evidence/`.
+- No hype or marketing words (e.g. "revolutionary", "seamless", "cutting-edge", "robust", "leverage", "unlock", "game-changing", "delve").
+- No emojis, no exclamation marks, no filler openings, no closing summaries.
+- Say plainly what does not work yet and what was not tested.

@@ -12,3 +12,7 @@
 - 2026-12-11: Capture MMS with QEMU filter-dump on the guest NIC (no root; host dumpcap has no capture rights). The evidence pcap keeps only tcp/102.
 - 2026-12-11: GitHub repo ayaanabbasraza5/qnx-iec61850 is the remote. Its initial commit (GPL-3.0 LICENSE, README) was merged into our history; LICENSE is kept byte-identical so GitHub shows GPL-3.0. Commit identity uses the GitHub noreply address. Push at each working milestone.
 - 2026-12-11: GOOSE on QNX uses the upstream BSD BPF Ethernet HAL with two fixes (patches 0005, 0006) instead of a new QNX-specific HAL. The BPF filter fix (802.1Q tagged frames) applies to all BSDs, so it is an upstream candidate.
+- 2026-12-11: Two-guest GOOSE network is `-netdev socket,mcast=230.0.0.1:12345,localaddr=127.0.0.1` (no root, more guests can join later). Guest B boots the same kernel image from a copy of guest A's disk ($WORK/vm-b); 1 GB RAM each.
+- 2026-12-11: The committed GOOSE pcap is the capture of guest B's NIC (what the subscriber received). filter-dump on guest A records every frame twice, because the host multicast socket loops A's own frames back to A.
+- 2026-12-11: The upstream GOOSE publisher example never changes state, so stNum never moves. We added our own small demo programs (apps/goose-demo) that send two state changes with the 8-1 repeat pattern and check stNum/sqNum on receipt. They are test tools, not the relay application.
+- 2026-12-11: Writing style rule added to CLAUDE.md (plain, factual, no marketing words; state what is not done or not tested).
