@@ -14,3 +14,5 @@ logs/
 .qnx/
 id_*
 !id_*.pub
+# Keys made at test or build time (GOOSE authentication)
+*.key

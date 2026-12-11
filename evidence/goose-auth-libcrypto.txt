@@ -1,0 +1,27 @@
+# Design-stage check for docs/GOOSE_AUTH.md: HMAC-SHA256 from the QNX SDP's OpenSSL libcrypto under the security policy.
+# A throwaway program (not in the repository) links libcrypto.so.3 from the SDP, computes RFC 4231 test case 2
+# with HMAC(EVP_sha256(), ...), compares with CRYPTO_memcmp, then tries to read a 32-byte key file.
+# Development image built from main (policy/secpol.txt enforced, unchanged). Key file: owner 1101, group 0, mode 400.
+# libcrypto.so.3 is already in the IFS of the dev and both production images (proc/boot/libcrypto.so.3).
+
+-r--------  1 1101 root 32 202
+--- as goose_guard_t uid 1101:1100
+OpenSSL 3.0.22 25 Aug 2026 (runtime: OpenSSL 3.0.22 25 Aug 2026)
+RFC 4231 case 2: len 32, match
+key file /data/demo/goose.key: read 32 bytes
+exit 0
+--- as relay_t uid 1102:1100
+OpenSSL 3.0.22 25 Aug 2026 (runtime: OpenSSL 3.0.22 25 Aug 2026)
+RFC 4231 case 2: len 32, match
+open /data/demo/goose.key: Permission denied
+exit 2
+--- as breaker_t uid 1103:1100
+OpenSSL 3.0.22 25 Aug 2026 (runtime: OpenSSL 3.0.22 25 Aug 2026)
+RFC 4231 case 2: len 32, match
+open /data/demo/goose.key: Permission denied
+exit 2
+--- slog2 lines naming secpol or hmac_test:
+0
+
+# Result: the guard's type and uid can use libcrypto and read the key with the policy as it is on main
+# (no new ability needed, no secpol line in slog2). The relay's and breaker's uids cannot read the key file.

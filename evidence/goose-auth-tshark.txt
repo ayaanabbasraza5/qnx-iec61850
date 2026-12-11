@@ -1,0 +1,89 @@
+# Design-stage check for docs/GOOSE_AUTH.md: how tshark shows a GOOSE frame with the authentication extension.
+# Frames built by hand on the host by scripts/inject/goose_auth_sample.py (nothing sent to a network).
+# Key: 32 random bytes made at test time in $QNX_WORK/goose-auth/test.key (not in git).
+# Capture times are the frame number; the GOOSE header time t is a fixed value.
+# TShark (Wireshark) 4.6.9.
+
+$ scripts/inject/goose_auth_sample.py make $QNX_WORK/goose-auth/test.key evidence/goose-auth-sample.pcap
+wrote 7 frames to evidence/goose-auth-sample.pcap (plain 151 bytes, with extension 207 bytes)
+(a second run gives the same bytes)
+
+# Frames: 1 plain; 2 the design (56-byte extension after the APDU, Length does not count it,
+# Reserved1 low byte = extension length, Reserved2 = CRC); 3 Length counts the extension;
+# 4 Reserved fields zero; 5 as 2 with the simulation bit of Reserved1 set; 6 wrong key; 7 one APDU byte changed.
+
+$ scripts/inject/goose_auth_sample.py verify $QNX_WORK/goose-auth/test.key evidence/goose-auth-sample.pcap
+frame 1: dropped (no extension (Reserved1 length byte is 0))
+frame 2: accepted (MAC ok)
+frame 3: dropped (extension length wrong or outside the frame)
+frame 4: dropped (no extension (Reserved1 length byte is 0))
+frame 5: accepted (MAC ok)
+frame 6: dropped (MAC does not match)
+frame 7: dropped (MAC does not match)
+
+$ tshark -r evidence/goose-auth-sample.pcap -T fields -E header=y -e frame.number -e frame.len -e goose.length -e goose.reserve1 -e goose.reserve1.s_bit -e goose.reserve2 -e goose.stNum -e goose.sqNum -e goose.boolean -e goose.numDatSetEntries -e vlan.trailer -e _ws.malformed -e _ws.expert.message
+frame.number	frame.len	goose.length	goose.reserve1	goose.reserve1.s_bit	goose.reserve2	goose.stNum	goose.sqNum	goose.boolean	goose.numDatSetEntries	vlan.trailer	_ws.malformed	_ws.expert.message
+1	151	133	0x0000	False	0x0000	7	0	True	4			
+2	207	133	0x0038	False	0xaf98	7	0	True	4	3036a43480010181040000000082010084040000000185200578e2a81f1081f3ef21092570f51842215b23c69f4c4bb236575401c660e9f6		
+3	207	189	0x0038	False	0xeff4	7	0	True	4			Internal error, zero-byte GOOSE PDU
+4	207	133	0x0000	False	0x0000	7	0	True	4	3036a43480010181040000000082010084040000000185209d01ed2aa93f70c5fd27bae601d94928170f3b6cf40fe2594ac1c99e46f5db0b		
+5	207	133	0x8038	True	0x2354	7	0	True	4	3036a4348001018104000000008201008404000000018520258ee335e09d0e76c770b62bedc80d76ace2505ea1f153dfa0b6a69072eb806c		Invalid GOOSE: S bit set and Simulation attribute clear
+6	207	133	0x0038	False	0xaf98	7	0	True	4	3036a4348001018104000000008201008404000000018520409f8854e6aaa8bea14a629f0d597ff709f939ab7329b34b29fcaafbf2a3d362		
+7	207	133	0x0038	False	0xaf98	7	0	True	4	3036a43480010181040000000082010084040000000185200578e2a81f1081f3ef21092570f51842215b23c69f4c4bb236575401c660e9f6		
+
+# Frame 2 in full (the header time t and the UtcTime data value lines are left out):
+$ tshark -r evidence/goose-auth-sample.pcap -Y frame.number==2 -V
+Ethernet II, Src: 02:00:00:00:be:ef (02:00:00:00:be:ef), Dst: IecTc57_01:00:30 (01:0c:cd:01:00:30)
+    Destination: IecTc57_01:00:30 (01:0c:cd:01:00:30)
+        .... ..0. .... .... .... .... = LG bit: Globally unique address (factory default)
+        .... ...1 .... .... .... .... = IG bit: Group address (multicast/broadcast)
+    Source: 02:00:00:00:be:ef (02:00:00:00:be:ef)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: 802.1Q Virtual LAN (0x8100)
+    [Stream index: 0]
+802.1Q Virtual LAN, PRI: 4, DEI: 0, ID: 0
+    100. .... .... .... = Priority: Video, < 100ms latency and jitter (4)
+    ...0 .... .... .... = DEI: Ineligible
+    .... 0000 0000 0000 = ID: 0
+    Type: IEC 61850/GOOSE (0x88b8)
+    Trailer: 3036a43480010181040000000082010084040000000185200578e2a81f1081f3ef21092570f51842215b23c69f4c4bb236575401c660e9f6
+GOOSE
+    APPID: 0x3001 (12289)
+    Length: 133
+    Reserved 1: 0x0038 (56)
+        0... .... .... .... = Simulated: False
+    Reserved 2: 0xaf98 (44952)
+    goosePdu
+        gocbRef: QNXRelayA/LLN0$GO$gcbTrip
+        timeAllowedtoLive: 2000
+        datSet: QNXRelayA/LLN0$dsTrip
+        goID: QNXRelayA_Trip
+        stNum: 7
+        sqNum: 0
+        simulation: False
+        confRev: 1
+        ndsCom: False
+        numDatSetEntries: 4
+        allData: 4 items
+            Data: boolean (3)
+                boolean: True
+            Data: integer (5)
+                integer: 1
+            Data: floating-point (7)
+                float value: 800
+            Data: utc-time (17)
+[BER encoded protocol, to see BER internal fields set protocol BER preferences]
+
+
+# The same frame 2 without its 802.1Q tag (not in the pcap): fields goose.stNum, eth.trailer, expert message
+7	3036a43480010181040000000082010084040000000185200578e2a81f1081f3ef21092570f51842215b23c69f4c4bb236575401	0xc660e9f6	
+
+# Result: frame 2 decodes completely (all goosePdu fields and the four data values), with no
+# malformed mark and no expert message. tshark shows Reserved 1 = 0x0038 (56) and Reserved 2 as
+# plain numbers, and the 56 extension bytes as "Trailer" under the 802.1Q layer (vlan.trailer).
+# It does not decode the extension. Frame 3 (Length counts the extension) decodes the PDU but adds
+# the expert message "Internal error, zero-byte GOOSE PDU", so the design keeps Length = 8 + APDU.
+# Frame 5: tshark reads the top bit of Reserved 1 as the simulation bit and compares it with the PDU.
+# Without the 802.1Q tag the extension is the Ethernet trailer, and tshark takes its last 4 bytes
+# for a frame check sequence.

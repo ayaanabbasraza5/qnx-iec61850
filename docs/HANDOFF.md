@@ -36,6 +36,10 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - **ARM.** Done: `scripts/arm-selftest.sh` 25/25 on aarch64le under QEMU TCG (`evidence/arm-selftest.txt`).
 - **x86_64 images and the new QNX packages.** Unchanged (`evidence/x86-image-compare.txt`). Full tier 3 afterwards (with W1): `scripts/test-all.sh 3` 26/26 (`evidence/test-all.txt`).
 
+## Branch goose-auth (started 2026-12-12)
+- **Design only.** `docs/GOOSE_AUTH.md` on branch `goose-auth`: optional GOOSE message authentication in goose_guard (`-k keyfile`, off by default). Frame layout, algorithm, crypto library and licence, tshark result, build plan (section 5), test plan (section 6), risks and wording for the threat model and README (section 7). Evidence: `evidence/goose-auth-tshark.txt`, `evidence/goose-auth-sample.pcap`, `evidence/goose-auth-libcrypto.txt`. Reference for the byte layout: `scripts/inject/goose_auth_sample.py`.
+- **Not built.** No change to the guard, relay, breaker, library, policy or images. Another person builds from the design; then a review. `main` is not changed until the user decides to merge.
+
 ## Licence: what the user should know
 - History: rewritten on 2026-12-12 (stage H, see DECISIONS): every version of every evidence, README, docs and patch file and every commit message is cleaned of measured times; backup bundle in $QNX_WORK/backup. Old commit ids may stay visible on GitHub by direct URL until GitHub support purges them; clones made before the rewrite still have the old history.
 - Clause 4.2.5 (high-risk applications need BlackBerry's written consent in advance) may apply to a protection relay demo. It is a lab demo with a simulated input, and it carries the disclaimer, but only BlackBerry can say whether that is enough. Asking the organisers settles this too.
