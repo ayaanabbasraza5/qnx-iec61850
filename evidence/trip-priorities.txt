@@ -6,18 +6,18 @@
 # inheritance); the guard's own base priority and its BPF pulse priority are both 40 (-P).
 ## guest A: relay
      pid tid thread name          prio STATE          Blocked                     
- 1048596   1 1                     10r SIGWAITINFO                                
- 1048596   2 2                     10r SIGWAITINFO                                
- 1048596   3 protection            40f RECEIVE        1                           
+ 1130516   1 1                     10r SIGWAITINFO                                
+ 1130516   2 2                     10r SIGWAITINFO                                
+ 1130516   3 protection            40f RECEIVE        1                           
 ## guest A: goose_guard
      pid tid thread name          prio STATE          Blocked                     
-  999445   1 1                     40f RECEIVE        1                           
+ 1081365   1 1                     40f RECEIVE        1                           
 ## guest B: breaker
      pid tid thread name          prio STATE          Blocked                     
- 1032212   1 1                     10r SIGWAITINFO                                
- 1032212   2 2                     10r SIGWAITINFO                                
- 1032212   3 supervision           40f RECEIVE        1                           
- 1032212   4 goose-rx              40f SIGWAITINFO                                
+ 1114132   1 1                     10r SIGWAITINFO                                
+ 1114132   2 2                     10r SIGWAITINFO                                
+ 1114132   3 supervision           40f RECEIVE        1                           
+ 1114132   4 goose-rx              40f SIGWAITINFO                                
 ## guest B: goose_guard
      pid tid thread name          prio STATE          Blocked                     
-  983061   1 1                     40f RECEIVE        1                           
+ 1064981   1 1                     40f RECEIVE        1                           

@@ -4,8 +4,12 @@
  * - Subscribes to the relay's GOOSE trip message (goose_ids.h).
  *   A valid message with trip = true opens the breaker.
  * - The breaker stays open after the trip clears. An MMS client closes it with
- *   a direct control on XCBR1.Pos (ctlVal true = close, false = open). Close is
+ *   a control on XCBR1.Pos (ctlVal true = close, false = open), control model
+ *   select-before-operate with enhanced security: the client must select
+ *   (SBOw) and then operate; an operate without a select is refused. Close is
  *   refused while the last trip message still says trip = true.
+ * - With -a, MMS clients must send the ACSE password from that file
+ *   (mms_auth.c); without TLS it crosses the network in clear text.
  * - GOOSE supervision: a SCHED_FIFO thread wakes on a CLOCK_MONOTONIC timer
  *   pulse every 10 ms. If no valid message arrived within the timeAllowedToLive
  *   (TAL) of the last one, it raises an alarm; the next valid message clears it.
@@ -37,8 +41,9 @@
  *   and comes back (hal_goosedev.c); the receive thread logs it.
  * - Events go to stdout and to the slog2 buffer set "breaker".
  *
- * Usage: breaker [-i iface] [-p tcp_port] [-P prio] [-T]
+ * Usage: breaker [-i iface] [-p tcp_port] [-P prio] [-T] [-a pwfile]
  *   -T  test mode: accept GOOSE messages with the simulation flag; LLN0.Beh = test
+ *   -a  file with the MMS (ACSE) password; default none: no password check
  *
  * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -62,6 +67,7 @@
 #include "mms_value.h"
 
 #include "goose_ids.h"
+#include "mms_auth.h"
 #include "hal_goosedev.h"
 #include "qnx_rt.h"
 
@@ -71,6 +77,7 @@ static const char* ifName = "vtnet1";
 static int tcpPort = 102;
 static int fifoPrio = 40;
 static bool testMode = false;
+static const char* pwFile = NULL;
 static volatile sig_atomic_t running = 1;
 
 static IedServer server;
@@ -118,7 +125,7 @@ buildModel(void)
 
     LogicalNode* xcbr = LogicalNode_create("XCBR1", ld);
     CDC_ENS_create("Beh", (ModelNode*) xcbr, 0);
-    CDC_DPC_create("Pos", (ModelNode*) xcbr, 0, CDC_CTL_MODEL_DIRECT_NORMAL);
+    CDC_DPC_create("Pos", (ModelNode*) xcbr, 0, CDC_CTL_MODEL_SBO_ENHANCED);
     CDC_INS_create("OpCnt", (ModelNode*) xcbr, 0);
 
     LogicalNode* lgos = LogicalNode_create("LGOS1", ld);
@@ -417,9 +424,8 @@ supervisionThread(void* arg)
     return NULL;
 }
 
-/* Runs before the client gets its answer: a refusal here reaches the client as
- * a negative response. (For direct control the operate handler below runs after
- * the response is sent, so it cannot refuse.) */
+/* Runs at select and at operate, before the client gets its answer: a refusal
+ * here reaches the client as a negative response. */
 static CheckHandlerResult
 onCheck(ControlAction action, void* param, MmsValue* ctlVal, bool test, bool interlockCheck)
 {
@@ -472,14 +478,15 @@ int
 main(int argc, char** argv)
 {
     int c;
-    while ((c = getopt(argc, argv, "i:p:P:T")) != -1) {
+    while ((c = getopt(argc, argv, "i:p:P:Ta:")) != -1) {
         switch (c) {
         case 'i': ifName = optarg; break;
         case 'p': tcpPort = atoi(optarg); break;
         case 'P': fifoPrio = atoi(optarg); break;
         case 'T': testMode = true; break;
+        case 'a': pwFile = optarg; break;
         default:
-            fprintf(stderr, "usage: %s [-i iface] [-p tcp_port] [-P prio] [-T]\n", argv[0]);
+            fprintf(stderr, "usage: %s [-i iface] [-p tcp_port] [-P prio] [-T] [-a pwfile]\n", argv[0]);
             return 1;
         }
     }
@@ -521,13 +528,16 @@ main(int argc, char** argv)
     DataObject* doPos = (DataObject*) IedModel_getModelNodeByObjectReference(model, "QNXBreakerB/XCBR1.Pos");
     IedServer_setPerformCheckHandler(server, doPos, onCheck, NULL);
     IedServer_setControlHandler(server, doPos, onControl, NULL);
+    if (pwFile != NULL && mms_auth_install(server, pwFile, "breaker") != 0)
+        return 3;
 
     IedServer_start(server, tcpPort);
     if (!IedServer_isRunning(server)) {
         rt_log(SLOG2_ERROR, "breaker: cannot start MMS server on port %d", tcpPort);
         return 3;
     }
-    rt_log(SLOG2_INFO, "breaker: MMS server listening on port %d, breaker CLOSED", tcpPort);
+    rt_log(SLOG2_INFO, "breaker: MMS server listening on port %d, breaker CLOSED, XCBR1.Pos select-before-operate "
+           "(enhanced security)%s", tcpPort, pwFile ? "" : ", no MMS password (-a not given)");
 
     rx = GooseReceiver_create();
     GooseReceiver_setInterfaceId(rx, ifName);

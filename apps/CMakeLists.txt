@@ -40,7 +40,7 @@ target_compile_options(mmsctl PRIVATE -Wall -Wextra)
 # Ethernet layer is replaced by /dev/goose client code: they never open BPF.
 if(CMAKE_SYSTEM_NAME MATCHES "QNX")
     foreach(app relay breaker)
-        add_executable(${app} relay/${app}.c relay/qnx_rt.c goose-guard/hal_goosedev.c)
+        add_executable(${app} relay/${app}.c relay/qnx_rt.c relay/mms_auth.c goose-guard/hal_goosedev.c)
         target_include_directories(${app} PRIVATE ${IEC_INCLUDES} goose-guard)
         target_link_libraries(${app} PRIVATE ${IEC_LIBS} slog2)
         target_compile_options(${app} PRIVATE -Wall -Wextra)

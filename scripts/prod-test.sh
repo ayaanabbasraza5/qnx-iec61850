@@ -76,11 +76,18 @@ ok "breaker (B) answers MMS: closed, GOOSE supervision healthy" \
    "$(c '[ "$(pos)" = "on (closed)" ] && [ "$(brk read QNXBreakerB/LGOS1.St.stVal ST | val)" = true ]')"
 ok "relay (A) answers MMS: not tripped" "$(c '[ "$(relay read QNXRelayA/PTOC1.Op.general ST | val)" = false ]')"
 R=$(relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 800)
+ok "normal mode (as booted): test input refused" "$(c '[[ "$R" == *failed* ]] && [ "$(relay read QNXRelayA/PTOC1.Op.general ST | val)" = false ]')" "$R"
+R=$(env -u MMS_PASSWORD "$M" 127.0.0.1 10102 read QNXRelayA/PTOC1.Op.general ST 2>&1 || true)
+ok "MMS without the password refused" "$(c '[[ "$R" == *"connect"*"failed"* ]]')" "$R"
+R=$(relay operate QNXRelayA/LLN0.Mod 3)
+ok "relay switched to test mode over MMS (LLN0.Mod = 3)" "$(c '[[ "$R" == *ok* ]]')" "$R"
+R=$(relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 800)
 sleep 0.5
 ok "fault in over MMS (800 A): relay tripped" "$(c '[ "$(relay read QNXRelayA/PTOC1.Op.general ST | val)" = true ]')" "$R"
 ok "breaker opened on the GOOSE trip" "$(c '[ "$(pos)" = "off (open)" ]')"
 relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 100 >/dev/null; sleep 0.5
 brk operate QNXBreakerB/XCBR1.Pos true >/dev/null; sleep 0.3
+relay operate QNXRelayA/LLN0.Mod 1 >/dev/null
 ok "fault cleared, breaker closed over MMS" "$(c '[ "$(pos)" = "on (closed)" ]')"
 sleep 1
 

@@ -19,6 +19,10 @@
 #
 # Protocol fields inside the frames (GOOSE t, UtcTime data values) are left as
 # they are; the decoders do not print them.
+#
+# The text rule also replaces the home directory of whoever runs it with "~",
+# so evidence does not carry a personal path (not a timing rule, but every
+# evidence file passes through here).
 import os
 import re
 import struct
@@ -42,9 +46,14 @@ TEXT_RULES = [
 ]
 
 
+HOME = os.path.expanduser('~').rstrip('/')
+
+
 def strip(s):
     for rx, rep in TEXT_RULES:
         s = rx.sub(rep, s)
+    if len(HOME) > 1:
+        s = re.sub(re.escape(HOME) + r'(?=/|\b)', '~', s)
     return s
 
 

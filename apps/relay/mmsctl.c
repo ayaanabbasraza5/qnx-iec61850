@@ -4,11 +4,19 @@
  * Usage:
  *   mmsctl <host> <port> read  <ref> <FC>                 print one value
  *   mmsctl <host> <port> write <ref> <FC> float|int|bool <value>
- *   mmsctl <host> <port> operate <DO ref> true|false      direct control (ctlVal)
+ *   mmsctl <host> <port> operate <DO ref> true|false|<int>
+ *                     control (ctlVal); selects first (SBOw) when the object's
+ *                     control model is select-before-operate
+ *   mmsctl <host> <port> operate-noselect <DO ref> true|false|<int>
+ *                     operate without a select (negative test for SBO objects)
+ * Password: if the environment variable MMS_PASSWORD is set, mmsctl sends it
+ * as the ACSE password when it opens the association (clear text without TLS).
+ * It is read from the environment so that it does not show in the process list.
  * Examples:
  *   mmsctl 127.0.0.1 10102 write QNXRelayA/GGIO1.SimA.setMag.f SP float 800
  *   mmsctl 127.0.0.1 10103 read  QNXBreakerB/XCBR1.Pos.stVal ST
  *   mmsctl 127.0.0.1 10103 operate QNXBreakerB/XCBR1.Pos true
+ *   mmsctl 127.0.0.1 10102 operate QNXRelayA/LLN0.Mod 3
  * Exit status 0 on success, 1 on usage error, 2 on connect error, 3 on a
  * failed service.
  *
@@ -26,7 +34,8 @@ usage(void)
 {
     fprintf(stderr, "usage: mmsctl <host> <port> read <ref> <FC>\n"
                     "       mmsctl <host> <port> write <ref> <FC> float|int|bool <value>\n"
-                    "       mmsctl <host> <port> operate <DO ref> true|false\n");
+                    "       mmsctl <host> <port> operate|operate-noselect <DO ref> true|false|<int>\n"
+                    "       (MMS_PASSWORD in the environment: ACSE password)\n");
     return 1;
 }
 
@@ -44,6 +53,14 @@ main(int argc, char** argv)
     IedConnection con = IedConnection_create();
     IedConnection_setConnectTimeout(con, 3000);
     IedConnection_setRequestTimeout(con, 3000);
+    char* pw = getenv("MMS_PASSWORD");
+    if (pw != NULL && pw[0] != '\0') {
+        IsoConnectionParameters params = MmsConnection_getIsoConnectionParameters(IedConnection_getMmsConnection(con));
+        AcseAuthenticationParameter auth = AcseAuthenticationParameter_create();
+        AcseAuthenticationParameter_setAuthMechanism(auth, ACSE_AUTH_PASSWORD);
+        AcseAuthenticationParameter_setPassword(auth, pw);
+        IsoConnectionParameters_setAcseAuthenticationParameter(params, auth);
+    }
     IedConnection_connect(con, &err, host, port);
     if (err != IED_ERROR_OK) {
         printf("connect %s:%d failed: %s\n", host, port, IedClientError_toString(err));
@@ -96,19 +113,36 @@ main(int argc, char** argv)
         else
             printf("write %s [%s] = %s ok\n", ref, argv[5], argv[7]);
     }
-    else if (strcmp(cmd, "operate") == 0 && argc == 6) {
+    else if ((strcmp(cmd, "operate") == 0 || strcmp(cmd, "operate-noselect") == 0) && argc == 6) {
         ControlObjectClient ctl = ControlObjectClient_create(ref, con);
         if (ctl == NULL) {
             printf("operate %s failed: control object not found\n", ref);
             rc = 3;
         }
         else {
-            MmsValue* v = MmsValue_newBoolean(strcmp(argv[5], "true") == 0);
-            if (ControlObjectClient_operate(ctl, v, 0))
-                printf("operate %s ctlVal=%s ok\n", ref, argv[5]);
-            else {
-                printf("operate %s ctlVal=%s refused by the server\n", ref, argv[5]);
-                rc = 3;
+            const char* a = argv[5];
+            MmsValue* v = (strcmp(a, "true") == 0 || strcmp(a, "false") == 0)
+                              ? MmsValue_newBoolean(strcmp(a, "true") == 0)
+                              : MmsValue_newIntegerFromInt32(atoi(a));
+            ControlModel model = ControlObjectClient_getControlModel(ctl);
+            bool sbo = (model == CONTROL_MODEL_SBO_NORMAL || model == CONTROL_MODEL_SBO_ENHANCED);
+            bool selected = true;
+            if (sbo && strcmp(cmd, "operate") == 0) {
+                selected = (model == CONTROL_MODEL_SBO_ENHANCED) ? ControlObjectClient_selectWithValue(ctl, v)
+                                                                 : ControlObjectClient_select(ctl);
+                if (!selected) {
+                    printf("select %s ctlVal=%s refused by the server\n", ref, a);
+                    rc = 3;
+                }
+            }
+            if (selected) {
+                if (ControlObjectClient_operate(ctl, v, 0))
+                    printf("operate %s ctlVal=%s ok%s\n", ref, a, sbo && strcmp(cmd, "operate") == 0 ? " (after select)" : "");
+                else {
+                    printf("operate %s ctlVal=%s refused by the server%s\n", ref, a,
+                           sbo && strcmp(cmd, "operate-noselect") == 0 ? " (no select)" : "");
+                    rc = 3;
+                }
             }
             MmsValue_delete(v);
             ControlObjectClient_destroy(ctl);

@@ -1,4 +1,4 @@
-/home/syedayaan/qnx-work/dl/libiec61850-v1.6.2.1.tar.gz: OK
+~/qnx-work/dl/libiec61850-v1.6.2.1.tar.gz: OK
 Applying 0001-cmake-add-QNX-platform.patch
 patching file hal/CMakeLists.txt
 patching file src/CMakeLists.txt
@@ -13,4 +13,4 @@ Applying 0005-hal-ethernet-bsd-cloning-bpf-and-nonblock.patch
 patching file hal/ethernet/bsd/ethernet_bsd.c
 Applying 0006-hal-ethernet-bsd-bpf-filter-accept-vlan-tagged.patch
 patching file hal/ethernet/bsd/ethernet_bsd.c
-Source ready: /home/syedayaan/qnx-work/src/libiec61850-1.6.2.1
+Source ready: ~/qnx-work/src/libiec61850-1.6.2.1

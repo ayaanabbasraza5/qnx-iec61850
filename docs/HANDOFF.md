@@ -18,6 +18,7 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - **1. Device that starts itself.** Done. Two image kinds from `scripts/build-image.sh`: `dev` (root only, random password, key-only ssh; used by the tests) and `prod-a`/`prod-b` (no sshd, qconn or console shell; slm at boot starts goose_guard, waits for `/dev/goose`, then the relay or breaker, and supervises all three). Relay and breaker reopen `/dev/goose` after a guard restart. Production image proved from outside only (console log, MMS, GOOSE capture): `scripts/prod-test.sh` 16/16 (`evidence/prod-test.txt`). Supervision on the dev image: `scripts/supervise-test.sh` 29/29 (`evidence/supervise-test.txt`).
 - **B. Replay and GOOSE firewall.** Done. Before: a replayed trip opened the breaker (`evidence/replay-before.txt`). After: guard and breaker both drop frames that do not move forward; guard allowlist and rate limit on writes; malformed frames counted and dropped; a real trip still works; the forged-frame gap is shown (`evidence/replay-after.txt`, `scripts/replay-test.sh`, `scripts/inject/goose_inject.py`). Demo has a replay step.
 - **S1. GOOSE input checks.** Done. Five rules in the breaker, each with a negative frame in the replay test; LGOS1 NdsCom, SimSt, ConfRevNum. Upstream #603 not confirmed in our source; a VLAN TCI decoding bug found instead and fixed in patch 0007.
+- **S4. MMS access control.** Done. Relay LLN0.Mod (1 on, 3 test); settings and the SimA test input read-only outside test mode; ACSE password on both MMS servers; breaker XCBR1.Pos select-before-operate with enhanced security. `scripts/access-test.sh` 15/15 (`evidence/access-test.txt`).
 
 ## Licence: what the user should know
 - History: older commits on the public GitHub repo still contain measured times (restart and gap figures, send offsets, slog2 and tshark time columns, real pcap times). Options: (a) leave history as is and rely on the current files; (b) ask BlackBerry or the hackathon organisers for written approval under 4.6(i), which also settles the pass/fail question; (c) rewrite history (git filter-repo over evidence/ and README, then force-push) and ask GitHub support to purge cached views; this breaks existing clones and links. Nothing was rewritten.
@@ -36,6 +37,7 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - GOOSE input checks in the breaker: ndsCom, confRev, data set reference, simulation flag, member count/type; LGOS1 NdsCom, SimSt, ConfRevNum (names from the review, not checked against IEC 61850-7-4).
 - Patch 0007: upstream VLAN priority/ID decoding bug in parseGooseMessage(); goose_observer now shows the priority on the wire. Upstream #603 (off-by-one) not found in v1.6.2.1.
 - Host unit test of the guard's header parser with ASan/UBSan, gcc and clang (`scripts/host-tests.sh`).
+- MMS access control: ACSE password on relay and breaker. It crosses the network in clear text: IEC 62351-4 would add TLS and certificate-based authentication, which we did not build; relay settings and test input read-only outside test mode (LLN0.Mod = 3); breaker control select-before-operate with enhanced security. Evidence `evidence/access-test.txt`, `evidence/prod-test.txt` (production image refuses MMS without the password and refuses the test input in normal mode).
 - Boot-time security self-check on the production image: net_probe as root (intruder_t) and as the relay's uid, results on the serial console.
 - Supervision (`evidence/supervise-test.txt`): kill goose_guard, relay or breaker and slm starts it again; relay and breaker keep running through a guard restart and reopen /dev/goose; a trip still opens the breaker after each restart; frames dropped or delayed past the TAL raise the alarm, which clears when frames return. Limits shown by the same test: slm does not detect a hung program (SIGSTOP), and nothing restarts slm itself.
 
@@ -48,6 +50,8 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - Demo uids are numeric and not in `/etc/passwd`.
 - `Ethernet_setMode` and `Ethernet_addMulticastAddress` are empty in the BSD HAL.
 - No GOOSE authentication: a forged frame with higher counters is accepted (replay test shows it).
+- No MMS TLS: the ACSE password crosses the network in clear text. One shared password; no per-user roles.
+- Dev-image tests run the relay in test mode (`-T`) because they inject faults through SimA.
 - Guard A counts the relay's own looped-back frames as rxReplayDropped (QEMU socket network artefact).
 - After `mkqnximage --secpol=...` the image must be rebuilt with `--build` (build-image.sh does this): mkqnximage does not notice a changed policy file.
 - QEMU 8.2 corrupts the `disk-qemu.vmdk` descriptor over many boots; `start-qemu.sh` uses the raw `disk-qemu` file.

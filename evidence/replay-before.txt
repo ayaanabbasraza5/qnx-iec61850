@@ -8,4 +8,4 @@ PASS  real trip: fault cleared, breaker closed over MMS
 PASS  breaker has seen stNum 3 (trip at 2, clear at 3)
       LastStNum=3
 PASS  replayed trip frame (stNum 2 < 3) OPENED the breaker: the vulnerability is real
-      replayed frame stNum 2 sqNum 0 from /home/syedayaan/qnx-work/replay-b.pcap (151 bytes); position after: off (open)
+      replayed frame stNum 2 sqNum 0 from ~/qnx-work/replay-b.pcap (151 bytes); position after: off (open)

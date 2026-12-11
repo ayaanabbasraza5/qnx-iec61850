@@ -1,0 +1,77 @@
+# 2026-12-11 MMS access control, development image
+# relay and breaker started with -a /data/demo/mms.pw; relay in normal mode (no -T).
+# The ACSE password crosses the network in clear text (no TLS).
+
+PASS  relay: no password -> association refused
+      connect 127.0.0.1:10102 failed: connection-rejected
+PASS  relay: wrong password -> association refused
+      connect 127.0.0.1:10102 failed: connection-rejected
+PASS  breaker: no password -> association refused
+      connect 127.0.0.1:10103 failed: connection-rejected
+PASS  breaker: wrong password -> association refused
+      connect 127.0.0.1:10103 failed: connection-rejected
+PASS  with the password: relay in normal mode (LLN0.Mod 1, Beh 1), breaker closed
+      Mod=1 Beh=1
+PASS  normal mode: settings StrVal and OpDlTmms are read-only
+      write QNXRelayA/PTOC1.StrVal.setMag.f [SP] = 100 failed: access-denied | write QNXRelayA/PTOC1.OpDlTmms.setMag.i [SP] = 0 failed: access-denied
+PASS  normal mode: test input SimA refused, relay did not trip
+      write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 failed: access-denied
+PASS  LLN0.Mod = 5 refused (only 1 and 3)
+      operate QNXRelayA/LLN0.Mod ctlVal=5 refused by the server
+PASS  LLN0.Mod = 3: relay in test mode (Beh 3)
+      operate QNXRelayA/LLN0.Mod ctlVal=3 ok; Beh=3
+PASS  test mode: SimA 800 A accepted (virtual secondary injection), relay tripped, breaker opened
+      write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 ok
+PASS  breaker: operate without select refused (SBO with enhanced security), still open
+      operate QNXBreakerB/XCBR1.Pos ctlVal=true refused by the server (no select)
+PASS  breaker: select + operate closed it
+      operate QNXBreakerB/XCBR1.Pos ctlVal=true ok (after select)
+PASS  LLN0.Mod = 1: test input reset to 0 A and read-only again, no trip
+      SimA=0.000000; write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 failed: access-denied
+PASS  relay log: refused writes and associations logged
+PASS  breaker log: refused associations logged
+
+# relay output (guest A)
+Demonstration only. Not for use in a real substation or any safety-related system.
+memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+relay: starting pid 1130516 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
+relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+relay: MMS server listening on port 102, mode ON
+relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay: MMS association refused: no password (1 refused so far)
+relay: MMS association refused: wrong password (2 refused so far)
+relay: MMS write of StrVal refused: settings are read-only outside test mode (LLN0.Mod is not test)
+relay: MMS write of OpDlTmms refused: settings are read-only outside test mode (LLN0.Mod is not test)
+relay: MMS write of SimA refused: the test input is accepted only in test mode (LLN0.Mod is not test)
+relay: LLN0.Mod = 5 refused (only 1 = on and 3 = test)
+relay: mode TEST (LLN0.Mod over MMS)
+relay: MMS write GGIO1.SimA = 800.0 A (threshold 500.0 A)
+relay: START  I=800.0 A > 500.0 A, definite-time delay 20 ms
+relay: TRIP  I=800.0 A > 500.0 A for the set delay of 20 ms (trip #1)
+relay: GOOSE state change sent stNum=2 trip=true
+relay: MMS write GGIO1.SimA = 100.0 A (threshold 500.0 A)
+relay: TRIP CLEARED  I=100.0 A <= 500.0 A
+relay: GOOSE state change sent stNum=3 trip=false
+relay: mode ON (LLN0.Mod over MMS); test input reset to 0 A
+relay: MMS write of SimA refused: the test input is accepted only in test mode (LLN0.Mod is not test)
+relay: stopping, last stNum=3 sqNum=7, GOOSE send errors 0, MMS writes refused 4, associations refused 2
+
+# breaker output (guest B)
+Demonstration only. Not for use in a real substation or any safety-related system.
+memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+breaker: starting pid 1118228 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
+breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
+breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
+breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)
+breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
+breaker: MMS association refused: no password (1 refused so far)
+breaker: MMS association refused: wrong password (2 refused so far)
+breaker: GOOSE state change stNum=2 trip=true current=800.0 A
+breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
+breaker: GOOSE state change stNum=3 trip=false current=100.0 A
+breaker: CLOSED (MMS control)
+breaker: SUMMARY messages=18 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=0 position=closed opCnt=1

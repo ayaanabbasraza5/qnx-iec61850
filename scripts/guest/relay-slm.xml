@@ -6,7 +6,7 @@
 <SLM:system>
   <SLM:component name="relay">
     <SLM:command>/data/demo/relay</SLM:command>
-    <SLM:args>-i /dev/goose</SLM:args>
+    <SLM:args>-i /dev/goose -a /data/demo/mms.pw -T</SLM:args>
     <SLM:user>1102:1100</SLM:user>
     <SLM:type>relay_t</SLM:type>
     <SLM:stdout iomode="a">/data/demo/log/relay.log</SLM:stdout>

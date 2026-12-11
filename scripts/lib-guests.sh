@@ -52,8 +52,14 @@ guests_up() {
 RUN_GUARD="on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1"
 # Guest A's guard lets only the relay's uid write the trip APPID to its multicast address.
 GUARD_A_RULES="-W 1102:0x3001:01:0c:cd:01:00:30"
-RUN_RELAY="on -T relay_t -u 1102:1100 /data/demo/relay -i /dev/goose"
-RUN_BREAKER="on -T breaker_t -u 1103:1100 /data/demo/breaker -i /dev/goose"
+# MMS password: relay and breaker read it from /data/demo/mms.pw (installed by
+# install_apps from $MMS_PW_FILE); mmsctl on the host sends $MMS_PASSWORD (env.sh).
+# The tests inject faults through the relay's test input, which is accepted
+# only in test mode, so RUN_RELAY starts the relay in test mode (-T).
+# RUN_RELAY_NORMAL starts it in normal mode (access-test.sh, slm-a.xml).
+RUN_RELAY_NORMAL="on -T relay_t -u 1102:1100 /data/demo/relay -i /dev/goose -a /data/demo/mms.pw"
+RUN_RELAY="$RUN_RELAY_NORMAL -T"
+RUN_BREAKER="on -T breaker_t -u 1103:1100 /data/demo/breaker -i /dev/goose -a /data/demo/mms.pw"
 RUN_SLM="on -T slm_t /data/demo/slm -R 20/min"   # + /data/demo/slm-a.xml or slm-b.xml
 
 install_apps() {
@@ -62,6 +68,9 @@ install_apps() {
     # Programs readable and executable by all; relay log directory owned by the relay's uid.
     gssh "$g" 'chmod 755 /data/demo /data/demo/*; mkdir -p /data/demo/log;
                chown 0:1100 /data/demo/log; chmod 770 /data/demo/log'
+    # MMS password file: readable by group 1100 (relay and breaker) only.
+    gscp "$g" "$MMS_PW_FILE" root@127.0.0.1:/data/demo/mms.pw
+    gssh "$g" 'chown 0:1100 /data/demo/mms.pw; chmod 440 /data/demo/mms.pw'
 }
 
 start_guard() {

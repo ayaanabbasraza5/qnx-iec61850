@@ -79,8 +79,8 @@ step "$(is "$POS" "off (open)")" "Breaker opened on the GOOSE trip"
 R1=$(brk operate QNXBreakerB/XCBR1.Pos true)
 relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 100 > /dev/null; sleep 0.3
 R2=$(brk operate QNXBreakerB/XCBR1.Pos true)
-OK=$([[ "$R1" == *refused* ]] && [[ "$R2" == *" ok" ]] && echo 0 || echo 1)
-step "$OK" "Close refused while tripped; fault cleared (100 A); operator closed the breaker over MMS"
+OK=$([[ "$R1" == *refused* ]] && [[ "$R2" == *" ok (after select)"* ]] && echo 0 || echo 1)
+step "$OK" "Close refused while tripped; fault cleared (100 A); operator closed the breaker over MMS (select, then operate)"
 
 # Replay: resend the captured trip frame (stNum 2, older than the current 3).
 python3 -I scripts/inject/goose_inject.py replay "$PCAP_B" 2 0 > "$LOGD/replay.log" 2>&1; sleep 0.5

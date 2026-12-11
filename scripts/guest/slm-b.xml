@@ -23,7 +23,7 @@
   <SLM:component name="breaker">
     <SLM:depend state="stateless">goose_guard</SLM:depend>
     <SLM:command>/data/demo/breaker</SLM:command>
-    <SLM:args>-i /dev/goose</SLM:args>
+    <SLM:args>-i /dev/goose -a /data/demo/mms.pw</SLM:args>
     <SLM:user>1103:1100</SLM:user>
     <SLM:type>breaker_t</SLM:type>
     <SLM:stdout iomode="a">/data/demo/log/breaker.log</SLM:stdout>

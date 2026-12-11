@@ -10,16 +10,16 @@ overriding mask for controller 2, vector_base 0
 ---> Mounting file systems
 Path=0 - Intel 82371SB
  target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
-Path=1 - Intel 82371SB---> Mounting file systems
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+---> Mounting file systems
 
- target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
 ---> Starting Networking
 ---> Starting misc
 ---> qnx-iec61850: Demonstration only. Not for use in a real substation or any safety-related system.
 ---> qnx-iec61850: starting slm (/data/demo/slm.xml)
 ---> qnx-iec61850: boot-time security check (net_probe)
 net_probe as root, type intruder_t:
-net_probe: pid 360466 uid 0 gid 0
+net_probe: pid 364562 uid 0 gid 0
 open /dev/bpf O_RDWR: refused (Operation not permitted)
 open /dev/goose O_WRONLY: refused (Operation not permitted)
 net_probe as uid 1102 (the relay's uid), type relay_t:

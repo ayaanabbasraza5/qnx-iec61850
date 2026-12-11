@@ -1,19 +1,21 @@
 # slog2info -b slm (guest A)
-slm.1007637                 high*     0  slm: Component 'goose_guard' (pid 1019927) terminated by uncaught signal 9
-slm.1007637                 high      0  slm: Component 'relay' (pid 1028120) terminated by uncaught signal 9
+slm.1089557                 high*     0  slm: Component 'goose_guard' (pid 1101847) terminated by uncaught signal 9
+slm.1089557                 high      0  slm: Component 'relay' (pid 1110040) terminated by uncaught signal 9
 
 # slog2info -b slm (guest B)
-slm.991253                 high*     0  slm: Component 'goose_guard' (pid 1003543) terminated by uncaught signal 9
-slm.991253                 high      0  slm: Component 'breaker' (pid 1011736) terminated by uncaught signal 9
+slm.1073173                 high*     0  slm: Component 'goose_guard' (pid 1085463) terminated by uncaught signal 9
+slm.1073173                 high      0  slm: Component 'breaker' (pid 1093656) terminated by uncaught signal 9
 
 # /data/demo/log/relay.log (guest A, all relay processes)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-relay: starting pid 1028120 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay: starting pid 1110040 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
-relay: MMS server listening on port 102
+relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+relay: MMS server listening on port 102, mode ON
 relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
 relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay: mode TEST (LLN0.Mod over MMS)
 relay: MMS write GGIO1.SimA = 800.0 A (threshold 500.0 A)
 relay: START  I=800.0 A > 500.0 A, definite-time delay 20 ms
 relay: TRIP  I=800.0 A > 500.0 A for the set delay of 20 ms (trip #1)
@@ -38,11 +40,13 @@ relay: TRIP CLEARED  I=100.0 A <= 500.0 A
 relay: GOOSE state change sent stNum=7 trip=false
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-relay: starting pid 1347606 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay: starting pid 1429526 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
-relay: MMS server listening on port 102
+relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+relay: MMS server listening on port 102, mode ON
 relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
 relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay: mode TEST (LLN0.Mod over MMS)
 relay: MMS write GGIO1.SimA = 800.0 A (threshold 500.0 A)
 relay: START  I=800.0 A > 500.0 A, definite-time delay 20 ms
 relay: TRIP  I=800.0 A > 500.0 A for the set delay of 20 ms (trip #1)
@@ -68,8 +72,9 @@ relay: GOOSE state change sent stNum=7 trip=false
 # /data/demo/log/breaker.log (guest B, all breaker processes)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1011736 uid 1103, GOOSE on /dev/goose, MMS port 102
-breaker: MMS server listening on port 102, breaker CLOSED
+breaker: starting pid 1093656 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
 breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
 breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)
@@ -94,8 +99,9 @@ breaker: GOOSE state change stNum=3 trip=false current=100.0 A
 breaker: CLOSED (MMS control)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1384470 uid 1103, GOOSE on /dev/goose, MMS port 102
-breaker: MMS server listening on port 102, breaker CLOSED
+breaker: starting pid 1466390 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
 breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
 breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)

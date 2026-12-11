@@ -23,7 +23,7 @@
   <SLM:component name="relay">
     <SLM:depend state="stateless">goose_guard</SLM:depend>
     <SLM:command>/data/demo/relay</SLM:command>
-    <SLM:args>-i /dev/goose</SLM:args>
+    <SLM:args>-i /dev/goose -a /data/demo/mms.pw</SLM:args>
     <SLM:user>1102:1100</SLM:user>
     <SLM:type>relay_t</SLM:type>
     <SLM:stdout iomode="a">/data/demo/log/relay.log</SLM:stdout>

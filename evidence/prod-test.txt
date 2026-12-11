@@ -17,6 +17,12 @@ PASS  ssh to the forwarded port 2223 gets no ssh server (connection closed or re
 Connection to 127.0.0.1 port 2223 timed out
 PASS  breaker (B) answers MMS: closed, GOOSE supervision healthy
 PASS  relay (A) answers MMS: not tripped
+PASS  normal mode (as booted): test input refused
+      write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 failed: access-denied
+PASS  MMS without the password refused
+      connect 127.0.0.1:10102 failed: connection-rejected
+PASS  relay switched to test mode over MMS (LLN0.Mod = 3)
+      operate QNXRelayA/LLN0.Mod ctlVal=3 ok
 PASS  fault in over MMS (800 A): relay tripped
       write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 ok
 PASS  breaker opened on the GOOSE trip

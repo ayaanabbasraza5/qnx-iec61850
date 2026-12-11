@@ -29,3 +29,12 @@ SSH_OPTS=(-i "$SSH_KEY" -p "$SSH_PORT" -o StrictHostKeyChecking=no
           -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5)
 SCP_OPTS=(-i "$SSH_KEY" -P "$SSH_PORT" -o StrictHostKeyChecking=no
           -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -O)
+
+# MMS (ACSE) password for the relay and breaker: random, made once, kept in
+# $WORK (not in git). mmsctl reads MMS_PASSWORD from the environment.
+MMS_PW_FILE="$WORK/mms.pw"
+if [ ! -s "$MMS_PW_FILE" ]; then
+    mkdir -p "$WORK"
+    ( umask 077; head -c 18 /dev/urandom | base64 | tr -d '/+=' > "$MMS_PW_FILE" )
+fi
+export MMS_PASSWORD="$(cat "$MMS_PW_FILE")"
