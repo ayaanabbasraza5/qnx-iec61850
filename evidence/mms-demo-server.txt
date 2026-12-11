@@ -1,6 +1,6 @@
 ## QNX process list while the clients ran, then server output
      pid Arguments
-  733204 ../bin/server_example_basic_io 102 
+  737300 ../bin/server_example_basic_io 102 
 QNX qnx-iec61850 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 Using libIEC61850 version 1.6.2
 RCB: EventsBRCB01 event: 9
@@ -13,13 +13,13 @@ Connection opened
 Connection closed
 Connection opened
 Connection closed
+Connection opened
+Connection closed
+Connection opened
+Connection closed
+Connection opened
 RCB: EventsBRCB01 event: 9
 RCB: EventsBRCBPreConf01 event: 9
-Connection opened
-Connection closed
-Connection opened
-Connection closed
-Connection opened
 Connection closed
 Connection opened
 Connection closed

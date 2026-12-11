@@ -47,7 +47,7 @@ install_apps b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" >> "$LO
 { start_guard a; start_guard b; } > "$LOGD/guards.log" 2>&1
 gssh b "exec $RUN_BREAKER" > "$LOGD/breaker.log" 2>&1 &
 BRK=$!
-gssh a "$RUN_SLM < /dev/null > /data/demo/slm.out 2>&1 &"
+gssh a "$RUN_SLM /data/demo/relay-slm.xml < /dev/null > /data/demo/slm.out 2>&1 &"
 sleep 3
 PS=$(gssh a 'pidin -F "%U %_ %N"'; gssh b 'pidin -F "%U %_ %N"')
 OK=1; echo "$PS" | grep -q '1101 goose_guard_t' && echo "$PS" | grep -q '1102 relay_t' && echo "$PS" | grep -q '1103 breaker_t' && OK=0

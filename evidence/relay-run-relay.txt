@@ -1,5 +1,7 @@
 Demonstration only. Not for use in a real substation or any safety-related system.
-relay: starting pid 1052692 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+relay: starting pid 1048596 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
 relay: MMS server listening on port 102
 relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
 relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)

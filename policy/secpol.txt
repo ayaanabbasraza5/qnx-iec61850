@@ -14,7 +14,7 @@
 #   goose_guard_t  uid 1101  goose_guard: the only process that may open /dev/bpf
 #   relay_t        uid 1102  relay: MMS port 102, write /dev/goose
 #   breaker_t      uid 1103  breaker: MMS port 102, read /dev/goose
-#   slm_t          root      slm: starts and restarts the relay
+#   slm_t          root      slm: starts and restarts the guard and the relay (A) or breaker (B)
 #   intruder_t     any       net_probe: no channel to io-sock or the guard
 #   group 1100     owner group of /dev/goose
 
@@ -285,6 +285,7 @@ allow_attach goose_guard_t {
 };
 allow goose_guard_t self:ability {
     nonroot
+    mem_lock   # ADDED: mlockall() (a no-op on QNX 8.0, but the ability is checked)
     pathspace
     prot_exec
     map_fixed
@@ -482,6 +483,7 @@ allow intruder_t self:ability {
 # === Rules for type relay_t ============
 allow relay_t self:ability {
     nonroot
+    mem_lock   # ADDED: mlockall() (a no-op on QNX 8.0, but the ability is checked)
     prot_exec
     map_fixed
     channel_connect:slogger_t,io_sock_t,goose_guard_t
@@ -492,6 +494,7 @@ allow relay_t self:ability {
 # === Rules for type breaker_t ============ (ADDED, recorded on guest B)
 allow breaker_t self:ability {
     nonroot
+    mem_lock   # ADDED: mlockall() (a no-op on QNX 8.0, but the ability is checked)
     prot_exec
     map_fixed
     channel_connect:slogger_t,io_sock_t,goose_guard_t
@@ -504,7 +507,7 @@ allow_attach slm_t {
     /dev/slm
 };
 allow slm_t self:ability {
-    spawn_setuid:1102
+    spawn_setuid:1101-1103   # ADDED 1101 (guard), 1103 (breaker): slm-a.xml / slm-b.xml
     spawn_setgid:1100
     pathspace
     spawn
@@ -514,7 +517,7 @@ allow slm_t self:ability {
     child_newapp
     public_channel
     channel_connect:slogger_t,random_t
-    settypeid:relay_t
+    settypeid:goose_guard_t,relay_t,breaker_t   # ADDED goose_guard_t, breaker_t
 };
 
 # === Rules for type slogger_t ============
@@ -604,6 +607,7 @@ allow user_root_t self:ability {
 allow user_root_t self:ability {
     gain_priv:pathspace,prot_exec,map_fixed,public_channel
     gain_priv:channel_connect,network/privport   # ADDED for settypeid:breaker_t,intruder_t
+    gain_priv:mem_lock   # ADDED: guard, relay and breaker hold mem_lock (mlockall)
 };
 
 # === Mount point permission rules ============

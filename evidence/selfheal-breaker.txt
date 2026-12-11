@@ -1,8 +1,10 @@
 Demonstration only. Not for use in a real substation or any safety-related system.
+memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
 breaker: starting pid 1032212 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS server listening on port 102, breaker CLOSED
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
 breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
+breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)
 breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
 breaker: publisher restarted (stNum 1 -> 1)
 breaker: publisher restarted (stNum 1 -> 1)

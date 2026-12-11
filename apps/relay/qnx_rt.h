@@ -45,6 +45,13 @@ void rt_timer_stop(rt_timer_t* t);
 /* Start fn(arg) in a new SCHED_FIFO thread at priority prio. Returns 0 or errno. */
 int rt_start_fifo_thread(pthread_t* th, int prio, void* (*fn)(void*), void* arg);
 
+/* mlockall(MCL_CURRENT | MCL_FUTURE) and log the result. QNX 8.0 keeps all
+ * process memory locked already, so this documents intent. */
+void rt_lock_memory(void);
+
+/* Name the calling thread (shown by pidin). */
+void rt_name_thread(const char* name);
+
 /* Describe the calling thread's policy and priority, e.g. "SCHED_FIFO prio 40". */
 const char* rt_sched_desc(char* buf, int len);
 

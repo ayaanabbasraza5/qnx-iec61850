@@ -11,6 +11,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/neutrino.h>
 #include <sys/siginfo.h>
 
@@ -149,4 +150,19 @@ rt_sched_desc(char* buf, int len)
              policy == SCHED_FIFO ? "SCHED_FIFO" : policy == SCHED_RR ? "SCHED_RR" : "SCHED_OTHER",
              sp.sched_priority);
     return buf;
+}
+
+void
+rt_lock_memory(void)
+{
+    if (mlockall(MCL_CURRENT | MCL_FUTURE) == -1)
+        rt_log(SLOG2_WARNING, "mlockall failed: %s", strerror(errno));
+    else
+        rt_log(SLOG2_INFO, "memory locked (mlockall MCL_CURRENT|MCL_FUTURE)");
+}
+
+void
+rt_name_thread(const char* name)
+{
+    pthread_setname_np(pthread_self(), name);
 }

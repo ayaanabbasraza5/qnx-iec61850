@@ -34,7 +34,7 @@ start_guard b > /dev/null
 gssh b "exec $RUN_BREAKER" > "$EV/selfheal-breaker.txt" 2>&1 &
 BRK=$!
 sleep 1
-gssh a "rm -f /data/demo/log/relay.log; $RUN_SLM < /dev/null > /data/demo/slm.out 2>&1 &"
+gssh a "rm -f /data/demo/log/relay.log; $RUN_SLM /data/demo/relay-slm.xml < /dev/null > /data/demo/slm.out 2>&1 &"
 sleep 3
 
 {

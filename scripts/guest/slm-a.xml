@@ -1,0 +1,33 @@
+<!-- System Launch Manager (slm) configuration for guest A: goose_guard, then the relay.
+     slm starts goose_guard, waits until /dev/goose exists, then starts the relay,
+     and restarts either one when it dies abnormally (any death not requested
+     through slmctl). The relay depends on the guard "stateless": when the guard
+     restarts, slm leaves the relay running, and the relay reopens /dev/goose
+     itself (apps/goose-guard/hal_goosedev.c).
+     slm restarts processes that exit or die; it does not detect a process that
+     hangs. Nothing restarts slm itself.
+     Used on the development image (started from ssh) and the production image
+     (started at boot by scripts/image/post_start.custom).
+     Start: on -T slm_t /data/demo/slm -R 20/min /data/demo/slm-a.xml -->
+<SLM:system>
+  <SLM:component name="goose_guard">
+    <SLM:command>/data/demo/goose_guard</SLM:command>
+    <SLM:args>-i vtnet1</SLM:args>
+    <SLM:user>1101:1100</SLM:user>
+    <SLM:type>goose_guard_t</SLM:type>
+    <SLM:stdout iomode="a">/data/demo/log/goose_guard.log</SLM:stdout>
+    <SLM:stderr iomode="a">/data/demo/log/goose_guard.log</SLM:stderr>
+    <SLM:waitfor wait="pathname" polltime="50:10000">/dev/goose</SLM:waitfor>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+  <SLM:component name="relay">
+    <SLM:depend state="stateless">goose_guard</SLM:depend>
+    <SLM:command>/data/demo/relay</SLM:command>
+    <SLM:args>-i /dev/goose</SLM:args>
+    <SLM:user>1102:1100</SLM:user>
+    <SLM:type>relay_t</SLM:type>
+    <SLM:stdout iomode="a">/data/demo/log/relay.log</SLM:stdout>
+    <SLM:stderr iomode="a">/data/demo/log/relay.log</SLM:stderr>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+</SLM:system>
