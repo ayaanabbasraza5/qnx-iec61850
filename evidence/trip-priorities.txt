@@ -14,10 +14,10 @@
  1081365   1 1                     40f RECEIVE        1                           
 ## guest B: breaker
      pid tid thread name          prio STATE          Blocked                     
- 1110036   1 1                     10r SIGWAITINFO                                
- 1110036   2 2                     10r SIGWAITINFO                                
- 1110036   3 supervision           40f RECEIVE        1                           
- 1110036   4 goose-rx              40f SIGWAITINFO                                
+ 1114132   1 1                     10r SIGWAITINFO                                
+ 1114132   2 2                     10r SIGWAITINFO                                
+ 1114132   3 supervision           40f RECEIVE        1                           
+ 1114132   4 goose-rx              40f SIGWAITINFO                                
 ## guest B: goose_guard
      pid tid thread name          prio STATE          Blocked                     
- 1060885   1 1                     40f RECEIVE        1                           
+ 1064981   1 1                     40f RECEIVE        1                           

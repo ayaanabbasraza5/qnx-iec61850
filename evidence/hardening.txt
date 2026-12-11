@@ -1,4 +1,4 @@
-# 2026-12-11 hardening of our QNX x86_64 binaries (~/qnx-work/build/apps-qnx, built by scripts/build-apps.sh qnx)
+# 2026-12-11 hardening of our QNX x86_64 binaries (/home/syedayaan/qnx-work/build/apps-qnx, built by scripts/build-apps.sh qnx)
 ## qchecksec (SDP tool)
 RELRO           STACK CANARY       PIE             NX            RPATH           RUNPATH           FORTIFY             FILE
 Full RELRO      Canary found       PIE enabled     NX enabled    RPATH disabled  RUNPATH disabled  FORTIFY unknown     relay

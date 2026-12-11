@@ -8,17 +8,17 @@ overriding mask for controller 2, vector_base 0
 ---> Starting fsevmgr
 ---> Starting devb
 ---> Mounting file systems
----> Mounting file systems
 Path=0 - Intel 82371SB
  target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
 Path=1 - Intel 82371SB
- target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+---> Mounting file systems
+
 ---> Starting Networking
 ---> Starting misc
 ---> qnx-iec61850: Demonstration only. Not for use in a real substation or any safety-related system.
 ---> qnx-iec61850: starting slm (/data/demo/slm.xml)
 ---> qnx-iec61850: supervised programs (pid uid type name)
-  344078          0 slm_t            slm               
+  344079          0 slm_t            slm               
   360466       1104 server_monitor_t server-monitor    
   360467       1101 goose_guard_t    goose_guard       
   368660       1102 relay_t          relay             
