@@ -1,0 +1,28 @@
+# qemu: QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)
+# kvm writable: yes
+# qemu cmdline:
+qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 1G -drive file=/home/syedayaan/qnx-work/vm/output/disk-qemu.vmdk,if=ide,id=drv0 -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 -device virtio-net-pci,netdev=net0 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -kernel /home/syedayaan/qnx-work/vm/output/ifs.bin -display none -serial file:/home/syedayaan/qnx-work/vm/output/console.log -monitor none -pidfile /home/syedayaan/qnx-work/vm/output/qemu.pid -daemonize 
+# boot console:
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+# ---> Starting devb
+---> Mounting file systems
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+---> Starting Networking
+---> Starting sshd
+---> Starting misc
+
+To exit QEMU, type <ctrl>a x
+
+[?7hProcess count:23
+Startup complete
+QNX qnx-iec61850 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64

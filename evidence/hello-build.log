@@ -1,0 +1,13 @@
+# date: 2026-12-11
+# qcc -V
+cc: targets available in /home/syedayaan/qnx800/host/linux/x86_64/etc/qcc:
+	12.2.0,gcc_ntox86_64_gpp
+	12.2.0,gcc_ntoaarch64le
+	12.2.0,gcc_ntox86_64_cxx
+	12.2.0,gcc_ntox86_64	(default)
+	12.2.0,gcc_ntoaarch64le_cxx
+	12.2.0,gcc_ntoaarch64le_gpp
+# compile
++ qcc -Vgcc_ntox86_64 -Wall -O2 -o build/hello gate/hello.c
++ set +x
+build/hello: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=52b98eb7f7c8ceb76f8977bd71d6085a, with debug_info, not stripped

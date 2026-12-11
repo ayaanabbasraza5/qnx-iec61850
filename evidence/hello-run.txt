@@ -1,0 +1,3 @@
+# guest: /tmp/hello
+Hello from QNX! sysname=QNX release=8.0.0 machine=x86pc nodename=qnx-iec61850
+_NTO_VERSION=800
