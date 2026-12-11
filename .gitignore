@@ -1,0 +1,16 @@
+# Built images, binaries and scratch
+build/
+out/
+images/
+*.o
+*.a
+*.so
+*.img
+*.ifs
+*.qcow2
+logs/
+# Secrets / licences
+*.qlic
+.qnx/
+id_*
+!id_*.pub
