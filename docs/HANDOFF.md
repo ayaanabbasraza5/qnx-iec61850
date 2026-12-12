@@ -1,6 +1,6 @@
 # Handoff
 
-## Status (2026-12-11)
+## Status (2026-12-11; later stages below)
 - **Port.** libiec61850 v1.6.2.1 builds for QNX 8.0 x86_64 with upstream CMake, our toolchain file and 6 patches (`patches/README.md`). Self-test 25/25, MMS demo with a Linux client, GOOSE in one guest and between two guests. GitHub `main` has every milestone.
 - **Image.** `scripts/build-image.sh` builds the QEMU image with `--secpol=secure --policy=policy/secpol.txt`. Every test was rerun on this image; all evidence comes from it.
 - **Relay demo (part 1).** `apps/relay/relay.c` on guest A: MMS server on 102, overcurrent logic in a SCHED_FIFO (prio 40) thread woken every 5 ms by a CLOCK_MONOTONIC timer pulse (MsgReceivePulse), trip sent as a GOOSE state change, events in slog2. `apps/relay/breaker.c` on guest B: opens on the trip, closed by an MMS direct control, refuses close while the trip is active. `scripts/relay-test.sh`: 17/17 (`evidence/relay-trip.txt`).
@@ -45,6 +45,17 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - **Main.** Merged into `main` by fast-forward after the final runs and green CI on the branch head (2026-12-12).
 - **Re-review of 7bc1ca9..77e206c (2026-12-12).** Verdict FIX FIRST, one item: nothing showed the replay state file being saved and loaded on the production images. `scripts/prod-test.sh` now reboots production guest B after the trips and checks the console for the "1 APPID(s) loaded" line, no failed save, the relay accepted and a new trip: 33/33 (`evidence/prod-test.txt`, `evidence/prod-console-b-reboot.txt`). Nice-to-have items not done: load the file also when the shared memory kept 0 APPIDs; check the state directory's owner and mode at start-up; stop the writer thread before the key is wiped on SIGTERM; atomics for the two save counters; let `SKIP_BUILD=1 scripts/prod-test.sh` accept "loaded" on already-booted disks.
 
+## Submission stage (2026-12-12)
+- **Re-review fix.** prod-test reboots production guest B and checks the replay state file is loaded: 33/33; auth-test 90/90 afterwards.
+- **Clean-ups.** Pre-rewrite commit ids replaced in DECISIONS, HANDOFF and evidence/x86-image-compare.txt; home path out of evidence/hardening.txt (hardening-check.sh now runs notime.py).
+- **README** rewritten for judges; architecture diagram `docs/img/architecture.svg`.
+- **Web demo** `docs/demo/` (data from `scripts/build-demo-data.py`; CI checks it matches the evidence). **Codelab** `docs/codelab/`. Landing page `docs/index.md`, `docs/_config.yml`. GitHub Pages must be turned on by the user (Settings, Pages, branch main, folder /docs); not yet seen live.
+- **Submission** `submission/` (story, fields, video script, explainer, images from `scripts/make-images.py`). **Upstream drafts** `upstream/` (nothing sent).
+- **Patch 0001** now tests `CMAKE_SYSTEM_NAME STREQUAL "QNX"` (found by building the qnx-ports recipe); libraries byte-identical with our toolchain.
+- **CI.** Failed from a395092 to 5a14d25: the production capture of the 33/33 run was not committed with its decode (fixed in 5a14d25), and gitleaks flagged the evidence hashes in docs/demo/data.json (narrow allowlist added).
+- **Placeholders for the user:** video link and qnx-ports PR link (submission/devpost-fields.md, upstream/qnx-ports/PULL_REQUEST.md, README "QNX ports pull request"); one personal sentence in submission/devpost-story.md (Inspiration); maintainer reporting status in README ("report to the maintainers pending") once the email is sent.
+- **After any test run that rewrites evidence:** rerun `scripts/build-demo-data.py` and `scripts/make-images.py`, and commit the pcap files with their decodes (`git add evidence/`).
+
 ## Codelab to test (docs/codelab/README.md; run in the clean-clone step)
 Checked so far: ethguard.c and ethprobe.c compile with qcc (x86_64, no warnings); codelab-policy.sh output compiles with secpolcompile. Not run on a guest yet. Commands to run as written, in order:
 1. Step 1: `sudo apt install ...` list, `ls -l /dev/kvm`, `source ~/qnx800/qnxsdp-env.sh`, `which mkqnximage secpolcompile`.
@@ -58,7 +69,7 @@ Checked so far: ethguard.c and ethprobe.c compile with qcc (x86_64, no warnings)
 - History: rewritten on 2026-12-12 (stage H, see DECISIONS): every version of every evidence, README, docs and patch file and every commit message is cleaned of measured times; backup bundle in $QNX_WORK/backup. Old commit ids may stay visible on GitHub by direct URL until GitHub support purges them; clones made before the rewrite still have the old history.
 - Clause 4.2.5 (high-risk applications need BlackBerry's written consent in advance) may apply to a protection relay demo. It is a lab demo with a simulated input, and it carries the disclaimer, but only BlackBerry can say whether that is enough. Asking the organisers settles this too.
 
-## For the README (collected this stage; the README itself is rewritten in the next prompt)
+## For the README (collected earlier; the README was rewritten from this list on 2026-12-12)
 - Disclaimer line at the top: "Demonstration only. Not for use in a real substation or any safety-related system."
 - Licence: no measured times; tests are pass/fail against configured thresholds. Evidence: `evidence/qnx-licence-check.txt`. Tool: `scripts/notime.py` (fix, check). Limit: pcap capture times are the frame number, not real time; GOOSE header t and UtcTime values inside frames are real.
 - The 20 ms relay setting is a definite-time pickup delay (configured), not a measurement.
@@ -108,9 +119,9 @@ Scripts that address guest B must clear `SSH_PORT`/`MMS_PORT`/`STATE_DIR` before
 To change the policy: build with `scripts/build-image.sh --secpol=open`, run the programs, read `/dev/secpolgenerate/policy`, edit `policy/secpol.txt`, rebuild with `scripts/build-image.sh`.
 
 ## Next steps
-1. Final verification (below), as its own prompt.
-2. Devpost write-up and video (`scripts/demo.sh` is the script for the recording).
-3. Optional: send patches 0002, 0004, 0005, 0006 upstream; start slm and the guards from the boot script.
+1. Final verification (below), as its own prompt, including the codelab commands listed above and a fresh soak run.
+2. User: turn on GitHub Pages, record the video (`submission/video-script.md`), send the upstream drafts, fill the placeholders.
+3. Optional: send patches 0002, 0004, 0005, 0006 upstream.
 
 ## Final verification before submission (run as its own prompt at the end)
 1. Clean clone of the GitHub repo into a fresh folder (not this working copy).

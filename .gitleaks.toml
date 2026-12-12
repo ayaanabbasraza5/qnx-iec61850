@@ -10,3 +10,13 @@ useDefault = true
 description = "SHA-256 of an evidence pcap in a tshark decode header"
 regexTarget = "line"
 regexes = ['''# File: [A-Za-z0-9._-]+\.pcap  sha256: [0-9a-f]{64}''']
+
+# scripts/build-demo-data.py writes the SHA-256 of each evidence file it quotes into
+# docs/demo/data.json ("evidence/<name>": "<hash>"). Same case: a public file's hash,
+# flagged because some file names hold the word "auth". Only that line form, in that file.
+[[allowlists]]
+description = "SHA-256 of an evidence file in the demo page data"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^docs/demo/data\.json$''']
+regexes = ['''^\s*"evidence/[A-Za-z0-9/._-]+": "[0-9a-f]{64}",?$''']
