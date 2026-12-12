@@ -1,0 +1,12 @@
+# gitleaks configuration: the default rules, plus one narrow allowlist.
+# scripts/decode-goose-pcap.sh writes a header line "# File: <name>.pcap  sha256: <hash>"
+# into the tshark evidence files. The hash identifies a public evidence capture; it
+# is not a secret. The generic-api-key rule matched it in evidence/auth-test-tshark.txt
+# (the file name holds the word "auth"). Only that exact line form is allowed.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "SHA-256 of an evidence pcap in a tshark decode header"
+regexTarget = "line"
+regexes = ['''# File: [A-Za-z0-9._-]+\.pcap  sha256: [0-9a-f]{64}''']
