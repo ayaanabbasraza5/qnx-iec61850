@@ -40,7 +40,7 @@ step() {   # step <name> <command...>
 
 redecode_check() {   # decode the committed GOOSE captures again; frame counts must match
     local f n0 n1 rc=0
-    for f in goose-1guest goose-2guest relay-run selfheal prod; do
+    for f in goose-1guest goose-2guest relay-run selfheal prod auth-test; do
         [ -f "evidence/$f.pcap" ] || continue
         if grep -q '^## GOOSE frames:' "evidence/$f-tshark.txt" 2>/dev/null; then
             n0=$(grep -m1 '^## GOOSE frames:' "evidence/$f-tshark.txt")

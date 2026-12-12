@@ -39,7 +39,8 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 ## Branch goose-auth (started 2026-12-12)
 - **Built, not merged.** Optional GOOSE message authentication in goose_guard (`-k keyfile`, off by default), built from `docs/GOOSE_AUTH.md` with five changes from an independent review (section 8 there; DECISIONS 2026-12-12). New code: `apps/goose-guard/goose_auth.c|h`, `goose_mac.h`, `goose_mac_openssl.c` (HMAC-SHA256 from the SDP's OpenSSL 3 libcrypto), `tests/test_goose_auth.c`, `scripts/auth-test.sh`; injector `--key` and `auth-*` commands. Relay, breaker and library unchanged.
 - **Switch.** `GOOSE_AUTH=1` for the test scripts, `scripts/test-all.sh` and `scripts/build-image.sh prod-a|prod-b`. The key is made once in `$QNX_WORK/goose-auth/goose.key` (never in git; `.gitignore` has `*.key`).
-- **Results.** See the end report of this stage and `evidence/auth-test.txt` (both modes), `evidence/auth-on/` (full tier-3 run and production images with it on), `evidence/test-all.txt` (off).
+- **Results.** `scripts/auth-test.sh` 51/51, both modes (`evidence/auth-test.txt`). test-all tier 3 off: 26/27, the failure a gitleaks false positive fixed in 6ea9ced (`evidence/test-all.txt`); on: 28/28 (`evidence/auth-on/test-all.txt`). Production images with it on: 28/28 from outside (`evidence/auth-on/prod-test.txt`). Off-mode images: same build files as main (`evidence/goose-auth-off-compare.txt`).
+- **Open.** Anyone with the key can forge; no rotation or key management; key protected by uid and file mode only; the replay state survives a guard restart, not a reboot; acceptance of a restarted relay depends on its clock; the receive rate limit means a flood of well-formed frames on the relay's APPID can use up the relay's tokens; layout not confirmed against IEC 62351-6.
 - **Main.** Not changed. Merge only when the user decides.
 
 ## Licence: what the user should know
