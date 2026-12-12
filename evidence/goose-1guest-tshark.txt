@@ -1,5 +1,5 @@
 # TShark (Wireshark) 4.6.9.
-# File: goose-1guest.pcap  sha256: f30434df961f5a25577ba1823a0e15d85bb8085dd7795da3ad852777ee9f0e5f
+# File: goose-1guest.pcap  sha256: 1af6f109fa941eb0b76f2497f3426bbde63c78b0da1eb998fed6ed3c4517c0f4
 
 ## Protocol hierarchy
 ## Frames

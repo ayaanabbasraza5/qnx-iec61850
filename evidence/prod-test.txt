@@ -41,6 +41,6 @@ PASS  fault cleared again, breaker closed over MMS
 PASS  capture on B's NIC has the trip message (stNum 2, sqNum 0, trip true)
       first boolean: True
 PASS  every relay frame in the capture carries the 56-byte extension (Reserved1 0x0038)
-      53 of 53
+      54 of 54
 PASS  goose_inject.py verify with the host's copy of the key accepts every relay frame
-      53 of 53 accepted
+      54 of 54 accepted

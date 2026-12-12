@@ -1,7 +1,7 @@
 # evidence pcap = vtnet1 of guest B (production image), capture times replaced by frame numbers
 
 # TShark (Wireshark) 4.6.9.
-# File: prod.pcap  sha256: 2ea7e44f14ba7adc7bb457bdb24455b6dfa020263cc2ddd3b6ac1f541b59e921
+# File: prod.pcap  sha256: 2c71db8665d4302b9140f21221064205d019cfae174efe64b6851e380bbee4ad
 
 ## Protocol hierarchy
 ## Frames
@@ -25,53 +25,54 @@ frame.number	eth.src	eth.dst	vlan.priority	vlan.etype	goose.appid	goose.gocbRef	
 17	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	3	2000	True
 18	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	4	2000	True
 19	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	5	2000	True
-20	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	0	2000	False
-21	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	1	2000	False
-22	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	2	2000	False
-23	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	3	2000	False
-24	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	4	2000	False
-25	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	5	2000	False
-26	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	6	2000	False
-27	02:00:00:00:be:ef	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	100000	0	2000	True
-28	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	7	2000	False
-29	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	8	2000	False
-30	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	9	2000	False
-31	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
-32	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	1	2000	True
-33	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	2	2000	True
-34	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	3	2000	True
-35	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	4	2000	True
-36	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	5	2000	True
-37	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	0	2000	False
-38	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	1	2000	False
-39	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	2	2000	False
-40	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	3	2000	False
-41	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	4	2000	False
-42	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	5	2000	False
-43	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	6	2000	False
-44	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	7	2000	False
-45	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	8	2000	False
-46	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	9	2000	False
-47	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	10	2000	False
-48	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	11	2000	False
-49	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	12	2000	False
-50	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	13	2000	False
-51	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	14	2000	False
-52	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	15	2000	False
-53	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	16	2000	False
-54	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	17	2000	False
+20	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	6	2000	True
+21	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	0	2000	False
+22	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	1	2000	False
+23	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	2	2000	False
+24	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	3	2000	False
+25	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	4	2000	False
+26	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	5	2000	False
+27	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	6	2000	False
+28	02:00:00:00:be:ef	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	100000	0	2000	True
+29	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	7	2000	False
+30	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	8	2000	False
+31	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	9	2000	False
+32	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
+33	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	1	2000	True
+34	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	2	2000	True
+35	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	3	2000	True
+36	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	4	2000	True
+37	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	5	2000	True
+38	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	0	2000	False
+39	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	1	2000	False
+40	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	2	2000	False
+41	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	3	2000	False
+42	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	4	2000	False
+43	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	5	2000	False
+44	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	6	2000	False
+45	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	7	2000	False
+46	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	8	2000	False
+47	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	9	2000	False
+48	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	10	2000	False
+49	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	11	2000	False
+50	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	12	2000	False
+51	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	13	2000	False
+52	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	14	2000	False
+53	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	15	2000	False
+54	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	16	2000	False
+55	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	17	2000	False
 
 ## stNum/sqNum check over the capture (same stNum -> sqNum+1; stNum+1 -> sqNum 0)
 frame 1: stNum 1 sqNum 2 (first)
 frame 14: stNum 2 sqNum 0 -> STATE CHANGE ok
-frame 20: stNum 3 sqNum 0 -> STATE CHANGE ok
-frame 27: stNum 100000 sqNum 0 -> ERROR
-frame 28: stNum 3 sqNum 7 -> ERROR
-frame 31: stNum 4 sqNum 0 -> STATE CHANGE ok
-frame 37: stNum 5 sqNum 0 -> STATE CHANGE ok
-frames 54, sequence errors 2
+frame 21: stNum 3 sqNum 0 -> STATE CHANGE ok
+frame 28: stNum 100000 sqNum 0 -> ERROR
+frame 29: stNum 3 sqNum 7 -> ERROR
+frame 32: stNum 4 sqNum 0 -> STATE CHANGE ok
+frame 38: stNum 5 sqNum 0 -> STATE CHANGE ok
+frames 55, sequence errors 2
 
-## GOOSE frames: 54; frames tshark marks malformed or as errors: 0
+## GOOSE frames: 55; frames tshark marks malformed or as errors: 0
 
 ## Full decode of frame 1
 Ethernet II, Src: 52:54:00:61:85:0a (52:54:00:61:85:0a), Dst: IecTc57_01:00:30 (01:0c:cd:01:00:30)
@@ -88,7 +89,7 @@ Ethernet II, Src: 52:54:00:61:85:0a (52:54:00:61:85:0a), Dst: IecTc57_01:00:30 (
     ...0 .... .... .... = DEI: Ineligible
     .... 0000 0000 0000 = ID: 0
     Type: IEC 61850/GOOSE (0x88b8)
-    Trailer: 3036a43480010181040000000082010084040000000185203827aca59f06317e5b4a375510d5200356008a00c2b2a4f90bbef2a032443fa5
+    Trailer: 3036a434800101810400000000820100840400000001852053aa02f880c2b4284c4402861cb774fd1d3dd63b6e721b0b536767c863480826
 GOOSE
     APPID: 0x3001 (12289)
     Length: 133
@@ -124,7 +125,7 @@ GOOSE
     ...0 .... .... .... = DEI: Ineligible
     .... 0000 0000 0000 = ID: 0
     Type: IEC 61850/GOOSE (0x88b8)
-    Trailer: 3036a4348001018104000000008201008404000000018520870a8736f5704cdc8c8514514f9875c5f4bc30db8dc1e82578eb1f7be4cf072d
+    Trailer: 3036a43480010181040000000082010084040000000185207016b531b3cd3b9d839f7bf4cc246b8ac137d2f459b5da435940abc725c92511
 GOOSE
     APPID: 0x3001 (12289)
     Length: 133
