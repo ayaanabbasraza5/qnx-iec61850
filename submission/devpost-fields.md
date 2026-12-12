@@ -1,6 +1,6 @@
 # Devpost fields (ready to paste)
 
-Fill the three placeholders marked `[TODO]` before submitting. The GitHub Pages links work only
+Fill the two placeholders marked `[TODO]` before submitting. The GitHub Pages links work only
 after Pages is turned on for the repository (Settings, Pages, branch `main`, folder `/docs`).
 
 ## Project name
