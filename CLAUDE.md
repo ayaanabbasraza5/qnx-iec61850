@@ -18,6 +18,7 @@ Goal: port libiec61850 (IEC 61850 MMS + GOOSE, GPLv3) to QNX 8.0 x86_64, run und
 - No secrets: no myQNX credentials, licence keys, SSH private keys or `.qnx` licence files in git.
 - Built images and binaries stay out of git (see `.gitignore`).
 - Remote: github.com/ayaanabbasraza5/qnx-iec61850 (connected 2026-12-11). Commit and push to main at each working milestone.
+- No AI attribution in commits or pull requests: no "Co-Authored-By" line and no "Generated with Claude Code" or similar line (rule from 2026-12-12; also off in `.claude/settings.json`). Do not rewrite or force-push existing history for this; that is done separately.
 
 ## Claims and evidence
 - Every claim in the README must point to a file under `evidence/`.
