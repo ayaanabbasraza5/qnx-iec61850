@@ -11,11 +11,13 @@
 # evidence/prod.pcap and evidence/prod-tshark.txt. Pass/fail only.
 # GOOSE authentication is on by default in the production images
 # (scripts/build-image.sh); GOOSE_AUTH=0 builds and tests them without it.
-# With it on there are four more checks: both consoles show the guard's
+# With it on there are more checks: both consoles show the guard's
 # authentication line with the host key's id; every relay frame in the
 # capture carries the extension and goose_inject.py verify accepts it; a
 # forged unsigned trip from the host does not open the breaker, and a real
-# trip afterwards still does. (scripts/test-all.sh with GOOSE_AUTH=1 moves
+# trip afterwards still does. Then guest B is rebooted with the same disk:
+# its console must show the guard loading the saved replay state file, and
+# the relay must not be locked out. (scripts/test-all.sh with GOOSE_AUTH=1 moves
 # the evidence of its run to evidence/auth-on/.)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -135,10 +137,35 @@ fi
 relay operate QNXRelayA/LLN0.Mod 1 >/dev/null
 sleep 1
 
-prod b scripts/stop-qemu.sh >/dev/null
-prod a scripts/stop-qemu.sh >/dev/null
 tr -d '\r' < "$CA" > "$EV/prod-console-a.txt"
 tr -d '\r' < "$CB" > "$EV/prod-console-b.txt"
+if [ "$AUTH" = 1 ]; then
+    # Reboot of guest B with the same disk: its guard saved the replay state
+    # (the trips above moved stNum) and must load it at the next boot. The
+    # boot script prints the guard's "replay state" log lines on the console.
+    # B is started again without the capture, so prod.pcap stays the first boot.
+    prod b scripts/stop-qemu.sh >/dev/null
+    prod b env GOOSE_NET="$GOOSE_NETSPEC" GOOSE_MAC=52:54:00:61:85:0b scripts/start-qemu.sh
+    P=$(tr -d '\r' < "$CB")
+    ok "guest B rebooted: console shows the guard loaded the saved replay state file" \
+       "$(c '[[ "$P" == *"replay state file /data/demo/guard/replay.state: 1 APPID(s) loaded"* ]]')"
+    ok "guest B rebooted: the guard log has no failed save of the replay state file" \
+       "$(c '[[ "$P" != *"; not saved ("* ]]')"
+    for i in $(seq 1 30); do [ -n "$(pos)" ] && break; sleep 1; done
+    sleep 3
+    ok "after the reboot the breaker accepts the relay's frames (closed, supervision healthy)" \
+       "$(c '[ "$(pos)" = "on (closed)" ] && [ "$(brk read QNXBreakerB/LGOS1.St.stVal ST | val)" = true ]')"
+    relay operate QNXRelayA/LLN0.Mod 3 >/dev/null
+    relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 800 >/dev/null; sleep 0.5
+    ok "after the reboot a real trip still opens the breaker" "$(c '[ "$(pos)" = "off (open)" ]')"
+    relay write QNXRelayA/GGIO1.SimA.setMag.f SP float 100 >/dev/null; sleep 0.5
+    brk operate QNXBreakerB/XCBR1.Pos true >/dev/null; sleep 0.3
+    relay operate QNXRelayA/LLN0.Mod 1 >/dev/null
+    tr -d '\r' < "$CB" > "$EV/prod-console-b-reboot.txt"
+fi
+
+prod b scripts/stop-qemu.sh >/dev/null
+prod a scripts/stop-qemu.sh >/dev/null
 tshark -r "$PCAP_B" -2 -R goose -w "$EV/prod.pcap" 2>/dev/null
 scripts/notime.py pcap "$EV/prod.pcap" "$EV/prod.pcap"
 TRIP=$(tshark -r "$EV/prod.pcap" -Y 'goose.stNum==2 && goose.sqNum==0' -T fields -e goose.boolean 2>/dev/null | head -1)
@@ -162,6 +189,7 @@ fi
   scripts/decode-goose-pcap.sh "$EV/prod.pcap"
 } > "$EV/prod-tshark.txt"
 scripts/notime.py fix "$OUT" "$EV/prod-console-a.txt" "$EV/prod-console-b.txt" "$EV/prod-tshark.txt"
+[ -f "$EV/prod-console-b-reboot.txt" ] && scripts/notime.py fix "$EV/prod-console-b-reboot.txt"
 
 grep -E '^(PASS|FAIL)' "$OUT"
 echo "$(grep -c '^PASS' "$OUT") pass, $FAILS fail -> $OUT"

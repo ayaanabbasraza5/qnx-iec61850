@@ -2,7 +2,7 @@
 
 Demonstration only. Not for use in a real substation or any safety-related system.
 
-Status: built on branch `goose-auth` (2026-12-12). Sections 1 to 7 are the
+Status: built and merged into `main` (2026-12-12). Sections 1 to 7 are the
 design as written before the build; text there that no longer holds is
 marked "Superseded" and points to section 8. Section 8 lists where the build
 differs from the design (two independent reviews) and where the results are.
@@ -778,6 +778,15 @@ Recorded with reasons in `docs/DECISIONS.md` (2026-12-12 entries).
   - `scripts/auth-test.sh` part 3: guest B rebooted with the relay running,
     then both guests rebooted; each time a captured old signed trip replayed
     before any relay frame is dropped, and the relay is accepted afterwards.
+  - `scripts/prod-test.sh` (production images, from outside): after the
+    trips, guest B is rebooted with the same disk; its console shows the
+    guard's line "replay state file /data/demo/guard/replay.state: 1 APPID(s)
+    loaded" and no failed save, and the breaker accepts the relay and opens on
+    a new trip (`evidence/prod-test.txt`, `evidence/prod-console-b-reboot.txt`).
+    The replay of an old signed trip after a reboot is tested on the
+    development image only (`scripts/auth-test.sh` part 3).
+  - The save is done by a separate thread after the state change, so a state
+    change just before a power loss may be missing from the file.
 - **Core files.** With `-k` the guard sets RLIMIT_CORE to 0 before it reads
   the key, so a core file of the guard cannot hold the key; `pidin rlimits`
   shows "Core dump 0 : 0" for the guard with `-k` and "infinity" without it
@@ -801,6 +810,8 @@ Recorded with reasons in `docs/DECISIONS.md` (2026-12-12 entries).
   Whoever holds the key can sign a frame with a future t or high counters;
   the guard then refuses the real relay's frames as old until the relay's t
   passes the forged one. The same happens if the relay's clock is set back.
+  On our setup the guests take their time from the host at boot, so a host
+  clock stepped back between two relay boots has the same effect.
   Recovery on the subscriber: stop the guard, remove
   `/dev/shmem/goose_guard.replay` and the state file
   `/data/demo/guard/replay.state`, start the guard again (slm does this when
