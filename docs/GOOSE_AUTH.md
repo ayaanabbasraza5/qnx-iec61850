@@ -735,7 +735,8 @@ Recorded with reasons in `docs/DECISIONS.md` (2026-12-12 entries).
   SIGINT and SIGHUP.
 - **Replay state.** With `-k` it is kept in the shared memory object
   `/dev/shmem/goose_guard.replay` (owner 1101, mode 600), so a guard restart
-  no longer opens the replay window of 7.2 (it still opens after a reboot).
+  no longer opens the replay window of 7.2. A reboot clears shared memory;
+  see the next point.
   With `-k` an authenticated frame with a newer header time t is taken as a
   new publisher state. No time window on t (t does not move during
   heartbeats).
@@ -747,6 +748,36 @@ Recorded with reasons in `docs/DECISIONS.md` (2026-12-12 entries).
   the plain C function `goose_replay_is_new()` in `goose_hdr.c`, covered by
   `tests/test_goose_hdr.c`; `scripts/auth-test.sh` replays a captured signed
   trip after a relay restart. Without `-k` the rule is the one on `main`.
+- **Replay state over a reboot (option `-s statefile`, needs `-k`).** The
+  guard saves stNum, sqNum and t per APPID to a file, by default
+  `/data/demo/guard/replay.state` in a directory owned by uid 1101 with mode
+  700 (`install_apps` and `scripts/build-image.sh` make it). File format
+  (`goose_state.c`, host test `tests/test_goose_state.c`): magic, version,
+  count, 32 fixed entries, then an HMAC-SHA256 with the guard's key over the
+  rest; 620 bytes.
+  - Saved only when stNum or t of an APPID changes (not on heartbeats), by a
+    writer thread at priority 10: temporary file, fsync, rename. The receive
+    path only copies the table under a mutex; it does no file I/O.
+  - Read at start-up only when the shared memory object is new (after a
+    reboot); after a guard restart the shared memory wins. Opened with
+    `O_NOFOLLOW` and checked like the key file (regular file, owner the
+    guard's uid, no group or other bits, exact size), then the MAC.
+  - Missing file: one info line, empty state. Wrong owner, mode, size or MAC:
+    one warning, empty state. Both are shown in `goose_top` and `net_probe -s`
+    (`stateFile`). This fails open on purpose: whoever can change the file is
+    root or uid 1101 and can read the key anyway.
+  - A publisher restart (stNum 1, sqNum 0, newer t) is accepted, so is a
+    publisher that kept running while only the subscriber rebooted (same
+    stNum, higher sqNum).
+  - Protection is uid and file mode only; the security policy cannot tie one
+    file on a file system to a type.
+  - Remaining gap: frames of the very last state before the reboot (same
+    stNum and t, a sqNum above the saved one) can still be replayed after the
+    reboot until the publisher sends its next new frame, because heartbeats
+    are not saved. Closing it would need a file write on every heartbeat.
+  - `scripts/auth-test.sh` part 3: guest B rebooted with the relay running,
+    then both guests rebooted; each time a captured old signed trip replayed
+    before any relay frame is dropped, and the relay is accepted afterwards.
 - **Core files.** With `-k` the guard sets RLIMIT_CORE to 0 before it reads
   the key, so a core file of the guard cannot hold the key; `pidin rlimits`
   shows "Core dump 0 : 0" for the guard with `-k` and "infinity" without it
@@ -771,7 +802,8 @@ Recorded with reasons in `docs/DECISIONS.md` (2026-12-12 entries).
   the guard then refuses the real relay's frames as old until the relay's t
   passes the forged one. The same happens if the relay's clock is set back.
   Recovery on the subscriber: stop the guard, remove
-  `/dev/shmem/goose_guard.replay`, start the guard again (slm does this when
+  `/dev/shmem/goose_guard.replay` and the state file
+  `/data/demo/guard/replay.state`, start the guard again (slm does this when
   the guard is killed), then restart the breaker so it forgets its own state
   too. `scripts/auth-test.sh` (`reset_b`) does exactly this.
 - **Production default (review of 7bc1ca9, item 7).** The production images
@@ -780,9 +812,10 @@ Recorded with reasons in `docs/DECISIONS.md` (2026-12-12 entries).
   `GOOSE_AUTH=0` builds them without it. The development image never holds
   the key, and its tests run without authentication unless `GOOSE_AUTH=1`.
   The demo for the video runs with `GOOSE_AUTH=1 scripts/demo.sh`.
-- **Counters.** `struct goose_auth_stats` has three more fields than 5.2:
-  `rxDenied`, `rxRateLimited` (the new receive checks) and `replayStore`,
-  `replayKept`.
+- **Counters.** `struct goose_auth_stats` has more fields than 5.2:
+  `rxDenied`, `rxRateLimited` (the new receive checks), `replayStore`,
+  `replayKept` (shared memory) and `stateFile`, `stateLoaded`, `stateSaves`,
+  `stateSaveErrors` (state file).
 - **Tests.** `scripts/auth-test.sh` runs the cases of 6.4 in both modes, plus
   the simulation-bit change with a recomputed CRC, a receive-rate-limit case
   and a replay right after a guard restart. To recover from a forged frame

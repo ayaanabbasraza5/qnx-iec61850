@@ -13,11 +13,12 @@
 # Extra arguments go to mkqnximage. Both kinds enforce policy/secpol.txt.
 # GOOSE authentication (docs/GOOSE_AUTH.md) is ON by default in the
 # production images; GOOSE_AUTH=0 turns it off. With it on, the guard gets
-# -k /data/demo/goose.key and the receive allowlist in slm.xml, and the key
-# from $GOOSE_KEY_FILE (default $WORK/goose-auth/goose.key, 32 random bytes
-# made here if missing, never in the repository) goes into the image with
-# owner uid 1101, group 0, mode 400. The boot script then also prints the
-# guard's authentication line. With GOOSE_AUTH=0 the build files are the same
+# -k /data/demo/goose.key, the receive allowlist and -s (replay state file)
+# in slm.xml; the key from $GOOSE_KEY_FILE (default $WORK/goose-auth/goose.key,
+# 32 random bytes made here if missing, never in the repository) goes into
+# the image with owner uid 1101, group 0, mode 400; and the directory
+# demo/guard (owner uid 1101, mode 700) holds the state file. The boot script
+# then also prints the guard's authentication line. With GOOSE_AUTH=0 the build files are the same
 # as without this feature. The development image never has the key; its tests
 # turn authentication on themselves (GOOSE_AUTH=1, scripts/lib-guests.sh).
 #
@@ -91,9 +92,11 @@ else
             ( umask 077; head -c 32 /dev/urandom > "$GOOSE_KEY_FILE" )
         fi
         [ "$(stat -c %s "$GOOSE_KEY_FILE")" = 32 ] || { echo "ERROR: $GOOSE_KEY_FILE is not 32 bytes"; exit 1; }
-        sed -i 's#<SLM:args>-i vtnet1#<SLM:args>-i vtnet1 -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30#' "$ST/slm.xml"
+        sed -i 's#<SLM:args>-i vtnet1#<SLM:args>-i vtnet1 -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30 -s /data/demo/guard/replay.state#' "$ST/slm.xml"
         grep -q -- '<SLM:args>-i vtnet1 -k /data/demo/goose.key' "$ST/slm.xml" || { echo "ERROR: -k not in slm.xml"; exit 1; }
-        KEYLINE="[uid=1101 gid=0 perms=400] demo/goose.key=$GOOSE_KEY_FILE"
+        # Key, and the directory for the guard's replay state file (-s).
+        KEYLINE="[uid=1101 gid=0 perms=400] demo/goose.key=$GOOSE_KEY_FILE
+[uid=1101 gid=0 dperms=700 type=dir] demo/guard"
     fi
     # startup.sh without the remote-access services (sshd, qconn, gdbserver)
     # and without the root shells on the serial consoles.

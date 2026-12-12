@@ -13,11 +13,13 @@
 #   slm_test_config a|b <out>  slm-a|b.xml with the guard's test hang hook on (-H)
 #   gpid a|b <name>        pid of /data/demo/<name> on the guest (empty if not running)
 # Optional GOOSE authentication (docs/GOOSE_AUTH.md): with GOOSE_AUTH=1 every
-# guard is started with -k /data/demo/goose.key and the receive allowlist for
-# the relay's APPID ($AUTH_ARGS: RUN_GUARD, and slm-a|b.xml as install_apps
-# copies them), and install_apps installs the key (owner 1101, mode 400). The
-# key is made once in $GOOSE_KEY_FILE (outside the repository). Unset or 0:
-# every command is as without authentication.
+# guard is started with -k /data/demo/goose.key, the receive allowlist for
+# the relay's APPID and the replay state file /data/demo/guard/replay.state
+# ($AUTH_ARGS: RUN_GUARD, and slm-a|b.xml as install_apps copies them), and
+# install_apps installs the key (owner 1101, mode 400), makes the state
+# directory /data/demo/guard (owner 1101, mode 700) and removes any old state
+# file. The key is made once in $GOOSE_KEY_FILE (outside the repository).
+# Unset or 0: every command is as without authentication.
 # The image enforces policy/secpol.txt, so each program starts with its own
 # security type and a non-root uid (see RUN_* below and the policy header).
 # Guest A: ssh 127.0.0.1:2222, MMS 127.0.0.1:10102. Guest B: 2223 and 10103.
@@ -59,7 +61,7 @@ guests_up() {
 GOOSE_KEY_FILE="${GOOSE_KEY_FILE:-${WORK:-$HOME/qnx-work}/goose-auth/goose.key}"
 AUTH_ARGS=""
 if [ "${GOOSE_AUTH:-0}" = 1 ]; then
-    AUTH_ARGS="-k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30"
+    AUTH_ARGS="-k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30 -s /data/demo/guard/replay.state"
     if [ ! -f "$GOOSE_KEY_FILE" ]; then
         mkdir -p "$(dirname "$GOOSE_KEY_FILE")"
         ( umask 077; head -c 32 /dev/urandom > "$GOOSE_KEY_FILE" )
@@ -116,9 +118,11 @@ install_apps() {
     # Not group 1100: the relay and breaker are in that group.
     if [ "${GOOSE_AUTH:-0}" = 1 ]; then
         gscp "$g" "$GOOSE_KEY_FILE" root@127.0.0.1:/data/demo/goose.key
-        gssh "$g" 'chown 1101:0 /data/demo/goose.key; chmod 400 /data/demo/goose.key'
+        gssh "$g" 'chown 1101:0 /data/demo/goose.key; chmod 400 /data/demo/goose.key
+                   mkdir -p /data/demo/guard; chown 1101:0 /data/demo/guard; chmod 700 /data/demo/guard
+                   rm -f /data/demo/guard/replay.state /data/demo/guard/replay.state.tmp'
     else
-        gssh "$g" 'rm -f /data/demo/goose.key' >/dev/null
+        gssh "$g" 'rm -f /data/demo/goose.key; rm -rf /data/demo/guard' >/dev/null
     fi
 }
 

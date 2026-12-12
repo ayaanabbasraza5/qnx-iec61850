@@ -87,7 +87,17 @@ struct goose_auth_stats {
     uint32_t rxRateLimited; /* dropped: over the receive rate limit (-q), before the MAC check */
     uint32_t replayStore;   /* 1 if the replay state is in shared memory (kept over a guard restart) */
     uint32_t replayKept;    /* APPIDs taken over from the previous guard at start-up */
+    uint32_t stateFile;     /* saved replay state (-s): one of GOOSE_STATEFILE_* */
+    uint32_t stateLoaded;   /* APPIDs loaded from the state file at start-up */
+    uint32_t stateSaves;    /* times the state file was written */
+    uint32_t stateSaveErrors; /* failed writes of the state file */
 };
+
+#define GOOSE_STATEFILE_UNUSED   0   /* no -s */
+#define GOOSE_STATEFILE_LOADED   1   /* read and accepted at start-up */
+#define GOOSE_STATEFILE_MISSING  2   /* no file: started with an empty state */
+#define GOOSE_STATEFILE_REJECTED 3   /* wrong owner, mode, size or MAC: started with an empty state */
+#define GOOSE_STATEFILE_NOT_READ 4   /* shared memory still held the state of the previous guard */
 
 #define DCMD_GOOSE_GET_AUTH  __DIOF(_DCMD_MISC, 0x64, struct goose_auth_stats)
 

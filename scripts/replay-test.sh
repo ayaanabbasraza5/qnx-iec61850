@@ -150,10 +150,10 @@ else
        "$(c '[ "$V" = "NdsCom=false SimSt=false ConfRevNum=1 St=true" ]')" "$V"
     gssh b 'slay goose_guard' >/dev/null || true
     # With authentication the replay state is kept in shared memory over a
-    # guard restart. The S1 frames above carried the real key (they stand for
+    # guard restart (and in the state file over a reboot). The S1 frames above carried the real key (they stand for
     # a key holder) and moved it forward while -R was on; clear it, so the
     # restarted guard starts empty, as it does without authentication.
-    [ -n "$AUTH_ARGS" ] && gssh b 'rm -f /dev/shmem/goose_guard.replay'
+    [ -n "$AUTH_ARGS" ] && gssh b 'rm -f /dev/shmem/goose_guard.replay /data/demo/guard/replay.state'
     sleep 0.5
     guard_start b
     sleep 2

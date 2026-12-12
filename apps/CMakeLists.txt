@@ -58,7 +58,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "QNX")
     # goose_auth.c and goose_mac_openssl.c: optional GOOSE authentication (-k),
     # HMAC-SHA256 from the SDP's OpenSSL 3 libcrypto (Apache-2.0).
     add_executable(goose_guard goose-guard/goose_guard.c goose-guard/goose_hdr.c goose-guard/goose_auth.c
-                   goose-guard/goose_mac_openssl.c)
+                   goose-guard/goose_mac_openssl.c goose-guard/goose_state.c)
     target_link_libraries(goose_guard PRIVATE socket slog2 secpol crypto)
     target_compile_options(goose_guard PRIVATE -Wall -Wextra)
     add_executable(goose_top goose-guard/goose_top.c)

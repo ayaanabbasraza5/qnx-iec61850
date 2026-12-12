@@ -70,12 +70,17 @@ main(int argc, char** argv)
                st.rxFrames, st.rxMalformed, st.rxReplayDropped, st.rxDropped, st.txFrames, st.txRejected,
                st.txDenied, st.txRateLimited, st.openCount);
         struct goose_auth_stats au;
-        if (devctl(fd, DCMD_GOOSE_GET_AUTH, &au, sizeof(au), NULL) == EOK && au.enabled == 1)
+        if (devctl(fd, DCMD_GOOSE_GET_AUTH, &au, sizeof(au), NULL) == EOK && au.enabled == 1) {
+            static const char* fileText[] = { "no state file", "state file loaded", "state file missing at start",
+                                               "state file REJECTED at start", "state file not read (kept)" };
             printf("authentication on (key id %02x%02x%02x%02x): signed %u | MAC ok %u, no extension %u, "
-                   "bad extension %u, bad MAC %u, not allowed %u, rate %u | replay state %s\n",
+                   "bad extension %u, bad MAC %u, not allowed %u, rate %u | replay state %s, %s (saved %u, "
+                   "failed %u)\n",
                    au.keyId[0], au.keyId[1], au.keyId[2], au.keyId[3], au.txSigned, au.rxAuthOk, au.rxNoExt,
                    au.rxBadExt, au.rxBadMac, au.rxDenied, au.rxRateLimited,
-                   au.replayStore ? "in shared memory" : "in the guard only");
+                   au.replayStore ? "in shared memory" : "in the guard only",
+                   au.stateFile < 5 ? fileText[au.stateFile] : "?", au.stateSaves, au.stateSaveErrors);
+        }
         fflush(stdout);
         if (count < 0 || n + 1 < count)
             sleep(1);

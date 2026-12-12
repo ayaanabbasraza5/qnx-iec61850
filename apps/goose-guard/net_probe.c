@@ -69,9 +69,11 @@ printStats(const char* dev)
     struct goose_auth_stats au;
     if (devctl(fd, DCMD_GOOSE_GET_AUTH, &au, sizeof(au), NULL) == EOK && au.enabled == 1)
         printf("goose_guard authentication on (key id %02x%02x%02x%02x): txSigned=%u rxAuthOk=%u rxNoExt=%u "
-               "rxBadExt=%u rxBadMac=%u rxDenied=%u rxRateLimited=%u replayStore=%u\n",
+               "rxBadExt=%u rxBadMac=%u rxDenied=%u rxRateLimited=%u replayStore=%u stateFile=%u stateLoaded=%u "
+               "stateSaves=%u stateSaveErrors=%u\n",
                au.keyId[0], au.keyId[1], au.keyId[2], au.keyId[3], au.txSigned, au.rxAuthOk, au.rxNoExt,
-               au.rxBadExt, au.rxBadMac, au.rxDenied, au.rxRateLimited, au.replayStore);
+               au.rxBadExt, au.rxBadMac, au.rxDenied, au.rxRateLimited, au.replayStore, au.stateFile,
+               au.stateLoaded, au.stateSaves, au.stateSaveErrors);
     close(fd);
     return 0;
 }

@@ -88,6 +88,10 @@ if [ "$AUTH" = 1 ]; then
     IB=$(tr -d '\r' < "$CB" | sed -n 's/.*authentication on: HMAC-SHA256, 56-byte extension, key id \([0-9a-f]*\).*/\1/p' | tail -1)
     ok "both consoles show the guard's line \"authentication on\" with the same key id as the host's copy of the key" \
        "$(c '[ -n "$IA" ] && [ "$IA" = "$IB" ] && [ "$IA" = "$HID" ]')" "guard A $IA, guard B $IB, host $HID"
+    SA=$(tr -d '\r' < "$CA" | grep -c 'replay state file /data/demo/guard/replay.state not found; starting with an empty replay state' || true)
+    SB=$(tr -d '\r' < "$CB" | grep -c 'replay state file /data/demo/guard/replay.state not found; starting with an empty replay state' || true)
+    ok "both consoles show the guard's replay state file line (first boot: no file yet, empty state)" \
+       "$(c '[ "$SA" -ge 1 ] && [ "$SB" -ge 1 ]')"
 fi
 
 for port in 2222 2223; do

@@ -2,6 +2,9 @@
 # Optional GOOSE authentication test (docs/GOOSE_AUTH.md, section 6.4),
 # development image, both guests. The same attacks are run with
 # authentication OFF (guards without -k, as on main) and ON (goose_guard -k).
+# Part 3 reboots guest B, then both guests, to show the replay state file
+# (-s): an old signed trip replayed before any relay frame is dropped, and
+# the relay is accepted afterwards (also after its own restart).
 #
 # SCOPE: injected frames go only into OUR OWN QEMU socket network
 # (scripts/inject/goose_inject.py; 127.0.0.1 multicast, TTL 0).
@@ -71,17 +74,29 @@ trip_cycle() {   # trip_cycle <label>: fault -> breaker opens; clear -> close ov
 # breaker keep refusing the real relay until it sends a newer state. A relay
 # restart is accepted only if its header time t is newer than the forged one,
 # and the forged t comes from the host clock, which the guest clock may lag.
-# So the test recovers by restarting guard B (state cleared) and the breaker.
+# So the test recovers by restarting guard B (shared memory and state file
+# removed) and the breaker: the recovery step in docs/GOOSE_AUTH.md section 8.
 reset_b() {   # reset_b on|off
     gssh b 'slay -s INT breaker' >/dev/null 2>&1 || true
     wait "$BRK" 2>/dev/null || true
     guard_stop b
-    gssh b 'rm -f /dev/shmem/goose_guard.replay'
+    gssh b 'rm -f /dev/shmem/goose_guard.replay /data/demo/guard/replay.state'
     guard_start b "$1"
     gssh b "exec $RUN_BREAKER" >> "$WORK/auth-test-breaker.txt" 2>&1 &
     BRK=$!
     sleep 3
 }
+STATE=/data/demo/guard/replay.state
+# reboot_guest a|b: shut the guest down and start the same disk again (no copy
+# from A to B, no capture), then bring up the GOOSE NIC.
+reboot_guest() {
+    local g=$1 mac=52:54:00:61:85:0a
+    [ "$g" = b ] && mac=52:54:00:61:85:0b
+    ( unset SSH_PORT MMS_PORT STATE_DIR; GUEST=$g scripts/stop-qemu.sh >/dev/null 2>&1 || true )
+    ( unset SSH_PORT MMS_PORT STATE_DIR; GUEST=$g GOOSE_NET="$GOOSE_NETSPEC" GOOSE_MAC=$mac scripts/start-qemu.sh >/dev/null )
+    gssh "$g" "hostname qnx-$g; ifconfig vtnet1 up"
+}
+glog_b() { gssh b 'cat /data/demo/guard.log' | tr -d '\r'; }
 records() { { tshark -r "$1" 2>/dev/null || true; } | wc -l; }   # complete records in a (possibly live) capture
 keyid() { python3 -I -c 'import hmac,hashlib,sys; k=open(sys.argv[1],"rb").read()[:32]; print(hmac.new(k,b"goose_guard key id v1",hashlib.sha256).hexdigest()[:8])' "$1"; }
 
@@ -91,8 +106,8 @@ guests_up >/dev/null
 install_apps a "$WORK/stage/apps/relay" "$WORK/stage/apps/goose_guard" "$WORK/stage/apps/net_probe" >/dev/null
 install_apps b "$WORK/stage/apps/breaker" "$WORK/stage/apps/goose_guard" "$WORK/stage/apps/net_probe" \
     "$WORK/stage/apps/goose_top" >/dev/null
-gssh a 'rm -f /data/demo/guard.log /dev/shmem/goose_guard.replay'
-gssh b 'rm -f /data/demo/guard.log /dev/shmem/goose_guard.replay'
+gssh a 'rm -f /data/demo/guard.log /dev/shmem/goose_guard.replay /data/demo/guard/replay.state'
+gssh b 'rm -f /data/demo/guard.log /dev/shmem/goose_guard.replay /data/demo/guard/replay.state'
 
 {
   echo "# $(date -u +%F) optional GOOSE authentication (goose_guard -k), development image, two guests"
@@ -146,6 +161,10 @@ IDB=$(gssh b 'cat /data/demo/guard.log' | sed -n 's/.*authentication on: HMAC-SH
 ok "on: both guards log \"authentication on\" with the same key id as the host's copy of the key" \
    "$(c '[ -n "$IDA" ] && [ "$IDA" = "$IDB" ] && [ "$IDA" = "$HID" ]')" "guard A $IDA, guard B $IDB, host $HID"
 ok "on: breaker closed, supervision healthy (relay frames now signed)" "$(c '[ "$(pos)" = "on (closed)" ] && [ "$(st)" = true ]')"
+L=$(glog_b | grep "replay state file" | tail -1)
+snap
+ok "on: no state file yet: guard B logs one info line and starts with an empty replay state (stateFile=2, missing)" \
+   "$(c '[[ "$L" == *"$STATE not found; starting with an empty replay state"* ]] && [ "$(v stateFile)" = 2 ]')" "$L"
 
 CL=$(gssh b "pidin -p $(gpid b goose_guard) rlimits" | grep 'Core dump' | tr -s ' ')
 ok "on: guard B runs with core file limit 0 (RLIMIT_CORE, so a core file cannot hold the key)" \
@@ -201,6 +220,23 @@ SA=$(stats a)
 ok "on: guard A signed every frame it sent (txSigned = txFrames > 0)" \
    "$(c '[[ "$SA" =~ txFrames=([0-9]+) ]] && T=${BASH_REMATCH[1]} && [[ "$SA" =~ txSigned=([0-9]+) ]] && [ "${BASH_REMATCH[1]}" = "$T" ] && [ "$T" -gt 0 ]')" \
    "$(grep 'authentication on' <<< "$SA")"
+# The state file: written by the guard's writer thread after state changes.
+F=$(gssh b "ls -ln $STATE; ls -lnd /data/demo/guard" 2>&1 | tr -d '\r' | awk '{print $1, $3, $4, $5, $NF}')
+snap
+ok "on: state file written after the state changes (stateSaves > 0): owner uid 1101, mode 600, 620 bytes; directory owner 1101, mode 700" \
+   "$(c '[ "$(v stateSaves)" -gt 0 ] && [ "$(v stateSaveErrors)" = 0 ] && grep -q "^-rw------- 1101 [0-9]* 620 $STATE$" <<< "$F" && grep -q "^drwx------ 1101 0 [0-9]* /data/demo/guard$" <<< "$F"')" \
+   "$(echo "$F" | tr '\n' ';') stateSaves=$(v stateSaves)"
+for who in "relay_t -u 1102:1100" "breaker_t -u 1103:1100"; do
+    R=$(gssh b "on -T $who cat $STATE > /dev/null; echo read rc=\$?
+                on -T $who sh -c 'echo x >> $STATE'; echo write rc=\$?
+                on -T $who rm $STATE; echo unlink rc=\$?
+                on -T $who touch /data/demo/guard/other; echo create rc=\$?
+                ls -ln $STATE | awk '{print \$1, \$3, \$5}'" 2>&1 | tr -d '\r')
+    ok "on: state file as ${who%% *} (uid ${who##*-u }): read, write, unlink and creating a file in its directory refused, file unchanged" \
+       "$(c '! grep -q " rc=0" <<< "$R" && [ "$(grep -c " rc=" <<< "$R")" = 4 ] && [ "$(tail -1 <<< "$R")" = "-rw------- 1101 620" ]')" \
+       "$(grep -o '[a-z]* rc=[0-9]*' <<< "$R" | tr '\n' ' ')"
+done
+
 cp "$PCAP_B" "$WORK/auth-test-on1.pcap"
 N2=$(records "$WORK/auth-test-on1.pcap")
 tshark -r "$WORK/auth-test-on1.pcap" -Y "frame.number > $N1" -F pcap -w "$WORK/auth-test-onpart.pcap" 2>/dev/null || true
@@ -253,12 +289,15 @@ guard_stop b
 guard_start b on
 sleep 2
 KEPT=$(gssh b 'cat /data/demo/guard.log' | grep 'replay state in shared memory' | tail -1)
+L=$(glog_b | grep "replay state file" | tail -1)
 snap; RP0=$(v rxReplayDropped)
 inj replay "$WORK/auth-test-onpart.pcap" "$TS" 0
 sleep 0.5
 snap
 ok "on: guard B killed (SIGKILL) and restarted: replay state kept; the same signed old trip right after the restart is dropped by the guard" \
    "$(c '[[ "$KEPT" == *"1 APPID(s) kept"* ]] && [ "$(v rxReplayDropped)" = $((RP0 + 1)) ] && [ "$(pos)" = "on (closed)" ] && [ "$(v replayStore)" = 1 ]')" "$KEPT"
+ok "on: after the guard restart the state file is not read (shared memory kept the state; stateFile=4)" \
+   "$(c '[[ "$L" == *"not read: the shared memory kept the previous guard"* ]] && [ "$(v stateFile)" = 4 ]')" "$L"
 
 # The shared memory object: only the guard's uid may read, write or remove it.
 SHM=$(gssh b 'ls -ln /dev/shmem/goose_guard.replay' 2>&1 | tr -d '\r')
@@ -294,6 +333,31 @@ ok "on: captured signed trip (stNum $TS, older t) replayed after the relay resta
    "$(c '[ "$(v rxAuthOk)" -gt "$OK0" ] && [ "$(v rxReplayDropped)" = $((RP0 + 1)) ] && [ "$STR" = "$ST1" ] && [ "$(pos)" = "on (closed)" ]')" \
    "$(gssh b 'grep -- "stNum '"$TS"' sqNum 0 from" /data/demo/guard.log | tail -1')"
 trip_cycle "on: real trip after the relay restart"
+
+# A damaged state file (one byte changed; then owned by root): read at start-up
+# only when the shared memory is new, so remove that first, as after a reboot.
+# Expected: one warning, an empty state, stateFile=3, and the relay's next
+# frame accepted (the guard then writes a good file again).
+damaged() {   # damaged <description> <log text> <command on B>
+    guard_stop b
+    gssh b "rm -f /dev/shmem/goose_guard.replay; $3"
+    guard_start b on
+    sleep 3
+    snap
+    local l n
+    l=$(glog_b | grep "replay state file" | tail -1)
+    n=$(glog_b | grep -c "replay state file $STATE: $2" || true)
+    ok "on: state file $1: one warning, empty state (stateFile=3), relay accepted, supervision healthy, file written again" \
+       "$(c '[ "$n" = 1 ] && [[ "$l" == *"starting with an empty replay state"* ]] && [ "$(v stateFile)" = 3 ] && [ "$(v stateLoaded)" = 0 ] && [ "$(st)" = true ] && [ "$(v stateSaves)" -ge 1 ]')" "$l"
+}
+damaged "with one byte changed" "MAC does not match" \
+    "printf X | dd of=$STATE bs=1 seek=13 conv=notrunc 2>/dev/null"
+damaged "owned by root, mode 600 (the guard cannot open it)" "cannot open" "chown 0:0 $STATE"
+damaged "owned by root, mode 644" "not owned by the guard's uid" "chown 0:0 $STATE; chmod 644 $STATE"
+damaged "readable by others (mode 604)" "group or others have permissions on it" "chmod 604 $STATE"
+F=$(gssh b "ls -ln $STATE" | tr -d '\r' | awk '{print $1, $3, $5}')
+ok "on: after the damaged files the guard wrote a good state file again (owner 1101, mode 600)" \
+   "$(c '[ "$F" = "-rw------- 1101 620" ]')" "$F"
 
 # Floods. Unsigned frames for a foreign APPID stop at the allowlist (no HMAC);
 # frames with a well-formed extension and a wrong MAC for the relay's APPID
@@ -355,6 +419,65 @@ ok "goose_top on B shows the authentication line" "$(c 'grep -q "^authentication
 snap
 ok "net_probe -s on B shows the authentication counters" "$(c 'grep -q "goose_guard authentication on (key id $HID)" <<< "$S"')"
 { echo; echo "## goose_top on B (one screen)"; echo "$T"; echo; echo "## net_probe -s on B"; echo "$S"; } >> "$OUT"
+
+# ---------------------------------------------------------------------------
+note "Part 3: replay state over a reboot (authentication on, state file -s)"
+# Guest B rebooted while the relay keeps running. Guard A is stopped first, so
+# no relay frame reaches guard B before the old trip is replayed: without the
+# state file the first frame per APPID after a reboot is accepted whatever it is.
+STB=$(appid_st)
+gssh b 'slay -s INT breaker' >/dev/null 2>&1 || true
+wait "$BRK" 2>/dev/null || true
+guard_stop a
+reboot_guest b
+guard_start b on
+sleep 1
+snap; L=$(glog_b | grep "replay state file" | tail -1)
+ok "B rebooted: guard B loaded the state file (stateFile=1, 1 APPID): APPID 0x3001 at stNum $STB before any relay frame" \
+   "$(c '[[ "$L" == *"1 APPID(s) loaded"* ]] && [ "$(v stateFile)" = 1 ] && [ "$(v stateLoaded)" = 1 ] && [ "$(appid_st)" = "$STB" ]')" "$L"
+RP0=$(v rxReplayDropped)
+inj replay "$WORK/auth-test-onpart.pcap" "$TS" 0
+sleep 0.5
+snap
+ok "B rebooted: captured signed trip (stNum $TS) replayed before any relay frame: MAC ok, dropped by the replay check (rxReplayDropped +1), state unchanged" \
+   "$(c '[ "$(v rxAuthOk)" -ge 1 ] && [ "$(v rxReplayDropped)" = $((RP0 + 1)) ] && [ "$(appid_st)" = "$STB" ]')"
+gssh b "exec $RUN_BREAKER" >> "$WORK/auth-test-breaker.txt" 2>&1 &
+BRK=$!
+sleep 1
+guard_start a on
+sleep 4
+ok "B rebooted, relay kept running: its frames (stNum $STB, higher sqNum) accepted, breaker closed, supervision healthy" \
+   "$(c '[ "$(appid_st)" = "$STB" ] && [ "$(pos)" = "on (closed)" ] && [ "$(st)" = true ]')"
+trip_cycle "B rebooted: real trip"
+
+# Both guests rebooted: the relay starts again at stNum 1 with a newer t.
+STB=$(appid_st)
+gssh a 'slay -s INT relay' >/dev/null 2>&1 || true
+gssh b 'slay -s INT breaker' >/dev/null 2>&1 || true
+wait "$REL" "$BRK" 2>/dev/null || true
+reboot_guest a
+reboot_guest b
+guard_start b on
+sleep 1
+snap; L=$(glog_b | grep "replay state file" | tail -1)
+ok "both rebooted: guard B loaded the state file (APPID 0x3001 at stNum $STB)" \
+   "$(c '[[ "$L" == *"1 APPID(s) loaded"* ]] && [ "$(v stateFile)" = 1 ] && [ "$(appid_st)" = "$STB" ]')" "$L"
+RP0=$(v rxReplayDropped)
+inj replay "$WORK/auth-test-onpart.pcap" "$TS" 0
+sleep 0.5
+snap
+ok "both rebooted: captured signed trip (stNum $TS) replayed before the relay starts: dropped by guard B (rxReplayDropped +1)" \
+   "$(c '[ "$(v rxReplayDropped)" = $((RP0 + 1)) ] && [ "$(appid_st)" = "$STB" ]')"
+guard_start a on
+gssh b "exec $RUN_BREAKER" >> "$WORK/auth-test-breaker.txt" 2>&1 &
+BRK=$!
+sleep 1
+gssh a "exec $RUN_RELAY" >> "$WORK/auth-test-relay.txt" 2>&1 &
+REL=$!
+sleep 4
+ok "both rebooted: the relay's restart (stNum 1, sqNum 0, newer t) accepted by guard B, breaker closed, supervision healthy" \
+   "$(c '[ "$(appid_st)" = 1 ] && [ "$(pos)" = "on (closed)" ] && [ "$(st)" = true ]')" "guard B APPID 0x3001 stNum $(appid_st)"
+trip_cycle "both rebooted: real trip"
 
 # ---------------------------------------------------------------------------
 gssh a 'slay -s INT relay' >/dev/null 2>&1 || true

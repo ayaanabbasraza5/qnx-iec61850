@@ -18,6 +18,9 @@ FLAGS=(-std=c99 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-s
 # here, outside the repository, and removed afterwards.
 "$CC" "${FLAGS[@]}" -o "$OUT/test_goose_auth" tests/test_goose_auth.c apps/goose-guard/goose_auth.c \
     apps/goose-guard/goose_mac_openssl.c -l:libcrypto.so.3
+"$CC" "${FLAGS[@]}" -o "$OUT/test_goose_state" tests/test_goose_state.c apps/goose-guard/goose_state.c \
+    apps/goose-guard/goose_mac_openssl.c -l:libcrypto.so.3
+"$OUT/test_goose_state"
 KD="${QNX_WORK:-$HOME/qnx-work}/goose-auth"
 mkdir -p "$KD"
 ( umask 077; head -c 32 /dev/urandom > "$KD/unit.key" )
