@@ -136,3 +136,13 @@ goose_hdr_parse(const uint8_t* b, size_t n, struct goose_hdr* h)
     h->appid = (uint16_t) (b[a] << 8 | b[a + 1]);
     return 0;
 }
+
+int
+goose_replay_is_new(uint32_t lastSt, uint32_t lastSq, uint64_t lastT, const struct goose_hdr* h, int authenticated)
+{
+    if (authenticated && h->t < lastT)
+        return 0;
+    int restart = h->t > lastT && (authenticated || (h->stNum == 1 && h->sqNum == 0));
+    int forward = h->stNum > lastSt || (h->stNum == lastSt && h->sqNum > lastSq);
+    return forward || restart;
+}
