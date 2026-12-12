@@ -23,10 +23,10 @@ You will:
 
 The code here is a cut-down version of `goose_guard` from the
 [qnx-iec61850](https://github.com/ayaanabbasraza5/qnx-iec61850) project, where the full version
-runs in a two-guest protection relay demo. The expected outputs below come from that project's
-recorded runs. The teaching programs in this folder compile with qcc and the teaching policy
-compiles with secpolcompile; running them end to end on a guest has not been done yet (see
-"Status" at the end).
+runs in a two-guest protection relay demo. Every step below was run as written on two fresh
+QNX 8.0 guests, and the expected outputs are that run's real output
+([`evidence/codelab-run.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/codelab-run.txt)).
+The commands assume the folders `~/codelab` and `~/qnx-iec61850`.
 
 Files in this folder:
 
@@ -215,7 +215,8 @@ mkqnximage --noprompt --type=qemu --arch=x86_64 --hostname=codelab --ip=dhcp \
 ls output/ifs.bin output/disk-qemu
 ```
 
-Root gets a random password that is not stored; you log in with the ssh key only.
+Root gets a random password that is not stored; you log in with the ssh key only. Guest B's
+disk is copied before guest A boots, so both start from the same clean image.
 
 The two guests share a QEMU socket network: QEMU sends each guest's frames to a UDP multicast
 group on 127.0.0.1, so no bridge, tap device or root is needed. Guest B gets a copy of the
@@ -247,12 +248,12 @@ Wait for ssh, then bring up the second interface on both guests and copy the pro
 guest A:
 
 ```bash
-S="ssh -i $HOME/codelab/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+S="ssh -i $HOME/codelab/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 until $S -p 2222 root@127.0.0.1 true 2>/dev/null; do sleep 2; done
 until $S -p 2223 root@127.0.0.1 true 2>/dev/null; do sleep 2; done
 $S -p 2222 root@127.0.0.1 'ifconfig vtnet1 up; mkdir -p /data/codelab'
 $S -p 2223 root@127.0.0.1 'ifconfig vtnet1 up'
-scp -i ~/codelab/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P 2222 \
+scp -i ~/codelab/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -P 2222 \
     ethguard ethprobe root@127.0.0.1:/data/codelab/
 ```
 
@@ -267,12 +268,49 @@ $S -p 2222 root@127.0.0.1 'on -T ethguard_t -u 1201:1200 /data/codelab/ethguard 
 $S -p 2222 root@127.0.0.1 'cat /data/codelab/ethguard.log; ls -l /dev/ethguard'
 ```
 
-The log should say that the device's owner and mode come from the policy, as goose_guard's
-does in the project's runs:
+Expected (the date in the `ls` line will differ):
 
 ```text
-ethguard: serving /dev/ethguard for vtnet1, owner 1201:1200 mode ... (from the policy)
+ethguard: Demonstration only. Not for use in a real substation or any safety-related system.
+ethguard: serving /dev/ethguard for vtnet1, owner 1201:1200 mode 620 (from the policy)
+crw--w----+ 1 1201 1200 0,   1 2026-12-12 --:-- /dev/ethguard
 ```
+
+The owner, group and access come from the `mount_point` rule in the policy, not from the
+program. The `+` means the device has an access control list. Look at it, and at the one on
+`/dev/bpf`:
+
+```bash
+$S -p 2222 root@127.0.0.1 'getfacl /dev/ethguard /dev/bpf'
+```
+
+```text
+# file: /dev/ethguard
+# owner: 1201
+# group: 1200
+# flags: ---
+user::rw-
+user:1202:-w-
+group::---
+mask::-w-
+other::---
+# file: /dev/bpf
+# owner: 33
+# group: 33
+# flags: ---
+user::rw-
+user:38:rw-
+user:1101:rw-
+user:1201:rw-
+group::---
+mask::rw-
+other::---
+```
+
+Only the guard's uid (1201) may read and write `/dev/ethguard`, and only the sender's uid
+(1202) may write it; group 1200 gets nothing (`group::---`). The `w` that `ls` shows in the
+group column is the ACL mask, not a group permission. On `/dev/bpf`, uid 1201 is the only
+codelab uid in the list.
 
 **The sender.** Run the probe with the sender's type and uid:
 
@@ -290,8 +328,10 @@ non-GOOSE frame to /dev/ethguard: refused (Invalid argument)
 ```
 
 The sender reaches io-sock but the `/dev/bpf` ACL does not list its uid, so the open fails
-with "Permission denied". The guard passes the GOOSE frame and refuses the other one. The
-project's same test with goose_guard and the relay's uid printed these lines
+with "Permission denied". The guard passes the GOOSE frame and refuses the other one; its log
+(`cat /data/codelab/ethguard.log`) gains the line
+`ethguard: refused a 60-byte write from pid ...: not a GOOSE frame`. The project's same test
+with goose_guard and the relay's uid printed these lines
 ([`evidence/secpol-test.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/secpol-test.txt),
 probe 2):
 
@@ -335,8 +375,22 @@ kill "$(cat ~/codelab/a.pid)" "$(cat ~/codelab/b.pid)"
 tshark -r ~/codelab/b.pcap -Y 'eth.type == 0x88b8' -T fields -e eth.src -e eth.dst -e goose.appid
 ```
 
-Expected: one line, `52:54:00:61:85:0a  01:0c:cd:01:00:30  0x3fff`, and no IPv4 frame from
-the probe.
+Expected: one line, the frame the sender wrote, with guest A's MAC as its source (the guard
+wrote it) and APPID 0x3fff:
+
+```text
+52:54:00:61:85:0a	01:0c:cd:01:00:30	0x3fff
+```
+
+To check that the refused non-GOOSE frame never left guest A, list everything sent to the GOOSE
+multicast address:
+
+```bash
+tshark -r ~/codelab/b.pcap -Y 'eth.dst == 01:0c:cd:01:00:30' -T fields -e eth.src -e eth.type
+```
+
+Expected: the same single frame, EtherType `0x88b8`. Guest B also received DHCP, ARP and IPv6
+frames from guest A's MAC address; those are the guest's own network traffic, not the probe.
 
 ## 7. What this does not cover
 
@@ -352,13 +406,9 @@ the probe.
 
 ## Status
 
-What was checked when this codelab was written:
-
-- `ethguard.c` and `ethprobe.c` compile with qcc 12.2 for x86_64, no warnings.
-- `codelab-policy.sh` produces a policy that secpolcompile accepts.
-- The setup, image and two-guest commands are the ones the project's scripts use
-  (`scripts/build-image.sh`, `scripts/start-qemu.sh`), shortened for the codelab.
-
-Not run yet: steps 5 and 6 as written here, with `ethguard` and `ethprobe` on a guest. The
-expected outputs in step 6 come from the project's tests of goose_guard and net_probe, which
-do the same checks.
+Run end to end on 2026-12-12, commands as written, on Ubuntu 24.04 in WSL2 with KVM, QNX SDP
+8.0 and QEMU 8.2, on two fresh guests
+([`evidence/codelab-run.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/codelab-run.txt)).
+Every step gave the output shown above. The `sudo` commands of step 1 were not run there (the
+packages were already installed). Not tried: a host without KVM, and other Linux
+distributions.
