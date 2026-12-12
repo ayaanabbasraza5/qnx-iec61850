@@ -141,6 +141,38 @@ main(void)
     }
     expect("20000 random mutations parsed without a crash", 1);
 
+    /* Replay rule (goose_replay_is_new). Last passed: stNum 2, sqNum 5, t = T. */
+    {
+        const uint64_t T = 0x0000100000000000ull;
+        struct goose_hdr r;
+        memset(&r, 0, sizeof(r));
+#define RP(st, sq, tt, au) (r.stNum = (st), r.sqNum = (sq), r.t = (tt), goose_replay_is_new(2, 5, T, &r, (au)))
+        for (int au = 0; au <= 1; au++) {
+            const char* m = au ? " (authenticated)" : " (no -k)";
+            char name[128];
+            snprintf(name, sizeof(name), "replay: same counters are old%s", m);
+            expect(name, RP(2, 5, T, au) == 0);
+            snprintf(name, sizeof(name), "replay: higher sqNum is new%s", m);
+            expect(name, RP(2, 6, T, au) == 1);
+            snprintf(name, sizeof(name), "replay: higher stNum is new%s", m);
+            expect(name, RP(3, 0, T + 1, au) == 1);
+            snprintf(name, sizeof(name), "replay: lower stNum, same t is old%s", m);
+            expect(name, RP(1, 9, T, au) == 0);
+            snprintf(name, sizeof(name), "replay: publisher restart (stNum 1, sqNum 0, newer t) is new%s", m);
+            expect(name, RP(1, 0, T + 1, au) == 1);
+            snprintf(name, sizeof(name), "replay: stNum 1, sqNum 0 with an older t is old%s", m);
+            expect(name, RP(1, 0, T - 1, au) == 0);
+        }
+        expect("replay: lower stNum with a newer t is old (no -k)", RP(1, 4, T + 1, 0) == 0);
+        expect("replay: lower stNum with a newer t is new (authenticated)", RP(1, 4, T + 1, 1) == 1);
+        /* The review finding: after a publisher restart the state is stNum 1;
+         * an old signed trip has a higher stNum but an older t. */
+        expect("replay: higher stNum with an older t is new (no -k, as on main)", RP(3, 0, T - 1, 0) == 1);
+        expect("replay: higher stNum with an older t is old (authenticated)", RP(3, 0, T - 1, 1) == 0);
+        expect("replay: higher sqNum with an older t is old (authenticated)", RP(2, 6, T - 1, 1) == 0);
+#undef RP
+    }
+
     printf("%s\n", fails ? "RESULT: FAIL" : "RESULT: PASS");
     return fails ? 1 : 0;
 }

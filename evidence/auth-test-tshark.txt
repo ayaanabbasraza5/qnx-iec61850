@@ -3,13 +3,13 @@
 # and the 56 bytes after the APDU are shown as a trailer of the 802.1Q layer (vlan.trailer).
 
 ## Reserved1, Reserved2, trailer length (bytes) per frame, counted
-     69 0x0038 0xaf98 56
+     91 0x0038 0xaf98 56
 
 ## goose_inject.py verify with the host's copy of the key
-     69 frame  accepted (MAC ok)
+     91 frame  accepted (MAC ok)
 
 # TShark (Wireshark) 4.6.9.
-# File: auth-test.pcap  sha256: da25f41cdc236ad5e82628dc6dd44419a8c7df3a3f919262aa3c9216b30acd6a
+# File: auth-test.pcap  sha256: 4ebd6ece7aeb16c1c9c89bac610a846b454becbff92ae3039f81f4acfc11eca7
 
 ## Protocol hierarchy
 ## Frames
@@ -19,84 +19,111 @@ frame.number	eth.src	eth.dst	vlan.priority	vlan.etype	goose.appid	goose.gocbRef	
 3	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	16	2000	False
 4	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	17	2000	False
 5	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	18	2000	False
-6	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
-7	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	1	2000	True
-8	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	2	2000	True
-9	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	3	2000	True
-10	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	4	2000	True
-11	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	5	2000	True
-12	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	0	2000	False
-13	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	1	2000	False
-14	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	2	2000	False
-15	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	3	2000	False
-16	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	4	2000	False
-17	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	5	2000	False
-18	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	6	2000	False
-19	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	7	2000	False
-20	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	8	2000	False
-21	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	9	2000	False
-22	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	10	2000	False
-23	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	11	2000	False
-24	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	12	2000	False
-25	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	13	2000	False
-26	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	14	2000	False
-27	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	15	2000	False
-28	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	16	2000	False
-29	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	17	2000	False
-30	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	18	2000	False
-31	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	19	2000	False
-32	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	20	2000	False
-33	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	0	2000	True
-34	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	1	2000	True
-35	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	2	2000	True
-36	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	3	2000	True
-37	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	4	2000	True
-38	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	5	2000	True
-39	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	0	2000	False
-40	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	1	2000	False
-41	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	2	2000	False
-42	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	3	2000	False
-43	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	4	2000	False
-44	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	5	2000	False
-45	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	6	2000	False
-46	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
-47	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	7	2000	False
-48	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	8	2000	False
-49	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	9	2000	False
-50	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	10	2000	False
-51	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
-52	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	11	2000	False
-53	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	12	2000	False
-54	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	13	2000	False
-55	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	14	2000	False
-56	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	15	2000	False
-57	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	16	2000	False
-58	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	17	2000	False
-59	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	18	2000	False
-60	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	19	2000	False
-61	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	20	2000	False
-62	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	21	2000	False
-63	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	22	2000	False
-64	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	23	2000	False
-65	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	24	2000	False
-66	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	25	2000	False
-67	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	26	2000	False
-68	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	27	2000	False
-69	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	28	2000	False
+6	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	19	2000	False
+7	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	20	2000	False
+8	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
+9	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	1	2000	True
+10	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	2	2000	True
+11	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	3	2000	True
+12	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	4	2000	True
+13	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	5	2000	True
+14	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	0	2000	False
+15	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	1	2000	False
+16	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	2	2000	False
+17	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	3	2000	False
+18	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	4	2000	False
+19	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	5	2000	False
+20	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	6	2000	False
+21	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	7	2000	False
+22	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	8	2000	False
+23	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	9	2000	False
+24	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	10	2000	False
+25	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	11	2000	False
+26	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	12	2000	False
+27	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	13	2000	False
+28	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	14	2000	False
+29	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	15	2000	False
+30	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	16	2000	False
+31	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	17	2000	False
+32	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	18	2000	False
+33	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	19	2000	False
+34	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	5	20	2000	False
+35	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	0	2000	True
+36	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	1	2000	True
+37	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	2	2000	True
+38	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	3	2000	True
+39	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	4	2000	True
+40	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	6	5	2000	True
+41	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	0	2000	False
+42	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	1	2000	False
+43	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	2	2000	False
+44	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	3	2000	False
+45	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	4	2000	False
+46	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	5	2000	False
+47	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	6	2000	False
+48	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
+49	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	7	2000	False
+50	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	8	2000	False
+51	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	9	2000	False
+52	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	10	2000	False
+53	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
+54	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	11	2000	False
+55	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	1	0	2000	False
+56	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	1	1	2000	False
+57	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	1	2	2000	False
+58	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	1	3	2000	False
+59	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	1	4	2000	False
+60	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
+61	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	1	5	2000	False
+62	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	0	2000	True
+63	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	1	2000	True
+64	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	2	2000	True
+65	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	3	2000	True
+66	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	4	2000	True
+67	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	2	5	2000	True
+68	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	0	2000	False
+69	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	1	2000	False
+70	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	2	2000	False
+71	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	3	2000	False
+72	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	4	2000	False
+73	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	5	2000	False
+74	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	6	2000	False
+75	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	7	2000	False
+76	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	8	2000	False
+77	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	9	2000	False
+78	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	10	2000	False
+79	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	11	2000	False
+80	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	12	2000	False
+81	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	13	2000	False
+82	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	14	2000	False
+83	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	15	2000	False
+84	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	16	2000	False
+85	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	17	2000	False
+86	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	18	2000	False
+87	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	19	2000	False
+88	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	20	2000	False
+89	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	21	2000	False
+90	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	22	2000	False
+91	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	3	23	2000	False
 
 ## stNum/sqNum check over the capture (same stNum -> sqNum+1; stNum+1 -> sqNum 0)
 frame 1: stNum 3 sqNum 14 (first)
-frame 6: stNum 4 sqNum 0 -> STATE CHANGE ok
-frame 12: stNum 5 sqNum 0 -> STATE CHANGE ok
-frame 33: stNum 6 sqNum 0 -> STATE CHANGE ok
-frame 39: stNum 7 sqNum 0 -> STATE CHANGE ok
-frame 46: stNum 4 sqNum 0 -> ERROR
-frame 47: stNum 7 sqNum 7 -> ERROR
-frame 51: stNum 4 sqNum 0 -> ERROR
-frame 52: stNum 7 sqNum 11 -> ERROR
-frames 69, sequence errors 4
+frame 8: stNum 4 sqNum 0 -> STATE CHANGE ok
+frame 14: stNum 5 sqNum 0 -> STATE CHANGE ok
+frame 35: stNum 6 sqNum 0 -> STATE CHANGE ok
+frame 41: stNum 7 sqNum 0 -> STATE CHANGE ok
+frame 48: stNum 4 sqNum 0 -> ERROR
+frame 49: stNum 7 sqNum 7 -> ERROR
+frame 53: stNum 4 sqNum 0 -> ERROR
+frame 54: stNum 7 sqNum 11 -> ERROR
+frame 55: stNum 1 sqNum 0 -> PUBLISHER RESTART
+frame 60: stNum 4 sqNum 0 -> ERROR
+frame 61: stNum 1 sqNum 5 -> ERROR
+frame 62: stNum 2 sqNum 0 -> STATE CHANGE ok
+frame 68: stNum 3 sqNum 0 -> STATE CHANGE ok
+frames 91, sequence errors 6
 
-## GOOSE frames: 69; frames tshark marks malformed or as errors: 0
+## GOOSE frames: 91; frames tshark marks malformed or as errors: 0
 
 ## Full decode of frame 1
 Ethernet II, Src: 52:54:00:61:85:0a (52:54:00:61:85:0a), Dst: IecTc57_01:00:30 (01:0c:cd:01:00:30)
@@ -113,7 +140,7 @@ Ethernet II, Src: 52:54:00:61:85:0a (52:54:00:61:85:0a), Dst: IecTc57_01:00:30 (
     ...0 .... .... .... = DEI: Ineligible
     .... 0000 0000 0000 = ID: 0
     Type: IEC 61850/GOOSE (0x88b8)
-    Trailer: 3036a4348001018104000000008201008404000000018520ea4afc7e0c1247b4018f1d7ac2ac80b4563c8dd3cfa2ce40a04fa642931af393
+    Trailer: 3036a4348001018104000000008201008404000000018520dd582ebb509c0ec593bd6ca199d13f7273fab4fd1438b02f9dbea2a2a0432318
 GOOSE
     APPID: 0x3001 (12289)
     Length: 133
@@ -139,6 +166,42 @@ GOOSE
                 integer: 1
             Data: floating-point (7)
                 float value: 100
+            Data: utc-time (17)
+                utc-time: Dec 12, 2026 <time> UTC
+[BER encoded protocol, to see BER internal fields set protocol BER preferences]
+
+## Full decode of the first state change (frame 62: stNum 2, sqNum 0)
+802.1Q Virtual LAN, PRI: 4, DEI: 0, ID: 0
+    100. .... .... .... = Priority: Video, < 100ms latency and jitter (4)
+    ...0 .... .... .... = DEI: Ineligible
+    .... 0000 0000 0000 = ID: 0
+    Type: IEC 61850/GOOSE (0x88b8)
+    Trailer: 3036a43480010181040000000082010084040000000185203e7aeeeb7a3de2040e5e9ff625754b57244c35f592f0af32072b0d1ad79fc304
+GOOSE
+    APPID: 0x3001 (12289)
+    Length: 133
+    Reserved 1: 0x0038 (56)
+        0... .... .... .... = Simulated: False
+    Reserved 2: 0xaf98 (44952)
+    goosePdu
+        gocbRef: QNXRelayA/LLN0$GO$gcbTrip
+        timeAllowedtoLive: 2000
+        datSet: QNXRelayA/LLN0$dsTrip
+        goID: QNXRelayA_Trip
+        t: Dec 12, 2026 <time> UTC
+        stNum: 2
+        sqNum: 0
+        simulation: False
+        confRev: 1
+        ndsCom: False
+        numDatSetEntries: 4
+        allData: 4 items
+            Data: boolean (3)
+                boolean: True
+            Data: integer (5)
+                integer: 1
+            Data: floating-point (7)
+                float value: 800
             Data: utc-time (17)
                 utc-time: Dec 12, 2026 <time> UTC
 [BER encoded protocol, to see BER internal fields set protocol BER preferences]

@@ -23,8 +23,10 @@
  *   - receive check: for each APPID the guard remembers stNum, sqNum and the
  *     header time t of the last frame it passed on. A frame with a lower
  *     stNum, or the same stNum and a sqNum that is not higher, is dropped as a
- *     replay, except a publisher restart (stNum 1, sqNum 0, newer t). A frame
- *     whose GOOSE header cannot be parsed is dropped too. -R turns the receive
+ *     replay, except a publisher restart (stNum 1, sqNum 0, newer t). With -k
+ *     (t is authenticated) any newer t is a new publisher state and a frame
+ *     with an older t is dropped whatever its counters (goose_replay_is_new()
+ *     in goose_hdr.c). A frame whose GOOSE header cannot be parsed is dropped too. -R turns the receive
  *     check off (used to test the breaker's own check).
  *   All refusals and drops are counted in struct goose_stats. Without
  *   authentication (-k) a forged frame with higher counters still passes.
@@ -113,6 +115,7 @@ struct goose_ocb;
 #include <sched.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
 #include <sys/neutrino.h>
 #include <sys/slog2.h>
 #include <sys/stat.h>
@@ -167,6 +170,7 @@ static struct { uint16_t appid; uint8_t mac[6]; double tokens; uint64_t lastNs; 
 static int nRxRules;
 static struct { double tokens; uint64_t lastNs; } rxAll;    /* bucket when there is no -A rule */
 static unsigned rxRate = 200;        /* frames per second per -A rule */
+#define RX_RATE_MAX 100000u
 
 #define REPLAY_STORE "/goose_guard.replay"
 #define REPLAY_MAGIC 0x47475250u     /* "GGRP" */
@@ -354,12 +358,11 @@ rxReplay(const struct goose_hdr* h, const uint8_t* frame)
         }
         return 1;
     }
-    /* Publisher restart: stNum 1, sqNum 0 and a newer t. With -k every frame
-     * here is authenticated, so any newer t is a new state of the publisher
-     * (also after a restart whose first frame this guard did not see). */
-    int restart = (h->stNum == 1 && h->sqNum == 0 && h->t > seen[i].t) || (authOn && h->t > seen[i].t);
-    int backwards = (h->stNum < seen[i].stNum) || (h->stNum == seen[i].stNum && h->sqNum <= seen[i].sqNum);
-    if (rxCheck && backwards && !restart) {
+    /* The rule is in goose_hdr.c (host unit test). With -k every frame here is
+     * authenticated, so t can be trusted: any newer t is a new state of the
+     * publisher, and an older t marks an old frame whatever its counters. */
+    int isNew = goose_replay_is_new(seen[i].stNum, seen[i].sqNum, seen[i].t, h, authOn);
+    if (rxCheck && !isNew) {
         stats.rxReplayDropped++;
         seen[i].dropped++;
         if (logThis(stats.rxReplayDropped))
@@ -370,7 +373,7 @@ rxReplay(const struct goose_hdr* h, const uint8_t* frame)
                  seen[i].stNum, seen[i].sqNum, stats.rxReplayDropped);
         return 0;
     }
-    if (!backwards || restart) {
+    if (isNew) {
         seen[i].stNum = h->stNum;
         seen[i].sqNum = h->sqNum;
         seen[i].t = h->t;
@@ -911,12 +914,28 @@ main(int argc, char** argv)
             break;
         }
         case 'k': keyPath = optarg; break;
-        case 'q': rxRate = (unsigned) atoi(optarg); rxRateSet = 1; break;
+        case 'q': {
+            char* end;
+            unsigned long q = strtoul(optarg, &end, 10);
+            if (*optarg < '0' || *optarg > '9' || *end != '\0' || q < 1 || q > RX_RATE_MAX) {
+                fprintf(stderr, "bad -q value (1 to %u frames/s): %s\n", RX_RATE_MAX, optarg);
+                return 1;
+            }
+            rxRate = (unsigned) q;
+            rxRateSet = 1;
+            break;
+        }
         case 'A': {
+            /* appid:mac. APPID 0 to 0xffff, each MAC byte 0 to 0xff, and the
+             * MAC a GOOSE multicast address 01:0c:cd:01:xx:xx (other frames
+             * never reach the check). Nothing may follow the last byte. */
             unsigned ap, m[6];
+            int used = -1;
             if (nRxRules == MAX_RULES ||
-                sscanf(optarg, "%x:%x:%x:%x:%x:%x:%x", &ap, &m[0], &m[1], &m[2], &m[3], &m[4], &m[5]) != 7) {
-                fprintf(stderr, "bad -A rule (appid:mac): %s\n", optarg);
+                sscanf(optarg, "%x:%x:%x:%x:%x:%x:%x%n", &ap, &m[0], &m[1], &m[2], &m[3], &m[4], &m[5], &used) != 7 ||
+                used < 0 || optarg[used] != '\0' || ap > 0xffff || m[0] != 0x01 || m[1] != 0x0c || m[2] != 0xcd ||
+                m[3] != 0x01 || m[4] > 0xff || m[5] > 0xff) {
+                fprintf(stderr, "bad -A rule (appid:mac, APPID 0 to ffff, MAC 01:0c:cd:01:xx:xx): %s\n", optarg);
                 return 1;
             }
             rxRules[nRxRules].appid = (uint16_t) ap;
@@ -938,8 +957,8 @@ main(int argc, char** argv)
         fprintf(stderr, "-A and -q need -k\n");
         return 1;
     }
-    if (keyPath != NULL && (dropUid >= 0 || rxRate == 0)) {
-        fprintf(stderr, "-k cannot be used with -U (the key belongs to the uid the guard starts with), and -q must be > 0\n");
+    if (keyPath != NULL && dropUid >= 0) {
+        fprintf(stderr, "-k cannot be used with -U (the key belongs to the uid the guard starts with)\n");
         return 1;
     }
     setvbuf(stdout, NULL, _IOLBF, 0);
@@ -955,6 +974,12 @@ main(int argc, char** argv)
     glog(SLOG2_INFO, "Demonstration only. Not for use in a real substation or any safety-related system.");
 
     if (keyPath != NULL) {
+        /* No core file: a dump of this process would hold the key. */
+        struct rlimit noCore = { 0, 0 };
+        if (setrlimit(RLIMIT_CORE, &noCore) == -1) {
+            glog(SLOG2_ERROR, "authentication: cannot turn off core files (%s); not starting", strerror(errno));
+            return 6;
+        }
         atexit(wipeKey);
         if (loadKey(keyPath) == -1)
             return 6;

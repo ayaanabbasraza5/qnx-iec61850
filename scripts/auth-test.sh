@@ -116,6 +116,8 @@ ok "off: neither guard logs an authentication line" "$(c '! grep -q "authenticat
 snap
 ok "off: DCMD_GOOSE_GET_AUTH reports off (net_probe -s prints no authentication line)" \
    "$(c '! grep -q "authentication on" <<< "$S"')" "$(grep -m1 'goose_guard stats' <<< "$S")"
+CL=$(gssh b "pidin -p $(gpid b goose_guard) rlimits" | grep 'Core dump' | tr -s ' ')
+ok "off: guard B core file limit unchanged (as on main)" "$(c '[[ "$CL" == *"infinity : infinity"* ]]')" "$CL"
 trip_cycle "off: real trip"
 R=$(python3 -I "$INJ" forge 100000 0 true 2>&1 || true)
 sleep 0.5
@@ -145,6 +147,10 @@ ok "on: both guards log \"authentication on\" with the same key id as the host's
    "$(c '[ -n "$IDA" ] && [ "$IDA" = "$IDB" ] && [ "$IDA" = "$HID" ]')" "guard A $IDA, guard B $IDB, host $HID"
 ok "on: breaker closed, supervision healthy (relay frames now signed)" "$(c '[ "$(pos)" = "on (closed)" ] && [ "$(st)" = true ]')"
 
+CL=$(gssh b "pidin -p $(gpid b goose_guard) rlimits" | grep 'Core dump' | tr -s ' ')
+ok "on: guard B runs with core file limit 0 (RLIMIT_CORE, so a core file cannot hold the key)" \
+   "$(c '[[ "$CL" == *" 0 : 0"* ]]')" "$CL"
+
 K=$(gssh b 'ls -ln /data/demo/goose.key')
 ok "key file on B: owner uid 1101, group 0, mode 400 (-r--------), 32 bytes" \
    "$(c '[[ "$K" =~ ^-r--------\ +1\ +1101\ +0\ +32\  ]]')" "$K"
@@ -159,16 +165,31 @@ gssh b 'mkdir -p /data/demo/badkeys; cd /data/demo/badkeys; rm -f *
         cp /data/demo/goose.key group.key; chmod 440 group.key
         cp /data/demo/goose.key root.key; chmod 400 root.key
         ln -s /data/demo/goose.key link.key
+        cp /data/demo/goose.key other.key; cp /data/demo/goose.key otherread.key
         chown 1101:0 short.key group.key; chmod 400 short.key
+        chown 1103:0 other.key otherread.key; chmod 400 other.key; chmod 444 otherread.key
         chown 0:0 root.key; chmod 755 /data/demo/badkeys'
-for k in short group root link missing; do   # root: owned by root (open refused)
+# root: owned by root, mode 400 (open refused). other: owned by the breaker's
+# uid 1103, mode 400 (open refused). otherread: owned by uid 1103, mode 444,
+# so open works and the owner check in the guard refuses it.
+for k in short group root other otherread link missing; do
     R=$(gssh b "on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1 -d /dev/goose-badkey \
                 -k /data/demo/badkeys/$k.key < /dev/null 2>&1; echo rc=\$?; ls /dev/goose-badkey 2>&1 | head -1" 2>&1 || true)
     E=$(grep -o 'authentication key .*not starting' <<< "$R" || true)
     ok "bad key file ($k): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line" \
        "$(c '[[ "$R" == *"rc=6"* ]] && [[ "$R" == *"No such file"* ]] && [ "$(grep -c "not starting" <<< "$R")" = 1 ]')" "$E"
+    [ "$k" = otherread ] && ok "bad key file (otherread): refused by the owner check (\"not owned by the guard's uid\")" \
+        "$(c '[[ "$E" == *"not owned by the guard'"'"'s uid"* ]]')"
 done
 gssh b 'rm -rf /data/demo/badkeys'
+# Option values out of range: refused before the key is read.
+for a in "-q 0" "-q 100001" "-q abc" "-A 0x13001:01:0c:cd:01:00:30" "-A 0x3001:01:0c:cd:01:00:300" \
+         "-A 0x3001:02:0c:cd:01:00:30" "-A 0x3001:01:0c:cd:01:00:30x"; do
+    R=$(gssh b "on -T goose_guard_t -u 1101:1100 /data/demo/goose_guard -i vtnet1 -d /dev/goose-badkey \
+                -k /data/demo/goose.key $a < /dev/null 2>&1; echo rc=\$?; ls /dev/goose-badkey 2>&1 | head -1" 2>&1 || true)
+    ok "bad option value ($a): guard refuses to start, exit code 1, /dev/goose-badkey absent" \
+       "$(c '[[ "$R" == *"rc=1"* ]] && [[ "$R" == *"No such file"* ]] && grep -q "^bad -[qA]" <<< "$R"')" "$(grep -m1 '^bad' <<< "$R")"
+done
 
 snap; RX0=$(v rxAuthOk)
 trip_cycle "on: real trip"
@@ -238,6 +259,41 @@ sleep 0.5
 snap
 ok "on: guard B killed (SIGKILL) and restarted: replay state kept; the same signed old trip right after the restart is dropped by the guard" \
    "$(c '[[ "$KEPT" == *"1 APPID(s) kept"* ]] && [ "$(v rxReplayDropped)" = $((RP0 + 1)) ] && [ "$(pos)" = "on (closed)" ] && [ "$(v replayStore)" = 1 ]')" "$KEPT"
+
+# The shared memory object: only the guard's uid may read, write or remove it.
+SHM=$(gssh b 'ls -ln /dev/shmem/goose_guard.replay' 2>&1 | tr -d '\r')
+ok "on: shared memory /dev/shmem/goose_guard.replay: owner uid 1101, mode 600" \
+   "$(c '[[ "$SHM" =~ ^nrw-------\ +[0-9]+\ +1101\  ]]')" "$SHM"
+for who in "relay_t -u 1102:1100" "breaker_t -u 1103:1100"; do
+    R=$(gssh b "on -T $who cat /dev/shmem/goose_guard.replay > /dev/null; echo read rc=\$?
+                on -T $who sh -c 'echo x >> /dev/shmem/goose_guard.replay'; echo write rc=\$?
+                on -T $who rm /dev/shmem/goose_guard.replay; echo unlink rc=\$?
+                ls -ln /dev/shmem/goose_guard.replay" 2>&1 | tr -d '\r')
+    ok "on: shared memory as ${who%% *} (uid ${who##*-u }): read, write and unlink refused, object unchanged" \
+       "$(c '[ "$(grep -c "Permission denied" <<< "$R")" = 3 ] && ! grep -q " rc=0" <<< "$R" && [ "$(tail -1 <<< "$R")" = "$SHM" ]')" \
+       "$(grep -o '[a-z]* rc=[0-9]*' <<< "$R" | tr '\n' ' ')"
+done
+
+# Relay restart (as slm does after a crash): the relay starts again at
+# stNum 1 with a newer t. The captured signed trip has a higher stNum but an
+# older t; with authentication the guard must drop it (review of 7bc1ca9).
+gssh a 'slay -s KILL relay' >/dev/null 2>&1 || true
+wait "$REL" 2>/dev/null || true
+sleep 1
+gssh a "exec $RUN_RELAY" >> "$WORK/auth-test-relay.txt" 2>&1 &
+REL=$!
+sleep 4
+ST1=$(appid_st)
+ok "on: relay killed and restarted: guard B took its new state (stNum 1), breaker closed, supervision healthy" \
+   "$(c '[ "$ST1" = 1 ] && [ "$(pos)" = "on (closed)" ] && [ "$(st)" = true ]')" "guard B APPID 0x3001 stNum $ST1"
+snap; OK0=$(v rxAuthOk); RP0=$(v rxReplayDropped)
+inj replay "$WORK/auth-test-onpart.pcap" "$TS" 0
+sleep 0.5
+snap; STR=$(appid_st)
+ok "on: captured signed trip (stNum $TS, older t) replayed after the relay restart: MAC ok, dropped by the replay check (rxReplayDropped +1), APPID state unchanged, breaker closed" \
+   "$(c '[ "$(v rxAuthOk)" -gt "$OK0" ] && [ "$(v rxReplayDropped)" = $((RP0 + 1)) ] && [ "$STR" = "$ST1" ] && [ "$(pos)" = "on (closed)" ]')" \
+   "$(gssh b 'grep -- "stNum '"$TS"' sqNum 0 from" /data/demo/guard.log | tail -1')"
+trip_cycle "on: real trip after the relay restart"
 
 # Floods. Unsigned frames for a foreign APPID stop at the allowlist (no HMAC);
 # frames with a well-formed extension and a wrong MAC for the relay's APPID

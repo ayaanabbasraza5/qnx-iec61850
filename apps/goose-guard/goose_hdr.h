@@ -28,4 +28,15 @@ int goose_hdr_parse(const uint8_t* b, size_t n, struct goose_hdr* h);
 /* APPID and destination MAC only (for the write-side allowlist). */
 int goose_hdr_addr(const uint8_t* b, size_t n, uint16_t* appid, const uint8_t** dst);
 
+/* Replay rule of goose_guard. last* are the stNum, sqNum and header time t of
+ * the last frame passed on for this APPID; h is the new frame. Returns 1 if
+ * the frame is new (higher stNum, or same stNum and higher sqNum, or a
+ * publisher restart), 0 if it is old.
+ *   authenticated == 0 (no -k): a restart is stNum 1, sqNum 0 and a newer t.
+ *   authenticated == 1 (-k, t is covered by the MAC): any newer t is a new
+ *   publisher state, and a t older than lastT makes the frame old whatever
+ *   its counters (an old signed frame after a publisher restart). */
+int goose_replay_is_new(uint32_t lastSt, uint32_t lastSq, uint64_t lastT, const struct goose_hdr* h,
+                        int authenticated);
+
 #endif

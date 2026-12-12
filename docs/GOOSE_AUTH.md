@@ -2,10 +2,11 @@
 
 Demonstration only. Not for use in a real substation or any safety-related system.
 
-Status: built on branch `goose-auth` (2026-12-12), not merged into `main`.
-Sections 1 to 7 are the design as written before the build; section 8 lists
-where the build differs from it (an independent review changed five points)
-and where the results are. The relay, breaker and library did not change.
+Status: built on branch `goose-auth` (2026-12-12). Sections 1 to 7 are the
+design as written before the build; text there that no longer holds is
+marked "Superseded" and points to section 8. Section 8 lists where the build
+differs from the design (two independent reviews) and where the results are.
+The relay, breaker and library did not change.
 
 This design follows the idea of the IEC 62351-6 security extension for
 layer-2 GOOSE. It does not comply with IEC 62351-6 and must never be described
@@ -20,9 +21,11 @@ that way. The gaps are in section 7.
   behind the GOOSE APDU. It holds an HMAC-SHA256 value (32 bytes, not
   truncated) over the frame from the EtherType to the last byte before the
   value.
-- On receive, before the header parser and the replay check, the guard checks
-  the extension, drops and counts frames that fail, and removes the extension
-  so readers get the plain frame.
+- On receive the guard checks the extension, drops and counts frames that
+  fail, and removes the extension so readers get the plain frame.
+  Superseded: the design put this before the header parser; the built order
+  (header parse, allowlist, extension, rate limit, MAC, replay check) is in
+  section 8.
 - The relay, the breaker and libiec61850 do not change. They never see the
   extension or the key.
 - HMAC comes from the OpenSSL 3.0.22 libcrypto that the QNX SDP ships and that
@@ -606,12 +609,26 @@ Evidence `evidence/auth-test.txt`, `evidence/auth-test.pcap` (guest B's NIC),
 
 ### 7.1 Gaps against IEC 62351-6
 
-- **Pre-shared symmetric key.** One 32-byte key for both guards and all
-  APPIDs. Whoever holds it can sign any GOOSE frame; a receiver cannot tell
-  which holder sent it.
-- **No key management.** No key server, no key distribution protocol (the
-  standard points to IEC 62351-9 for that), no key id on the wire, no key
-  lifetime.
+The four main limits, in plain words:
+
+1. **One shared group key.** Both guards use the same 32-byte key for all
+   APPIDs, so any holder of the key can sign any GOOSE frame. This is the
+   group-key design that public descriptions of IEC 62351-6 give: a receiver
+   cannot tell which key holder sent a frame.
+2. **No key rotation and no key server.** The key is made once and copied to
+   both guests. IEC 62351-9 would add a key server and key distribution; we
+   did not build it.
+3. **Key protected by uid and file mode only.** The key is a file owned by
+   the guard's uid with mode 400, because the QEMU guests have no hardware
+   security chip to hold it.
+4. **Layout not confirmed against the paid standard.** We built the
+   extension from public descriptions and did not read the standard, so
+   other vendors' devices may not accept our frames.
+
+More detail:
+
+- **No key management.** No key distribution protocol and no key lifetime.
+  The KeyID field is always 1 and the two key-time fields are always 0.
 - **No rotation.** Changing the key means stopping both guards, replacing
   both files and starting them again; frames in between are dropped. A
   captured signed frame stays valid for as long as the key is used.
@@ -629,12 +646,10 @@ Evidence `evidence/auth-test.txt`, `evidence/auth-test.pcap` (guest B's NIC),
 
 ### 7.2 Risks in this design
 
-- **Replay after a subscriber guard restart.** The replay state is in memory.
-  A restarted guard accepts the first authenticated frame per APPID whatever
-  its counters, so an old signed trip frame sent right after a guard restart
-  passes the guard. The breaker keeps its own state and still refuses it,
-  unless the breaker restarted too. Not fixed; a fix needs synchronised
-  clocks or stored state.
+- **Replay after a subscriber guard restart.** Superseded (section 8): with
+  `-k` the replay state is kept in shared memory, so a guard restart keeps
+  it. As designed, the state was in memory and a restarted guard accepted
+  the first authenticated frame per APPID whatever its counters.
 - **Key at rest.** The key is a clear file on the data partition, protected
   by owner and mode only. Root on the development image can read it; anyone
   with the disk image file on the host can read it. No hardware key store.
@@ -644,11 +659,11 @@ Evidence `evidence/auth-test.txt`, `evidence/auth-test.pcap` (guest B's NIC),
 - **More code in the guard.** The guard links libcrypto (about 5 MB), though
   it calls three functions. A fault in it now sits in the only program that
   opens BPF and in the trip path.
-- **Work per frame.** Every received GOOSE frame costs one HMAC at the trip
-  priority before it can be dropped, and there is still no receive-side rate
-  limit (threat 4). A flood of unsigned frames stops at the cheap checks
-  (no extension); a flood shaped to reach the HMAC does not. Not measured
-  (licence).
+- **Work per frame.** Every received GOOSE frame that passes the cheap
+  checks costs one HMAC at the trip priority. Superseded in part (section 8):
+  the build adds a receive allowlist and a receive rate limit before the
+  HMAC, so a flood cannot make the guard compute an HMAC for every frame;
+  as designed there was no receive-side rate limit. Not measured (licence).
 - **Larger frames.** 56 more bytes per frame; a plain frame above 1462 bytes
   is refused with authentication on. Our trip frame is far below that.
 - **No status over MMS.** The relay and breaker do not know whether
@@ -658,6 +673,10 @@ Evidence `evidence/auth-test.txt`, `evidence/auth-test.pcap` (guest B's NIC),
   been examined for worst-case behaviour, and we publish no timing.
 
 ### 7.3 Threat model text (for the builder to apply)
+
+Superseded: the applied text is in `docs/THREAT_MODEL.md` rows 1 and 2. The
+"replay right after a subscriber guard restart" limit below no longer holds
+(section 8).
 
 Row 2, "forges a trip with higher counters":
 - What stops it: "With `goose_guard -k` on both guests (optional, off by
@@ -677,6 +696,9 @@ to "optional, pre-shared key, not IEC 62351-6 compliant; key management
 (IEC 62351-9) not built".
 
 ### 7.4 README entry (for the "for the README" list in HANDOFF)
+
+Superseded: the current entry is in `docs/HANDOFF.md` ("For the README").
+The receive order and the replay limit below no longer hold (section 8).
 
 "Optional GOOSE message authentication (off by default): with
 `goose_guard -k`, the guard adds an HMAC-SHA256 value to every GOOSE frame it
@@ -717,6 +739,41 @@ Recorded with reasons in `docs/DECISIONS.md` (2026-12-12 entries).
   With `-k` an authenticated frame with a newer header time t is taken as a
   new publisher state. No time window on t (t does not move during
   heartbeats).
+- **Replay rule with `-k` (review of 7bc1ca9).** Because t is covered by the
+  MAC, a frame whose t is older than the last accepted t for its APPID is
+  dropped as old, whatever its counters. Before this fix, after a relay
+  restart (stored stNum 1) an old signed trip frame with a higher stNum
+  passed the guard; the breaker's own t check still refused it. The rule is
+  the plain C function `goose_replay_is_new()` in `goose_hdr.c`, covered by
+  `tests/test_goose_hdr.c`; `scripts/auth-test.sh` replays a captured signed
+  trip after a relay restart. Without `-k` the rule is the one on `main`.
+- **Core files.** With `-k` the guard sets RLIMIT_CORE to 0 before it reads
+  the key, so a core file of the guard cannot hold the key; `pidin rlimits`
+  shows "Core dump 0 : 0" for the guard with `-k` and "infinity" without it
+  (`scripts/auth-test.sh`). The dumper usage text in QNX 8.0 says dumper
+  keeps to RLIMIT_CORE unless it is started with `-H`; the images start it
+  without `-H`. We could not show dumper honouring the limit: on our images
+  dumper writes no core file for any process (the secure policy refuses it
+  `introspection_get_proc_info()`, slog2 shows "Operation not permitted"), and
+  the policy lets root send the guard only signals 0, 2, 9, 15, 19, 23 and 25,
+  none of which makes a core file.
+- **Option checks.** `-q` must be a whole number from 1 to 100000 frames/s.
+  `-A` must be `appid:mac` with an APPID up to 0xffff and a GOOSE multicast
+  destination `01:0c:cd:01:xx:xx`, with nothing after it. Anything else: a
+  message on stderr and exit code 1, before the key is read.
+- **Authentication off.** The receive and send paths, the wire bytes, the log
+  lines and the counters are those of `main`. Two differences are not on the
+  wire: the guard binary needs `libcrypto.so.3` to load even without `-k`
+  (it is in the IFS of all three images), and the new devctl
+  `DCMD_GOOSE_GET_AUTH` answers with `enabled = 0`.
+- **Recovery after a key-holder forgery or a publisher clock set back.**
+  Whoever holds the key can sign a frame with a future t or high counters;
+  the guard then refuses the real relay's frames as old until the relay's t
+  passes the forged one. The same happens if the relay's clock is set back.
+  Recovery on the subscriber: stop the guard, remove
+  `/dev/shmem/goose_guard.replay`, start the guard again (slm does this when
+  the guard is killed), then restart the breaker so it forgets its own state
+  too. `scripts/auth-test.sh` (`reset_b`) does exactly this.
 - **Counters.** `struct goose_auth_stats` has three more fields than 5.2:
   `rxDenied`, `rxRateLimited` (the new receive checks) and `replayStore`,
   `replayKept`.

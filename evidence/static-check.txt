@@ -2,7 +2,7 @@
 
 ## cppcheck: apps/ and tests/ (warning, style, performance, portability)
 apps/goose-demo/goose_demo_pub.c:66: style: Variable 'dst' can be declared as const array [constVariable]
-apps/goose-guard/goose_guard.c:756: style: Parameter 'ctp' can be declared as pointer to const. However it seems that 'ioUnblock' is a callback function, if 'ctp' is declared with const you might also need to cast function pointer(s). [constParameterCallback]
+apps/goose-guard/goose_guard.c:759: style: Parameter 'ctp' can be declared as pointer to const. However it seems that 'ioUnblock' is a callback function, if 'ctp' is declared with const you might also need to cast function pointer(s). [constParameterCallback]
 apps/goose-guard/hal_goosedev.c:182: style: Parameter 'destAddress' can be declared as pointer to const [constParameterPointer]
 apps/goose-guard/net_probe.c:39: style: Variable 'dst' can be declared as const array [constVariable]
 cppcheck: 0 error/warning, 4 style/performance/portability
