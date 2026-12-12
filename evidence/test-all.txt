@@ -1,4 +1,4 @@
-# 2026-12-12 scripts/test-all.sh 3 on a fresh clone of main (commit d7c8b1a) with its own work folder (QNX_WORK), authentication OFF
+# 2026-12-12 scripts/test-all.sh 3 on a fresh clone of main (code as in commit 52fbab7) with its own work folder (QNX_WORK), authentication OFF
 # on the development image (GOOSE_AUTH unset). Upstream fetched again by pinned URL and SHA-256; library, apps and images rebuilt.
 # Step prod: production images with their default, authentication ON (evidence/prod-test.txt).
 # Step auth: scripts/auth-test.sh runs both modes itself (evidence/auth-test.txt).
