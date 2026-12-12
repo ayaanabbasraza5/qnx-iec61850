@@ -1,0 +1,64 @@
+diff --git a/hal/CMakeLists.txt b/hal/CMakeLists.txt
+index 9742bec..af13a47 100644
+--- a/hal/CMakeLists.txt
++++ b/hal/CMakeLists.txt
+@@ -104,6 +104,11 @@ ELSEIF(${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD")
+ set (libhal_SRCS
+     ${libhal_bsd_SRCS}
+ )
++ELSEIF(CMAKE_SYSTEM_NAME STREQUAL "QNX")
++# QNX 8.0: BSD sockets and BPF (io-sock), POSIX threads, Linux file provider.
++set (libhal_SRCS
++    ${libhal_bsd_SRCS}
++)
+ ELSE()
+ set (libhal_SRCS
+     ${libhal_linux_SRCS}
+@@ -187,12 +192,17 @@ SET_TARGET_PROPERTIES(hal-shared PROPERTIES
+   COMPILE_FLAGS "-fPIC"
+ )
+ 
+-IF(UNIX)
++IF(CMAKE_SYSTEM_NAME STREQUAL "QNX")
++    # QNX: pthreads and realtime functions are in libc; sockets in libsocket
++    target_link_libraries (hal
++        socket
++    )
++ELSEIF(UNIX)
+     target_link_libraries (hal
+         -lpthread
+         -lrt
+     )
+-ENDIF(UNIX)
++ENDIF()
+ 
+ IF(CONFIG_USE_EXTERNAL_MBEDTLS_DYNLIB)
+   target_link_libraries(hal mbedcrypto mbedx509 mbedtls)
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 81fa20d..9eaa6ff 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -358,7 +358,13 @@ target_link_libraries(iec61850
+ 	hal
+ )
+ 
+-IF(UNIX)
++IF(CMAKE_SYSTEM_NAME STREQUAL "QNX")
++    # QNX: pthreads and clock_gettime are in libc; sockets in libsocket
++    target_link_libraries (iec61850
++        -lsocket
++        -lm
++    )
++ELSEIF(UNIX)
+   IF (NOT APPLE)
+     IF (CONFIG_SYSTEM_HAS_CLOCK_GETTIME)
+         target_link_libraries (iec61850
+@@ -378,7 +384,7 @@ IF(UNIX)
+             -lm
+         )
+   ENDIF(NOT APPLE)
+-ENDIF(UNIX)
++ENDIF()
+ IF(MINGW)
+   target_link_libraries(iec61850-shared ws2_32 iphlpapi bcrypt)
+   target_link_libraries(iec61850 ws2_32 iphlpapi)

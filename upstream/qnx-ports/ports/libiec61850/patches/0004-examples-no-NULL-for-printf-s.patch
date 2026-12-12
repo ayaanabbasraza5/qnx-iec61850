@@ -1,0 +1,34 @@
+--- a/examples/server_example_basic_io/server_example_basic_io.c
++++ b/examples/server_example_basic_io/server_example_basic_io.c
+@@ -82,16 +82,16 @@
+ 
+     if ((event == RCB_EVENT_SET_PARAMETER) || (event == RCB_EVENT_GET_PARAMETER))
+     {
+-        printf("  param:  %s\n", parameterName);
++        printf("  param:  %s\n", parameterName ? parameterName : "(null)");
+         printf("  result: %i\n", serviceError);
+     }
+ 
+     if (event == RCB_EVENT_ENABLE)
+     {
+         char* rptId = ReportControlBlock_getRptID(rcb);
+-        printf("   rptID:  %s\n", rptId);
++        printf("   rptID:  %s\n", rptId ? rptId : "(null)");
+         char* dataSet = ReportControlBlock_getDataSet(rcb);
+-        printf("   datSet: %s\n", dataSet);
++        printf("   datSet: %s\n", dataSet ? dataSet : "(null)");
+ 
+         free(rptId);
+         free(dataSet);
+--- a/examples/server_example_files/server_example_files.c
++++ b/examples/server_example_files/server_example_files.c
+@@ -36,7 +36,8 @@
+ fileAccessHandler(void* parameter, MmsServerConnection connection, MmsFileServiceType service,
+                   const char* localFilename, const char* otherFilename)
+ {
+-    printf("fileAccessHandler: service = %i, local-file: %s other-file: %s\n", service, localFilename, otherFilename);
++    printf("fileAccessHandler: service = %i, local-file: %s other-file: %s\n", service,
++           localFilename ? localFilename : "(null)", otherFilename ? otherFilename : "(null)");
+ 
+     /* Don't allow client to rename files */
+     if (service == MMS_FILE_ACCESS_TYPE_RENAME)
