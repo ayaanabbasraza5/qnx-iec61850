@@ -1,5 +1,6 @@
 # 2026-12-12 production images: no sshd, slm starts server-monitor and goose_guard, then the relay (A) / breaker (B)
 # Observed from outside only: serial console log, MMS on 127.0.0.1:10102/10103, GOOSE capture.
+# GOOSE authentication on (the production default): goose_guard -k in slm.xml, key in the image (uid 1101, mode 400).
 
 PASS  guest A: console shows the disclaimer and slm start
 PASS  guest A: startup script has no sshd step (console shows none)
@@ -11,6 +12,9 @@ PASS  guest B: startup script has no sshd step (console shows none)
 PASS  guest B: at boot slm started server-monitor (uid 1104, server_monitor_t) and goose_guard (uid 1101)
 PASS  guest B: boot-time probe as root (intruder_t): /dev/bpf and /dev/goose refused
 PASS  guest B: boot-time probe as the relay's uid: /dev/bpf refused, non-GOOSE frame refused
+PASS  both consoles show the guard's line "authentication on" with the same key id as the host's copy of the key
+      guard A 4aba2e54, guard B 4aba2e54, host 4aba2e54
+PASS  both consoles show the guard's replay state file line (first boot: no file yet, empty state)
 PASS  ssh to the forwarded port 2222 gets no ssh server (connection closed or reset, no login prompt)
       kex_exchange_identification: read: Connection reset by peer
 Connection reset by 127.0.0.1 port 2222
@@ -29,5 +33,14 @@ PASS  fault in over MMS (800 A): relay tripped
       write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 ok
 PASS  breaker opened on the GOOSE trip
 PASS  fault cleared, breaker closed over MMS
+PASS  forged trip from the host (stNum 100000, no key) did not open the breaker
+      forged frame stNum 100000 sqNum 0 trip True
+PASS  breaker supervision still healthy after the forgery (relay not locked out)
+PASS  a real trip afterwards still opens the breaker
+PASS  fault cleared again, breaker closed over MMS
 PASS  capture on B's NIC has the trip message (stNum 2, sqNum 0, trip true)
       first boolean: True
+PASS  every relay frame in the capture carries the 56-byte extension (Reserved1 0x0038)
+      53 of 53
+PASS  goose_inject.py verify with the host's copy of the key accepts every relay frame
+      53 of 53 accepted

@@ -1,5 +1,5 @@
 # TShark (Wireshark) 4.6.9.
-# File: mms-demo.pcap  sha256: a5e40b00303882e4c32bad22098ba26ef3c7727eb561bf2416c1f3c887425e57
+# File: mms-demo.pcap  sha256: 003368b243ffee811faafd4fb4e50a050fe43f98e38e17db42938f6847dbbf75
 # Capture point: QNX guest virtio NIC (QEMU filter-dump), so addresses are the guest view:
 #   10.0.2.15 = QNX guest (MMS server, tcp/102); 10.0.2.2 = QEMU user-net gateway (Linux host client).
 
@@ -9,10 +9,10 @@
 Protocol Hierarchy Statistics
 Filter: tcp.port==102
 
-frame                                    frames:167 bytes:23359
-  eth                                    frames:167 bytes:23359
-    ip                                   frames:167 bytes:23359
-      tcp                                frames:167 bytes:23359
+frame                                    frames:169 bytes:23467
+  eth                                    frames:169 bytes:23467
+    ip                                   frames:169 bytes:23467
+      tcp                                frames:169 bytes:23467
         tpkt                             frames:84 bytes:11513
           cotp                           frames:84 bytes:11513
             ses                          frames:68 bytes:10297
@@ -26,81 +26,81 @@ frame                                    frames:167 bytes:23359
 
 ## All MMS PDUs
 frame.number	ip.src	tcp.srcport	ip.dst	tcp.dstport	_ws.col.info
-6	10.0.2.2	34066	10.0.2.15	102	Associate Request
-7	10.0.2.15	102	10.0.2.2	34066	Associate Response
-9	10.0.2.2	34066	10.0.2.15	102	
-10	10.0.2.15	102	10.0.2.2	34066	
-11	10.0.2.2	34066	10.0.2.15	102	GetServerDirectoryRequest
-12	10.0.2.15	102	10.0.2.2	34066	GetServerDirectoryResponse simpleIOGenericIO
-23	10.0.2.2	34070	10.0.2.15	102	Associate Request
-24	10.0.2.15	102	10.0.2.2	34070	Associate Response
-26	10.0.2.2	34070	10.0.2.15	102	GetLogicalDeviceDirectoryRequest (null)
-36	10.0.2.15	102	10.0.2.2	34070	GetLogicalDeviceDirectoryResponse GGIO1 GGIO1$CF GGIO1$CF$Mod GGIO1$CF$Mod$ctlModel GGIO1$CF$SPCSO1 GGIO1$CF$SPCSO1$ctlModel GGIO1$CF$SPCSO2 GGIO1$CF$SPCSO2$ctlModel GGIO1$CF$SPCSO3 GGIO1$CF$SPCSO3$ctlModel GGIO1$CF$SPCSO4 GGIO1$CF$SPCSO4$ctlModel GGIO1$CO GGIO1$CO$SPCSO1 GGIO1$CO$SPCSO1$Oper GGIO1$CO$SPCSO1$Oper$Check GGIO1$CO$SPCSO1$Oper$ctlNum GGIO1$CO$SPCSO1$Oper$ctlVal GGIO1$CO$SPCSO1$Oper$origin GGIO1$CO$SPCSO1$Oper$origin$orCat GGIO1$CO$SPCSO1$Oper$origin$orIdent GGIO1$CO$SPCSO1$Oper$T GGIO1$CO$SPCSO1$Oper$Test GGIO1$CO$SPCSO2 GGIO1$CO$SPCSO2$Oper GGIO1$CO$SPCSO2$Oper$Check GGIO1$CO$SPCSO2$Oper$ctlNum GGIO1$CO$SPCSO2$Oper$ctlVal GGIO1$CO$SPCSO2$Oper$origin GGIO1$CO$SPCSO2$Oper$origin$orCat GGIO1$CO$SPCSO2$Oper$origin$orIdent GGIO1$CO$SPCSO2$Oper$T GGIO1$CO$SPCSO2$Oper$Test GGIO1$CO$SPCSO3 GGIO1$CO$SPCSO3$Oper GGIO1$CO$SPCSO3$Oper$Check GGIO1$CO$SPCSO3$Oper$ctlNum GGIO1$CO$SPCSO3$Oper$ctlVal GGIO1$CO$SPCSO3$Oper$origin GGIO1$CO$SPCSO3$Oper$origin$orCat GGIO1$CO$SPCSO3$Oper$origin$orIdent GGIO1$CO$SPCSO3$Oper$T GGIO1$CO$SPCSO3$Oper$Tes
-38	10.0.2.2	34070	10.0.2.15	102	
-39	10.0.2.15	102	10.0.2.2	34070	
-50	10.0.2.2	34086	10.0.2.15	102	Associate Request
-51	10.0.2.15	102	10.0.2.2	34086	Associate Response
-52	10.0.2.2	34086	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$MX$AnIn1$mag$f
-53	10.0.2.15	102	10.0.2.2	34086	GetDataValueResponse success
-64	10.0.2.2	34100	10.0.2.15	102	Associate Request
-65	10.0.2.15	102	10.0.2.2	34100	Associate Response
-66	10.0.2.2	34100	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$MX$AnIn2$mag$f
-67	10.0.2.15	102	10.0.2.2	34100	GetDataValueResponse success
-78	10.0.2.2	34110	10.0.2.15	102	Associate Request
-79	10.0.2.15	102	10.0.2.2	34110	Associate Response
-80	10.0.2.2	34110	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$ST$SPCSO1$stVal
-81	10.0.2.15	102	10.0.2.2	34110	GetDataValueResponse success
-92	10.0.2.2	34112	10.0.2.15	102	Associate Request
-93	10.0.2.15	102	10.0.2.2	34112	Associate Response
-94	10.0.2.2	34112	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$DC$NamPlt$vendor
-95	10.0.2.15	102	10.0.2.2	34112	GetDataValueResponse success
-106	10.0.2.2	34116	10.0.2.15	102	Associate Request
-107	10.0.2.15	102	10.0.2.2	34116	Associate Response
-109	10.0.2.2	34116	10.0.2.15	102	
-110	10.0.2.15	102	10.0.2.2	34116	
-111	10.0.2.2	34116	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO LLN0$AnalogueValues
-112	10.0.2.15	102	10.0.2.2	34116	GetDataValueResponse success
-114	10.0.2.2	34116	10.0.2.15	102	
-115	10.0.2.15	102	10.0.2.2	34116	
-126	10.0.2.2	34118	10.0.2.15	102	Associate Request
-127	10.0.2.15	102	10.0.2.2	34118	Associate Response
-129	10.0.2.2	34118	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO1$ctlModel
-130	10.0.2.15	102	10.0.2.2	34118	GetDataValueResponse success
-131	10.0.2.2	34118	10.0.2.15	102	GetDataDirectoryRequest simpleIOGenericIO GGIO1$CO$SPCSO1
-132	10.0.2.15	102	10.0.2.2	34118	GetDataDirectoryResponse
-133	10.0.2.2	34118	10.0.2.15	102	SetDataValueRequest  simpleIOGenericIO GGIO1$CO$SPCSO1$Oper
-134	10.0.2.15	102	10.0.2.2	34118	SetDataValueResponse 
-135	10.0.2.2	34118	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$ST$SPCSO1$stVal
-136	10.0.2.15	102	10.0.2.2	34118	GetDataValueResponse success
-137	10.0.2.2	34118	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO2$ctlModel
-138	10.0.2.15	102	10.0.2.2	34118	GetDataValueResponse success
-139	10.0.2.2	34118	10.0.2.15	102	GetDataDirectoryRequest simpleIOGenericIO GGIO1$CO$SPCSO2
-140	10.0.2.15	102	10.0.2.2	34118	GetDataDirectoryResponse
-141	10.0.2.2	34118	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CO$SPCSO2$SBO
-142	10.0.2.15	102	10.0.2.2	34118	GetDataValueResponse failure
-143	10.0.2.2	34118	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO3$ctlModel
-144	10.0.2.15	102	10.0.2.2	34118	GetDataValueResponse success
-146	10.0.2.2	34118	10.0.2.15	102	GetDataDirectoryRequest simpleIOGenericIO GGIO1$CO$SPCSO3
-147	10.0.2.15	102	10.0.2.2	34118	GetDataDirectoryResponse
-148	10.0.2.2	34118	10.0.2.15	102	SetDataValueRequest  simpleIOGenericIO GGIO1$CO$SPCSO3$Oper
-149	10.0.2.15	102	10.0.2.2	34118	SetDataValueResponse 
-151	10.0.2.2	34118	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$ST$SPCSO3$stVal
-152	10.0.2.15	102	10.0.2.2	34118	GetDataValueResponse success
-154	10.0.2.2	34118	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO4$ctlModel
-155	10.0.2.15	102	10.0.2.2	34118	GetDataValueResponse success
-156	10.0.2.2	34118	10.0.2.15	102	GetDataDirectoryRequest simpleIOGenericIO GGIO1$CO$SPCSO4
-157	10.0.2.15	102	10.0.2.2	34118	GetDataDirectoryResponse
-158	10.0.2.2	34118	10.0.2.15	102	SetDataValueRequest  simpleIOGenericIO GGIO1$CO$SPCSO4$SBOw
-159	10.0.2.15	102	10.0.2.2	34118	SetDataValueResponse 
-161	10.0.2.2	34118	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO9$ctlModel
-162	10.0.2.15	102	10.0.2.2	34118	GetDataValueResponse failure
+6	10.0.2.2	44522	10.0.2.15	102	Associate Request
+7	10.0.2.15	102	10.0.2.2	44522	Associate Response
+9	10.0.2.2	44522	10.0.2.15	102	
+10	10.0.2.15	102	10.0.2.2	44522	
+11	10.0.2.2	44522	10.0.2.15	102	GetServerDirectoryRequest
+12	10.0.2.15	102	10.0.2.2	44522	GetServerDirectoryResponse simpleIOGenericIO
+23	10.0.2.2	44526	10.0.2.15	102	Associate Request
+24	10.0.2.15	102	10.0.2.2	44526	Associate Response
+25	10.0.2.2	44526	10.0.2.15	102	GetLogicalDeviceDirectoryRequest (null)
+35	10.0.2.15	102	10.0.2.2	44526	GetLogicalDeviceDirectoryResponse GGIO1 GGIO1$CF GGIO1$CF$Mod GGIO1$CF$Mod$ctlModel GGIO1$CF$SPCSO1 GGIO1$CF$SPCSO1$ctlModel GGIO1$CF$SPCSO2 GGIO1$CF$SPCSO2$ctlModel GGIO1$CF$SPCSO3 GGIO1$CF$SPCSO3$ctlModel GGIO1$CF$SPCSO4 GGIO1$CF$SPCSO4$ctlModel GGIO1$CO GGIO1$CO$SPCSO1 GGIO1$CO$SPCSO1$Oper GGIO1$CO$SPCSO1$Oper$Check GGIO1$CO$SPCSO1$Oper$ctlNum GGIO1$CO$SPCSO1$Oper$ctlVal GGIO1$CO$SPCSO1$Oper$origin GGIO1$CO$SPCSO1$Oper$origin$orCat GGIO1$CO$SPCSO1$Oper$origin$orIdent GGIO1$CO$SPCSO1$Oper$T GGIO1$CO$SPCSO1$Oper$Test GGIO1$CO$SPCSO2 GGIO1$CO$SPCSO2$Oper GGIO1$CO$SPCSO2$Oper$Check GGIO1$CO$SPCSO2$Oper$ctlNum GGIO1$CO$SPCSO2$Oper$ctlVal GGIO1$CO$SPCSO2$Oper$origin GGIO1$CO$SPCSO2$Oper$origin$orCat GGIO1$CO$SPCSO2$Oper$origin$orIdent GGIO1$CO$SPCSO2$Oper$T GGIO1$CO$SPCSO2$Oper$Test GGIO1$CO$SPCSO3 GGIO1$CO$SPCSO3$Oper GGIO1$CO$SPCSO3$Oper$Check GGIO1$CO$SPCSO3$Oper$ctlNum GGIO1$CO$SPCSO3$Oper$ctlVal GGIO1$CO$SPCSO3$Oper$origin GGIO1$CO$SPCSO3$Oper$origin$orCat GGIO1$CO$SPCSO3$Oper$origin$orIdent GGIO1$CO$SPCSO3$Oper$T GGIO1$CO$SPCSO3$Oper$Tes
+37	10.0.2.2	44526	10.0.2.15	102	
+38	10.0.2.15	102	10.0.2.2	44526	
+49	10.0.2.2	44534	10.0.2.15	102	Associate Request
+50	10.0.2.15	102	10.0.2.2	44534	Associate Response
+51	10.0.2.2	44534	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$MX$AnIn1$mag$f
+52	10.0.2.15	102	10.0.2.2	44534	GetDataValueResponse success
+63	10.0.2.2	44538	10.0.2.15	102	Associate Request
+64	10.0.2.15	102	10.0.2.2	44538	Associate Response
+66	10.0.2.2	44538	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$MX$AnIn2$mag$f
+67	10.0.2.15	102	10.0.2.2	44538	GetDataValueResponse success
+78	10.0.2.2	44550	10.0.2.15	102	Associate Request
+79	10.0.2.15	102	10.0.2.2	44550	Associate Response
+81	10.0.2.2	44550	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$ST$SPCSO1$stVal
+82	10.0.2.15	102	10.0.2.2	44550	GetDataValueResponse success
+93	10.0.2.2	44562	10.0.2.15	102	Associate Request
+94	10.0.2.15	102	10.0.2.2	44562	Associate Response
+95	10.0.2.2	44562	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$DC$NamPlt$vendor
+96	10.0.2.15	102	10.0.2.2	44562	GetDataValueResponse success
+107	10.0.2.2	44578	10.0.2.15	102	Associate Request
+108	10.0.2.15	102	10.0.2.2	44578	Associate Response
+110	10.0.2.2	44578	10.0.2.15	102	
+111	10.0.2.15	102	10.0.2.2	44578	
+112	10.0.2.2	44578	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO LLN0$AnalogueValues
+113	10.0.2.15	102	10.0.2.2	44578	GetDataValueResponse success
+114	10.0.2.2	44578	10.0.2.15	102	
+115	10.0.2.15	102	10.0.2.2	44578	
+126	10.0.2.2	44594	10.0.2.15	102	Associate Request
+127	10.0.2.15	102	10.0.2.2	44594	Associate Response
+129	10.0.2.2	44594	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO1$ctlModel
+130	10.0.2.15	102	10.0.2.2	44594	GetDataValueResponse success
+131	10.0.2.2	44594	10.0.2.15	102	GetDataDirectoryRequest simpleIOGenericIO GGIO1$CO$SPCSO1
+132	10.0.2.15	102	10.0.2.2	44594	GetDataDirectoryResponse
+133	10.0.2.2	44594	10.0.2.15	102	SetDataValueRequest  simpleIOGenericIO GGIO1$CO$SPCSO1$Oper
+134	10.0.2.15	102	10.0.2.2	44594	SetDataValueResponse 
+135	10.0.2.2	44594	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$ST$SPCSO1$stVal
+136	10.0.2.15	102	10.0.2.2	44594	GetDataValueResponse success
+138	10.0.2.2	44594	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO2$ctlModel
+139	10.0.2.15	102	10.0.2.2	44594	GetDataValueResponse success
+140	10.0.2.2	44594	10.0.2.15	102	GetDataDirectoryRequest simpleIOGenericIO GGIO1$CO$SPCSO2
+141	10.0.2.15	102	10.0.2.2	44594	GetDataDirectoryResponse
+142	10.0.2.2	44594	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CO$SPCSO2$SBO
+143	10.0.2.15	102	10.0.2.2	44594	GetDataValueResponse failure
+144	10.0.2.2	44594	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO3$ctlModel
+145	10.0.2.15	102	10.0.2.2	44594	GetDataValueResponse success
+147	10.0.2.2	44594	10.0.2.15	102	GetDataDirectoryRequest simpleIOGenericIO GGIO1$CO$SPCSO3
+148	10.0.2.15	102	10.0.2.2	44594	GetDataDirectoryResponse
+149	10.0.2.2	44594	10.0.2.15	102	SetDataValueRequest  simpleIOGenericIO GGIO1$CO$SPCSO3$Oper
+150	10.0.2.15	102	10.0.2.2	44594	SetDataValueResponse 
+152	10.0.2.2	44594	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$ST$SPCSO3$stVal
+153	10.0.2.15	102	10.0.2.2	44594	GetDataValueResponse success
+155	10.0.2.2	44594	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO4$ctlModel
+156	10.0.2.15	102	10.0.2.2	44594	GetDataValueResponse success
+157	10.0.2.2	44594	10.0.2.15	102	GetDataDirectoryRequest simpleIOGenericIO GGIO1$CO$SPCSO4
+158	10.0.2.15	102	10.0.2.2	44594	GetDataDirectoryResponse
+160	10.0.2.2	44594	10.0.2.15	102	SetDataValueRequest  simpleIOGenericIO GGIO1$CO$SPCSO4$SBOw
+161	10.0.2.15	102	10.0.2.2	44594	SetDataValueResponse 
+163	10.0.2.2	44594	10.0.2.15	102	GetDataValueRequest  simpleIOGenericIO GGIO1$CF$SPCSO9$ctlModel
+164	10.0.2.15	102	10.0.2.2	44594	GetDataValueResponse failure
 
 ## MMS PDU count: 68 (tshark dissector errors: 0)
 
 ## Full decode of the first MMS read of GGIO1$MX$AnIn1$mag$f (request + response)
-Frame 52: Packet, 132 bytes on wire (1056 bits), 132 bytes captured (1056 bits)
+Frame 51: Packet, 132 bytes on wire (1056 bits), 132 bytes captured (1056 bits)
 Internet Protocol Version 4, Src: 10.0.2.2, Dst: 10.0.2.15
-Transmission Control Protocol, Src Port: 34086, Dst Port: 102, Seq: 210, Ack: 166, Len: 78
+Transmission Control Protocol, Src Port: 44534, Dst Port: 102, Seq: 210, Ack: 166, Len: 78
 MMS
     confirmed-RequestPDU [GetDataValueRequest]
         invokeID: 1
@@ -115,9 +115,9 @@ MMS
                                         domainId: simpleIOGenericIO
                                         itemId: GGIO1$MX$AnIn1$mag$f
 
-Frame 53: Packet, 90 bytes on wire (720 bits), 90 bytes captured (720 bits)
+Frame 52: Packet, 90 bytes on wire (720 bits), 90 bytes captured (720 bits)
 Internet Protocol Version 4, Src: 10.0.2.15, Dst: 10.0.2.2
-Transmission Control Protocol, Src Port: 102, Dst Port: 34086, Seq: 166, Ack: 288, Len: 36
+Transmission Control Protocol, Src Port: 102, Dst Port: 44534, Seq: 166, Ack: 288, Len: 36
 MMS
     confirmed-ResponsePDU [GetDataValueResponse ]
         invokeID: 1
@@ -127,6 +127,6 @@ MMS
                     AccessResult: success (1)
                         success: floating-point (7)
                             floating-point: 083f68c7b6
-[Request In: 52]
+[Request In: 51]
 [Response Time: 1 second]
 

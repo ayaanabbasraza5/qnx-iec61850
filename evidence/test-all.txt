@@ -1,18 +1,18 @@
-# 2026-12-12 scripts/test-all.sh 3 on branch goose-auth (commit 34638d9 plus the evidence of this run), authentication OFF
-# (GOOSE_AUTH unset: every guard runs without -k, as on main). New step: auth (scripts/auth-test.sh, runs both modes itself).
-# secret-scan FAIL below: a gitleaks false positive on the sha256 line of evidence/auth-test-tshark.txt, fixed by
-# .gitleaks.toml in commit 6ea9ced; scripts/secret-scan.sh rerun after that: RESULT: PASS (evidence/secret-scan.txt).
+# 2026-12-12 scripts/test-all.sh 3 on branch goose-auth (commit c438a63 plus the evidence of this run), authentication OFF
+# on the development image (GOOSE_AUTH unset: every development-image guard runs without -k, as on main).
+# Step prod: production images with their default, authentication ON (evidence/prod-test.txt).
+# Step auth: scripts/auth-test.sh runs both modes itself (evidence/auth-test.txt).
 Step           Result Detail
-lib-host       PASS  Build OK: ~/qnx-work/build/host
+lib-host       PASS  Build OK: /home/syedayaan/qnx-work/build/host
 apps-host      PASS  
 host-selftest  PASS  # SUMMARY: 25 passed, 0 failed.
 host-tests     PASS  RESULT: PASS
 static         PASS  RESULT: PASS
-secret-scan    FAIL  RESULT: FAIL
+secret-scan    PASS  RESULT: PASS
 fuzz-short     PASS  
 redecode       PASS  RESULT: PASS
 notime         PASS  
-lib-qnx        PASS  Build OK: ~/qnx-work/build/qnx
+lib-qnx        PASS  Build OK: /home/syedayaan/qnx-work/build/qnx
 apps-qnx       PASS  
 aarch64        PASS  
 hardening      PASS  RESULT: PASS
@@ -31,4 +31,4 @@ access         PASS  RESULT: PASS
 demo           PASS  Done: 15 of 15 steps ok. Logs: ~/qnx-work/demo
 prod           PASS  RESULT: PASS
 
-26 of 27 steps passed (tier 3).
+27 of 27 steps passed (tier 3).
