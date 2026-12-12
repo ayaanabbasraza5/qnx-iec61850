@@ -1,0 +1,8 @@
+# tshark 4.6.9; vtnet1 of guest B; sha256 965e01247015e1ba832eb3ae33bc8150b326b3883160f838b770e3931d580a03
+# Capture times in the pcap are replaced by the frame number (scripts/notime.py).
+## Frames where stNum/sqNum restart at 1/0 (first message of each relay process)
+frame.number	goose.stNum	goose.sqNum
+1	1	0
+5	1	0
+11	1	0
+17	1	0

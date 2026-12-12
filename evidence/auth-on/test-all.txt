@@ -1,0 +1,34 @@
+# 2026-12-12 GOOSE_AUTH=1 scripts/test-all.sh 3 on branch goose-auth (commit e2b699e), authentication ON
+# Every goose_guard runs with -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30 (dev image tests, slm configs,
+# production images). Evidence files of this run: evidence/auth-on/ (same names as in evidence/).
+Step           Result Detail
+lib-host       PASS  Build OK: ~/qnx-work/build/host
+apps-host      PASS  
+host-selftest  PASS  # SUMMARY: 25 passed, 0 failed.
+host-tests     PASS  RESULT: PASS
+static         PASS  RESULT: PASS
+secret-scan    PASS  RESULT: PASS
+fuzz-short     PASS  
+redecode       PASS  RESULT: PASS
+notime         PASS  
+lib-qnx        PASS  Build OK: ~/qnx-work/build/qnx
+apps-qnx       PASS  
+aarch64        PASS  
+hardening      PASS  RESULT: PASS
+image-dev      PASS  
+selftest       PASS  # SUMMARY: 25 passed, 0 failed.
+mms-demo       PASS  
+goose-1guest   PASS  
+goose-2guest   PASS  RESULT: PASS
+relay          PASS  RESULT: PASS
+selfheal       PASS  RESULT: PASS
+secpol         PASS  RESULT: PASS
+supervise      PASS  RESULT: PASS
+replay         PASS  RESULT: PASS
+auth           PASS  RESULT: PASS
+access         PASS  RESULT: PASS
+demo           PASS  Done: 17 of 17 steps ok. Logs: ~/qnx-work/demo
+prod           PASS  RESULT: PASS
+notime-auth    PASS  
+
+28 of 28 steps passed (tier 3).

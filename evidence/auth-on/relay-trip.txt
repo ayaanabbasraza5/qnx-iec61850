@@ -1,0 +1,44 @@
+# 2026-12-12 relay (guest A) and breaker (guest B), GOOSE on vtnet1, MMS from the host
+# Each line: PASS/FAIL, what was checked, then the mmsctl output.
+# Programs run as non-root with their own security type (policy/secpol.txt):
+#   A  1163285 data/demo/goose_guard                                                            goose_guard_t    
+#   A  1212436 data/demo/relay                                                                  relay_t          
+#   B  1163285 data/demo/goose_guard                                                            goose_guard_t    
+#   B  1212436 data/demo/breaker                                                                breaker_t        
+
+PASS  relay not tripped at start
+      QNXRelayA/PTOC1.Op.general [ST] = false
+PASS  breaker closed at start
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = on (closed)
+PASS  GOOSE supervision healthy
+      QNXBreakerB/LGOS1.St.stVal [ST] = true
+PASS  threshold is 500 A
+      QNXRelayA/PTOC1.StrVal.setMag.f [SP] = 500.000000
+PASS  inject fault: write 800 A
+      write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 800 ok
+PASS  relay tripped
+      QNXRelayA/PTOC1.Op.general [ST] = true
+PASS  relay trip count 1
+      QNXRelayA/PTOC1.OpCnt.stVal [ST] = 1
+PASS  breaker opened by GOOSE trip
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = off (open)
+PASS  breaker operation count 1
+      QNXBreakerB/XCBR1.OpCnt.stVal [ST] = 1
+PASS  trip path threads at SCHED_FIFO 40 (relay protection, breaker goose-rx; trip-priorities.txt)
+PASS  goose_guard thread at SCHED_FIFO 40 on both guests
+PASS  close refused while trip active
+      select QNXBreakerB/XCBR1.Pos ctlVal=true refused by the server
+PASS  breaker still open
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = off (open)
+PASS  clear fault: write 100 A
+      write QNXRelayA/GGIO1.SimA.setMag.f [SP] = 100 ok
+PASS  relay trip cleared
+      QNXRelayA/PTOC1.Op.general [ST] = false
+PASS  breaker stays open after clear
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = off (open)
+PASS  close breaker over MMS
+      operate QNXBreakerB/XCBR1.Pos ctlVal=true ok (after select)
+PASS  breaker closed
+      QNXBreakerB/XCBR1.Pos.stVal [ST] = on (closed)
+PASS  last stNum seen by breaker is 3
+      QNXBreakerB/LGOS1.LastStNum.stVal [ST] = 3

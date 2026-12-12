@@ -1,0 +1,19 @@
+# 2026-12-12 scripts/demo.sh
+ 1. Booted two QNX 8.0 guests in QEMU (A: relay, B: breaker), security policy enforced             ok
+ 2. Started guards (uid 1101), relay (1102) and server-monitor (1104) under slm on A; breaker (1103) on B ok
+ 3. GOOSE authentication on in both guards (HMAC-SHA256, pre-shared key, key id 4aba2e54 / 4aba2e54) ok
+ 4. Normal operation: relay not tripped, breaker closed, GOOSE heartbeat set to 1 s                ok
+ 5. Fault injected over MMS: phase current 800 A, pickup threshold 500 A                           ok
+ 6. Relay tripped after its set 20 ms definite-time delay and sent the GOOSE trip (stNum 2)        ok
+ 7. Breaker opened on the GOOSE trip                                                               ok
+ 8. Close refused while tripped; fault cleared (100 A); operator closed the breaker over MMS (select, then operate) ok
+ 9. Replayed old trip frame (stNum 2 < 3) dropped by the guard on B; breaker stays closed          ok
+10. Forged trip, higher counters (stNum 100000), not signed: guard B dropped it; breaker closed, relay not locked out ok
+11. Relay paused 3 s: breaker raised the lost-GOOSE alarm (nothing within TAL 2000 ms)             ok
+12. Relay resumed: the breaker cleared the alarm                                                   ok
+13. Relay killed (SIGKILL); slm restarted it (pid 1228825 -> 1478676); back within TAL, no new alarm ok
+14. Intruder running as root (type intruder_t) refused: /dev/bpf and /dev/goose                    ok
+15. Even the relay's own uid cannot open /dev/bpf; the guard refuses a non-GOOSE frame             ok
+16. Guard on A hung (test request): server-monitor killed it, slm restarted it, the relay reconnected ok
+17. Trip still works through the guards: second fault (900 A) opened the breaker                   ok
+Done: 17 of 17 steps ok. Logs: ~/qnx-work/demo
