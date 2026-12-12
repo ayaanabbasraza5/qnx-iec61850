@@ -4,7 +4,7 @@
 # and once looped back by the host multicast socket (not committed; see docs/DECISIONS.md)
 
 # TShark (Wireshark) 4.6.9.
-# File: goose-2guest.pcap  sha256: e48c4245554eaa741517aa216c894b55271c207924f79e5e82128d135194cddc
+# File: goose-2guest.pcap  sha256: fc10f437f60fa5db5ab6a29e3a1dfffe9475ef832bcf82f61e6c61b97327436b
 
 ## Protocol hierarchy
 ## Frames

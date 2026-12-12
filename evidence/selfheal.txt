@@ -2,16 +2,16 @@
 # slm: 107936 bytes copied from $QNX_TARGET/x86_64/usr/sbin/slm (SDP 8.0)
 # slm config (scripts/guest/relay-slm.xml): repair=restart, relay as uid 1102 type relay_t; slm -R 20/min, type slm_t
 ## processes before the first kill
- 1179670 data/demo/slm                                                                    slm_t            
- 1200130 data/demo/relay                                                                  relay_t          
+ 1187862 data/demo/slm                                                                    slm_t            
+ 1208322 data/demo/relay                                                                  relay_t          
 
-kill 1: SIGKILL to relay pid 1200130
-kill 2: SIGKILL to relay pid 1339394
-kill 3: SIGKILL to relay pid 1409026
+kill 1: SIGKILL to relay pid 1208322
+kill 2: SIGKILL to relay pid 1343490
+kill 3: SIGKILL to relay pid 1413122
 
 ## processes after the last restart
- 1179670 data/demo/slm                                                                    slm_t            
- 1478658 data/demo/relay                                                                  relay_t          
+ 1187862 data/demo/slm                                                                    slm_t            
+ 1482754 data/demo/relay                                                                  relay_t          
 
 PASS  MMS on the restarted relay answers: QNXRelayA/PTOC1.Op.general [ST] = false
 PASS  slm saw 3 deaths
