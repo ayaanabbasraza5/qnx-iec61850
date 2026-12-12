@@ -1,5 +1,5 @@
 # 2026-12-11 x86_64 images before and after the QNX package install (virtio drivers, libhyp)
-# Before: images built 2026-12-11/12 from commit 8b5fcfa, before the packages were installed.
+# Before: images built 2026-12-11/12 from commit 15e75b7, before the packages were installed.
 # After: the same three images rebuilt from the same commit with scripts/build-image.sh dev|prod-a|prod-b.
 # Compared: every file mkqnximage generated (output/build: ifs.build, system.build, data.build, startup.sh, ...),
 # the mkqnximage options, and the IFS file list with sizes (dumpifs).

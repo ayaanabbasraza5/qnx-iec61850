@@ -36,5 +36,6 @@ for b in relay breaker goose_guard; do
     grep -E "^Full RELRO +Canary found +PIE enabled +NX enabled .* $b\$" "$OUT" >/dev/null || { echo "missing protection: $b"; FAILS=1; }
     grep -E "^$b +__" "$OUT" >/dev/null || { echo "no fortified imports: $b"; FAILS=1; }
 done
+scripts/notime.py fix "$OUT"   # also replaces the home folder with ~
 cat "$OUT"
 [ "$FAILS" = 0 ] && echo "RESULT: PASS" || { echo "RESULT: FAIL"; exit 1; }
