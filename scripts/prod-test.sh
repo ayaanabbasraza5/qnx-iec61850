@@ -9,19 +9,21 @@
 # MMS, trip out on the wire, breaker opens over MMS, close over MMS.
 # Writes evidence/prod-test.txt, evidence/prod-console-{a,b}.txt,
 # evidence/prod.pcap and evidence/prod-tshark.txt. Pass/fail only.
-# GOOSE_AUTH=1: images built with authentication on (scripts/build-image.sh);
-# evidence goes to evidence/auth-on/ instead, with four more checks: both
-# consoles show the guard's authentication line with the host key's id; every
-# relay frame in the capture carries the extension and goose_inject.py verify
-# accepts it; a forged unsigned trip from the host does not open the breaker,
-# and a real trip afterwards still does.
+# GOOSE authentication is on by default in the production images
+# (scripts/build-image.sh); GOOSE_AUTH=0 builds and tests them without it.
+# With it on there are four more checks: both consoles show the guard's
+# authentication line with the host key's id; every relay frame in the
+# capture carries the extension and goose_inject.py verify accepts it; a
+# forged unsigned trip from the host does not open the breaker, and a real
+# trip afterwards still does. (scripts/test-all.sh with GOOSE_AUTH=1 moves
+# the evidence of its run to evidence/auth-on/.)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh >/dev/null
 source scripts/lib-guests.sh
 EV=evidence
-AUTH="${GOOSE_AUTH:-0}"
-if [ "$AUTH" = 1 ]; then EV=evidence/auth-on; mkdir -p "$EV"; fi
+AUTH="${GOOSE_AUTH:-1}"   # production default: on
+export GOOSE_AUTH="$AUTH"  # build-image.sh builds the same
 GOOSE_KEY_FILE="${GOOSE_KEY_FILE:-$WORK/goose-auth/goose.key}"
 INJ=scripts/inject/goose_inject.py
 OUT="$EV/prod-test.txt"
@@ -57,7 +59,11 @@ CA="$WORK/vm-prod-a/output/console.log"; CB="$WORK/vm-prod-b/output/console.log"
 {
   echo "# $(date -u +%F) production images: no sshd, slm starts server-monitor and goose_guard, then the relay (A) / breaker (B)"
   echo "# Observed from outside only: serial console log, MMS on 127.0.0.1:10102/10103, GOOSE capture."
-  [ "$AUTH" = 1 ] && echo "# GOOSE authentication on (GOOSE_AUTH=1): goose_guard -k in slm.xml, key in the image (uid 1101, mode 400)."
+  if [ "$AUTH" = 1 ]; then
+      echo "# GOOSE authentication on (the production default): goose_guard -k in slm.xml, key in the image (uid 1101, mode 400)."
+  else
+      echo "# GOOSE authentication off (GOOSE_AUTH=0)."
+  fi
   echo
 } > "$OUT"
 

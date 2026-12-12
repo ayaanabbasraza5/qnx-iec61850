@@ -10,7 +10,7 @@
 # The replay step sends one captured frame back into our own QEMU socket
 # network (scripts/inject/goose_inject.py; 127.0.0.1 multicast, TTL 0).
 # Detailed logs go to $WORK/demo/. The step lines are also saved to evidence/demo-run.txt.
-# GOOSE_AUTH=1 (optional authentication, docs/GOOSE_AUTH.md): both guards run
+# GOOSE_AUTH=1 (authentication, docs/GOOSE_AUTH.md; the video uses it): both guards run
 # with -k, and two more steps show it: both guards log the same key id, and a
 # forged trip with higher counters and no key is dropped by guard B.
 # Exit 0 only if every step did what it says.

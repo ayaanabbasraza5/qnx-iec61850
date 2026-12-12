@@ -427,8 +427,8 @@ for the added library.
   mode 400. Not group 1100: the relay and breaker are in that group.
 - Development image: `install_apps` in `scripts/lib-guests.sh` copies it and
   sets owner and mode when `GOOSE_AUTH=1`. The same file goes to both guests.
-- Production images: `scripts/build-image.sh` with `GOOSE_AUTH=1` adds
-  `[uid=1101 gid=0 perms=400] demo/goose.key=$GOOSE_KEY_FILE` to
+- Production images (superseded: now on by default, section 8):
+  `scripts/build-image.sh` with `GOOSE_AUTH=1` adds `[uid=1101 gid=0 perms=400] demo/goose.key=$GOOSE_KEY_FILE` to
   `data_files.custom` and `-k /data/demo/goose.key` to the guard's
   `<SLM:args>` in the generated `slm.xml`. It stops with an error if the key
   file is missing or not 32 bytes. Without `GOOSE_AUTH=1` the build files
@@ -774,6 +774,12 @@ Recorded with reasons in `docs/DECISIONS.md` (2026-12-12 entries).
   `/dev/shmem/goose_guard.replay`, start the guard again (slm does this when
   the guard is killed), then restart the breaker so it forgets its own state
   too. `scripts/auth-test.sh` (`reset_b`) does exactly this.
+- **Production default (review of 7bc1ca9, item 7).** The production images
+  (`scripts/build-image.sh prod-a|prod-b`, `scripts/prod-test.sh`) are built
+  with authentication on by default, as review decision 5 asked;
+  `GOOSE_AUTH=0` builds them without it. The development image never holds
+  the key, and its tests run without authentication unless `GOOSE_AUTH=1`.
+  The demo for the video runs with `GOOSE_AUTH=1 scripts/demo.sh`.
 - **Counters.** `struct goose_auth_stats` has three more fields than 5.2:
   `rxDenied`, `rxRateLimited` (the new receive checks) and `replayStore`,
   `replayKept`.

@@ -11,10 +11,14 @@
 #   3  full: tier 2 + QNX images and every QEMU test (two guests; this rewrites
 #      the files in evidence/ with the new run)
 # Logs: logs/test-all-<step>.log. Exit 0 only if every step passed.
-# GOOSE_AUTH=1 runs every guard with the optional GOOSE authentication on
-# (docs/GOOSE_AUTH.md). The evidence files this run writes or changes are then
-# moved to evidence/auth-on/ and the committed files in evidence/ are restored,
-# so evidence/ keeps the run with authentication off. Needs a clean evidence/.
+# GOOSE authentication (docs/GOOSE_AUTH.md): the development-image tests run
+# without it unless GOOSE_AUTH=1; the production images (step prod) have it
+# on by default (GOOSE_AUTH=0 turns it off there too).
+# GOOSE_AUTH=1 runs every guard with the optional GOOSE authentication on.
+# The evidence files this run writes or changes are then moved to
+# evidence/auth-on/ and the committed files in evidence/ are restored, so
+# evidence/ keeps the run with authentication off on the development image
+# (and the production images with their default, on). Needs a clean evidence/.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p logs
