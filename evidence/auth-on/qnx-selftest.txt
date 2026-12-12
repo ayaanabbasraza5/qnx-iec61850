@@ -59,18 +59,17 @@ RESULT client_example4: PASS (exit 0)
 
 ### client: client_example_reporting
 received report for simpleIOGenericIO/LLN0.RP.EventsRCB with rptId Events1
-  report contains timestamp (1797046333): Sat Dec 12 <time> 2026
+  report contains timestamp (1797073980): Sat Dec 12 <time> 2026
   simpleIOGenericIO/GGIO1.SPCSO1.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO2.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO3.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO4.stVal[ST] (included for reason 16): false
 received report for simpleIOGenericIO/LLN0.RP.EventsRCB with rptId Events1
-  report contains timestamp (1797046334): Sat Dec 12 <time> 2026
+  report contains timestamp (1797073981): Sat Dec 12 <time> 2026
   simpleIOGenericIO/GGIO1.SPCSO1.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO2.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO3.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO4.stVal[ST] (included for reason 16): false
-Connection closed by server!
 RESULT client_example_reporting: PASS (exit 0)
 
 ### client: client_example_async
@@ -127,7 +126,7 @@ RESULT server.server_example_control: PASS (still running after its clients)
   ctlNum: 1
 control handler called
   ctlNum: 1
-Control from client 127.0.0.1:44896
+Control from client 127.0.0.1:40581
 
 ### server: server_example_ca (port 102)
 ### client: client_example_array

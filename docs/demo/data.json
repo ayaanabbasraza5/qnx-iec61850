@@ -138,7 +138,7 @@
      "actor": "guardA",
      "text": "Both guards log the same key id: signing is on.",
      "file": "evidence/auth-on/demo-run.txt",
-     "line": "3. GOOSE authentication on in both guards (HMAC-SHA256, pre-shared key, key id 4aba2e54 / 4aba2e54) ok",
+     "line": "3. GOOSE authentication on in both guards (HMAC-SHA256, pre-shared key, key id d85c40ae / d85c40ae) ok",
      "breaker": "closed"
     },
     {
@@ -393,19 +393,19 @@
   }
  ],
  "files": {
-  "evidence/auth-on/demo-run.txt": "b6bf0f11bdb3f734c5b3bdfac2a4dec13f55e720f133c93e2c91f0a901e91ea7",
-  "evidence/auth-test-logs.txt": "56f5a45ebc075ccfa6978164d5cb007d757db9dc617fb8f759412164acc22638",
-  "evidence/auth-test.txt": "5984725f1eac07c511541f6db186f7da2fd9e61f8224ac58181d9cbb57cfa959",
-  "evidence/prod-console-b-reboot.txt": "3080f98f9996b061626b3947c28c001edd99e3941cc979737b7b7f23981cc2eb",
-  "evidence/prod-test.txt": "eb4addf95ad12f5a5392c375227d0d905ce6290bd3ab2f728983990c8538a5c1",
+  "evidence/auth-on/demo-run.txt": "a0458fddf44f9f8205956e250fb52eff7feed21291a99d2889e7eb10a4514daa",
+  "evidence/auth-test-logs.txt": "bc59bf24bf14d24f4ee31ffc54068073a7a8c444fe7adba058f67a144e49882f",
+  "evidence/auth-test.txt": "4e05bba57166fe19da20bea10983b61d821e803adba49afd9fdbeebddc1136b6",
+  "evidence/prod-console-b-reboot.txt": "a6f28e352c56aa239f4455010c55399cb456f8b518378b2a8664071606c04af7",
+  "evidence/prod-test.txt": "7ec3e72b27b27cb032bdcbcab5bff1ad583fbec584130b874c3a4b34f6c2a7ec",
   "evidence/relay-run-breaker.txt": "305d466b2a426edd9ab555bd12b5f1c1f4b4551cbdd8c72b4d98bbe9329055d2",
   "evidence/relay-run-slog2.txt": "4de8b4c20d13793bee5d32e86a5ebcc11a21582022cb94a4badddcbb59ba7448",
-  "evidence/relay-run-tshark.txt": "d72bc812db9a375b943c58103b7a3e0efa0d3cd6738854175042c7e37d414e0c",
-  "evidence/replay-after-logs.txt": "0a1b946bea6f69304be21debe653a59fd72b64427e1939cdfcef7d39f4a8111f",
-  "evidence/replay-after.txt": "835bde9b6981ca0da27a8892f00696cd57c7b72d55f5c98d9050bcedae67130c",
+  "evidence/relay-run-tshark.txt": "9153706917607921cb37704a05fea3af3d99c739c41c68b5dc305c6031a585ff",
+  "evidence/replay-after-logs.txt": "6cb944b43368f164fce7c945842f4693f7547a50780616676457ae0eca06cc55",
+  "evidence/replay-after.txt": "760f8fbef492d33afb8109042f0e085052ef72ddc4541782c71fe05ef070b8ea",
   "evidence/replay-before.txt": "96a89df58a538aea9da647e24515e743ca6cbc112341e575e5df599006aad54a",
-  "evidence/secpol-test.txt": "19661c156b69daa3a2b01f27bf0892dac132941b57613b090ebe2b3f1b03c5aa",
-  "evidence/selfheal.txt": "815c1bdaebe2beb6f4377a3e859b27b749de3b180505bf96d1ee5ef7f8e065bf",
+  "evidence/secpol-test.txt": "2c979856db76f65114809cbeaa400eded68454aef5d7a9b561e79a36078e2440",
+  "evidence/selfheal.txt": "0cce2a4458836d086b3175be6472d7f0ccb60cf9021cfee1871c83d38ab7cc3d",
   "evidence/supervise-slog2.txt": "13a07a360584fa3a2e6f7dbdcecfde8ff89fca205553fadc8534d54804722ee4",
   "evidence/supervise-test.txt": "7e7898ad01891e0b89ee86c4d93a13e94348b446c2e337acacf24eeeb9d1932a"
  }

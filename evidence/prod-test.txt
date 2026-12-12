@@ -13,10 +13,11 @@ PASS  guest B: at boot slm started server-monitor (uid 1104, server_monitor_t) a
 PASS  guest B: boot-time probe as root (intruder_t): /dev/bpf and /dev/goose refused
 PASS  guest B: boot-time probe as the relay's uid: /dev/bpf refused, non-GOOSE frame refused
 PASS  both consoles show the guard's line "authentication on" with the same key id as the host's copy of the key
-      guard A 4aba2e54, guard B 4aba2e54, host 4aba2e54
+      guard A d85c40ae, guard B d85c40ae, host d85c40ae
 PASS  both consoles show the guard's replay state file line (first boot: no file yet, empty state)
 PASS  ssh to the forwarded port 2222 gets no ssh server (connection closed or reset, no login prompt)
-      Connection closed by 127.0.0.1 port 2222
+      kex_exchange_identification: read: Connection reset by peer
+Connection reset by 127.0.0.1 port 2222
 PASS  ssh to the forwarded port 2223 gets no ssh server (connection closed or reset, no login prompt)
       Connection timed out during banner exchange
 Connection to 127.0.0.1 port 2223 timed out
@@ -44,6 +45,6 @@ PASS  after the reboot a real trip still opens the breaker
 PASS  capture on B's NIC has the trip message (stNum 2, sqNum 0, trip true)
       first boolean: True
 PASS  every relay frame in the capture carries the 56-byte extension (Reserved1 0x0038)
-      53 of 53
+      51 of 51
 PASS  goose_inject.py verify with the host's copy of the key accepts every relay frame
-      53 of 53 accepted
+      51 of 51 accepted

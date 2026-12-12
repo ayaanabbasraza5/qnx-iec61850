@@ -12,8 +12,8 @@ libiec61850 (upstream code): 48 lines with 'warning:' in the aarch64le log; the 
 our apps: 0 warnings (-Wall -Wextra)
 
 ## Library
-42082 ~/qnx-work/build/qnx-aarch64le/hal/libhal.a
-1737922 ~/qnx-work/build/qnx-aarch64le/src/libiec61850.a
+42082 ~/qnx-work/clean/work/build/qnx-aarch64le/hal/libhal.a
+1738018 ~/qnx-work/clean/work/build/qnx-aarch64le/src/libiec61850.a
   Class:                             ELF64
   Machine:                           AArch64
 

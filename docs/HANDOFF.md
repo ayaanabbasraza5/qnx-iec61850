@@ -56,6 +56,10 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - **Placeholders for the user:** video link and qnx-ports PR link (submission/devpost-fields.md, upstream/qnx-ports/PULL_REQUEST.md, README "QNX ports pull request"); one personal sentence in submission/devpost-story.md (Inspiration); maintainer reporting status in README ("report to the maintainers pending") once the email is sent.
 - **After any test run that rewrites evidence:** rerun `scripts/build-demo-data.py` and `scripts/make-images.py`, and commit the pcap files with their decodes (`git add evidence/`).
 
+## Final verification (2026-12-12)
+- **Clean clone.** Fresh clone of main (9a00463) in `$QNX_WORK/clean`, its own `QNX_WORK`; README followed step by step. Verify in two minutes: both commands work. `scripts/test-all.sh 1`: 9/9 (secret scan skipped: no gitleaks in a new work folder). `scripts/test-all.sh 3` (upstream fetched again, everything rebuilt): 27/27 (`evidence/test-all.txt`; production 33/33). `GOOSE_AUTH=1 scripts/test-all.sh 3`: 28/28 (`evidence/auth-on/test-all.txt`; auth-test 90/90, production 33/33, demo 17/17). `GOOSE_AUTH=1 scripts/demo.sh` on its own: 17/17, transcript identical to the test-all one. Every per-test PASS count equals the earlier committed evidence. The evidence of these runs replaced the committed files; the demo data changed only in the key id and file hashes.
+- **README fixes from the clean clone:** how to get gitleaks for the secret scan step (preflight now has a gitleaks row); `QNX_WORK` and `QNX_SDP`; demo step 1 said slm starts the programs on guest B, but demo.sh starts guest B's guard and breaker directly.
+
 ## Codelab to test (docs/codelab/README.md; run in the clean-clone step)
 Checked so far: ethguard.c and ethprobe.c compile with qcc (x86_64, no warnings); codelab-policy.sh output compiles with secpolcompile. Not run on a guest yet. Commands to run as written, in order:
 1. Step 1: `sudo apt install ...` list, `ls -l /dev/kvm`, `source ~/qnx800/qnxsdp-env.sh`, `which mkqnximage secpolcompile`.

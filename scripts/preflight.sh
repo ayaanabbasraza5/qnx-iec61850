@@ -29,6 +29,9 @@ else row warn clang "fuzzing and the clang host test need it; gcc host test stil
 if have tshark; then row ok tshark "$(ver tshark --version) (4.6 or newer decodes GOOSE data values)"
 else row warn tshark "re-decoding the captures needs it"; fi
 if have cppcheck; then row ok cppcheck "$(ver cppcheck --version)"; else row warn cppcheck "static analysis (optional)"; fi
+GL="${QNX_WORK:-$HOME/qnx-work}/bin/gitleaks"; [ -x "$GL" ] || GL=$(command -v gitleaks 2>/dev/null)
+if [ -n "$GL" ]; then row ok gitleaks "$("$GL" version 2>&1 | head -1)"
+else row warn gitleaks "secret scan skipped without it (release v8.30.1 into \$QNX_WORK/bin, see README)"; fi
 
 if [ -f "$QNX_SDP/qnxsdp-env.sh" ]; then
     # shellcheck disable=SC1091

@@ -8,9 +8,9 @@ overriding mask for controller 2, vector_base 0
 ---> Starting fsevmgr
 ---> Starting devb
 ---> Mounting file systems
-Path=0 ---> Mounting file systems
-- Intel 82371SB
- target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+---> Mounting file systems
+
 Path=1 - Intel 82371SB
  target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
 ---> Starting Networking
@@ -35,7 +35,7 @@ write non-GOOSE frame to /dev/goose: refused (Invalid argument)
 ---> qnx-iec61850: goose_guard authentication
 goose_guard: replay state in shared memory /goose_guard.replay: 0 APPID(s) kept from the previous guard
 goose_guard: replay state file /data/demo/guard/replay.state not found; starting with an empty replay state
-goose_guard: authentication on: HMAC-SHA256, 56-byte extension, key id 4aba2e54
+goose_guard: authentication on: HMAC-SHA256, 56-byte extension, key id d85c40ae
 ---> qnx-iec61850: boot done
 
 To exit QEMU, type <ctrl>a x
