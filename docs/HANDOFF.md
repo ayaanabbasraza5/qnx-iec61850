@@ -45,6 +45,15 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 - **Main.** Merged into `main` by fast-forward after the final runs and green CI on the branch head (2026-12-12).
 - **Re-review of 7bc1ca9..77e206c (2026-12-12).** Verdict FIX FIRST, one item: nothing showed the replay state file being saved and loaded on the production images. `scripts/prod-test.sh` now reboots production guest B after the trips and checks the console for the "1 APPID(s) loaded" line, no failed save, the relay accepted and a new trip: 33/33 (`evidence/prod-test.txt`, `evidence/prod-console-b-reboot.txt`). Nice-to-have items not done: load the file also when the shared memory kept 0 APPIDs; check the state directory's owner and mode at start-up; stop the writer thread before the key is wiped on SIGTERM; atomics for the two save counters; let `SKIP_BUILD=1 scripts/prod-test.sh` accept "loaded" on already-booted disks.
 
+## Codelab to test (docs/codelab/README.md; run in the clean-clone step)
+Checked so far: ethguard.c and ethprobe.c compile with qcc (x86_64, no warnings); codelab-policy.sh output compiles with secpolcompile. Not run on a guest yet. Commands to run as written, in order:
+1. Step 1: `sudo apt install ...` list, `ls -l /dev/kvm`, `source ~/qnx800/qnxsdp-env.sh`, `which mkqnximage secpolcompile`.
+2. Step 3: the two qcc commands.
+3. Step 4: `docs/codelab/codelab-policy.sh ~/codelab/secpol.txt` (expect "policy compiles").
+4. Step 5: ssh-keygen and the mkqnximage command with `--policy=$HOME/codelab/secpol.txt --build`; the two qemu-system-x86_64 commands (socket network, filter-dump on B); the ssh wait loops, `ifconfig vtnet1 up`, scp of the two programs.
+5. Step 6: `on -T ethguard_t -u 1201:1200 .../ethguard vtnet1` (check the log line and `ls -l /dev/ethguard`; fill in the real mode in the expected line); `on -T sender_t -u 1202:1200 .../ethprobe` (expect bpf refused EACCES, GOOSE sent, non-GOOSE EINVAL); `on -T intruder_t .../ethprobe` (expect EPERM three times); the tshark command on b.pcap (expect one GOOSE frame from 52:54:00:61:85:0a, APPID 0x3fff).
+6. Open points: whether io-sock accepts the 60-byte frame from BPF as written; whether tshark prints goose.appid for the minimal APDU; whether `on -T sender_t` needs more abilities than listed (if so, boot with --secpol=open and read /dev/secpolgenerate/policy).
+
 ## Licence: what the user should know
 - History: rewritten on 2026-12-12 (stage H, see DECISIONS): every version of every evidence, README, docs and patch file and every commit message is cleaned of measured times; backup bundle in $QNX_WORK/backup. Old commit ids may stay visible on GitHub by direct URL until GitHub support purges them; clones made before the rewrite still have the old history.
 - Clause 4.2.5 (high-risk applications need BlackBerry's written consent in advance) may apply to a protection relay demo. It is a lab demo with a simulated input, and it carries the disclaimer, but only BlackBerry can say whether that is enough. Asking the organisers settles this too.
