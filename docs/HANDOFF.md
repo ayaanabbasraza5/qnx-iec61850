@@ -31,7 +31,7 @@ Outside review findings are worked in the order 0, A, 1, B, S1, S4, T1, T6, S7, 
 
 ## Stage W1, ARM, CI, history (started 2026-12-12)
 - **W1. Hung guard.** Done. server-monitor started by slm on both images (uid 1104, type server_monitor_t) kills a goose_guard that leaves an unblock request unanswered for 500 ms; slm restarts the guard; relay and breaker reconnect; a trip still works. Test hook `goose_guard -H` + `goose_hang` (dev image only). HAL timeouts 200 ms on write/read. `scripts/supervise-test.sh` 44/44, `scripts/demo.sh` 15/15, `scripts/prod-test.sh` 21/21. Policy found with secpolgenerate (`evidence/server-monitor-secpolgen.txt`).
-- **CI.** GitHub Actions passed on 8b5fcfa, 7eace7a and e51a730 and on every later push checked.
+- **CI.** GitHub Actions passed on 15e75b7, b1ea109 and 0115562 and on every later push checked.
 - **H. History rewrite.** Done: measured times removed from all history with git-filter-repo; verified on a fresh clone; force-pushed (head deb583c). See DECISIONS.
 - **ARM.** Done: `scripts/arm-selftest.sh` 25/25 on aarch64le under QEMU TCG (`evidence/arm-selftest.txt`).
 - **x86_64 images and the new QNX packages.** Unchanged (`evidence/x86-image-compare.txt`). Full tier 3 afterwards (with W1): `scripts/test-all.sh 3` 26/26 (`evidence/test-all.txt`).
