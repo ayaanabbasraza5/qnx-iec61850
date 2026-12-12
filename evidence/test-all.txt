@@ -1,4 +1,4 @@
-# 2026-12-12 scripts/test-all.sh 3 on branch goose-auth (commit c438a63 plus the evidence of this run), authentication OFF
+# 2026-12-12 scripts/test-all.sh 3 on branch goose-auth (commit 4b72e32 plus the evidence of this run), authentication OFF
 # on the development image (GOOSE_AUTH unset: every development-image guard runs without -k, as on main).
 # Step prod: production images with their default, authentication ON (evidence/prod-test.txt).
 # Step auth: scripts/auth-test.sh runs both modes itself (evidence/auth-test.txt).

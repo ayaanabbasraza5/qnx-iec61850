@@ -9,7 +9,7 @@
  8. Replayed old trip frame (stNum 2 < 3) dropped by the guard on B; breaker stays closed          ok
  9. Relay paused 3 s: breaker raised the lost-GOOSE alarm (nothing within TAL 2000 ms)             ok
 10. Relay resumed: the breaker cleared the alarm                                                   ok
-11. Relay killed (SIGKILL); slm restarted it (pid 1191961 -> 1404948); back within TAL, no new alarm ok
+11. Relay killed (SIGKILL); slm restarted it (pid 1191961 -> 1400854); back within TAL, no new alarm ok
 12. Intruder running as root (type intruder_t) refused: /dev/bpf and /dev/goose                    ok
 13. Even the relay's own uid cannot open /dev/bpf; the guard refuses a non-GOOSE frame             ok
 14. Guard on A hung (test request): server-monitor killed it, slm restarted it, the relay reconnected ok

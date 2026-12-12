@@ -7,10 +7,10 @@
  1146904 data/demo/goose_guard                                                            
  1155097 data/demo/relay                                                                  
 ## guest B (slm-b.xml)
- 1118229 data/demo/slm                                                                    
- 1130519 data/demo/server-monitor                                                         
- 1130520 data/demo/goose_guard                                                            
- 1138713 data/demo/breaker                                                                
+ 1122325 data/demo/slm                                                                    
+ 1134615 data/demo/server-monitor                                                         
+ 1134616 data/demo/goose_guard                                                            
+ 1142809 data/demo/breaker                                                                
 
 PASS  start: breaker closed, GOOSE supervision healthy
 PASS  start: fault (800 A) -> breaker opened
@@ -24,8 +24,8 @@ PASS  after the guard restart on A: fault (800 A) -> breaker opened
 PASS  after the guard restart on A: fault cleared, breaker closed over MMS
       position: on (closed)
 PASS  breaker supervision healthy after the guard restart on A (alarms so far: 0)
-PASS  guest B: goose_guard killed (pid 1130520), slm started it again (pid 1294356)
-PASS  guest B: breaker kept running (pid 1138713) and reopened /dev/goose
+PASS  guest B: goose_guard killed (pid 1134616), slm started it again (pid 1298452)
+PASS  guest B: breaker kept running (pid 1142809) and reopened /dev/goose
 PASS  after the guard restart on B: fault (800 A) -> breaker opened
       position: off (open)
 PASS  after the guard restart on B: fault cleared, breaker closed over MMS
@@ -37,7 +37,7 @@ PASS  after the relay restart: fault (800 A) -> breaker opened
       position: off (open)
 PASS  after the relay restart: fault cleared, breaker closed over MMS
       position: on (closed)
-PASS  guest B: breaker killed (pid 1138713), slm started it again (pid 1511446)
+PASS  guest B: breaker killed (pid 1142809), slm started it again (pid 1515542)
 PASS  restarted breaker answers MMS, supervision healthy
       position after restart: on (closed) (simulated; a real breaker would read its auxiliary contacts)
 PASS  after the breaker restart: fault (800 A) -> breaker opened
@@ -66,17 +66,17 @@ PASS  after the hung guard on A: fault (800 A) -> breaker opened
       position: off (open)
 PASS  after the hung guard on A: fault cleared, breaker closed over MMS
       position: on (closed)
-PASS  guest B: guard (pid 1294356) hung on the test request; goose_hang saw it end
+PASS  guest B: guard (pid 1298452) hung on the test request; goose_hang saw it end
       goose_hang: devctl returned: No such process
 goose_hang: the guard this program opened is gone (Bad file descriptor)
 PASS  guest B: server-monitor sent SIGKILL to the hung guard (slog2)
-PASS  guest B: slm started a new guard (pid 1658900)
+PASS  guest B: slm started a new guard (pid 1667092)
 PASS  guest B: breaker kept running and reopened /dev/goose
 PASS  after the hung guard on B: fault (800 A) -> breaker opened
       position: off (open)
 PASS  after the hung guard on B: fault cleared, breaker closed over MMS
       position: on (closed)
-PASS  breaker supervision healthy after both hung guards (alarms so far: 4)
+PASS  breaker supervision healthy after both hung guards (alarms so far: 3)
 PASS  relay stopped with SIGSTOP: slm did not restart it (same pid), breaker alarm raised
       slm restarts processes that exit; it does not detect a hung one
 PASS  relay resumed with SIGCONT: alarm cleared
