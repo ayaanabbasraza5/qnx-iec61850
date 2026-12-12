@@ -3,7 +3,7 @@
 # Step prod: production images with their default, authentication ON (evidence/prod-test.txt).
 # Step auth: scripts/auth-test.sh runs both modes itself (evidence/auth-test.txt).
 Step           Result Detail
-lib-host       PASS  Build OK: /home/syedayaan/qnx-work/build/host
+lib-host       PASS  Build OK: ~/qnx-work/build/host
 apps-host      PASS  
 host-selftest  PASS  # SUMMARY: 25 passed, 0 failed.
 host-tests     PASS  RESULT: PASS
@@ -12,7 +12,7 @@ secret-scan    PASS  RESULT: PASS
 fuzz-short     PASS  
 redecode       PASS  RESULT: PASS
 notime         PASS  
-lib-qnx        PASS  Build OK: /home/syedayaan/qnx-work/build/qnx
+lib-qnx        PASS  Build OK: ~/qnx-work/build/qnx
 apps-qnx       PASS  
 aarch64        PASS  
 hardening      PASS  RESULT: PASS
