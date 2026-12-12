@@ -30,7 +30,10 @@ PCAP_B="$WORK/replay-b.pcap"
 FAILS=0
 
 case "$MODE" in
-    before) BIN="$WORK/stage/before-fix"; GUARD_A_OPTS="" ;;
+    before) BIN="$WORK/stage/before-fix"; GUARD_A_OPTS=""
+            # These programs predate the ACSE password (-a) and test mode (-T) options.
+            RUN_RELAY="on -T relay_t -u 1102:1100 /data/demo/relay -i /dev/goose"
+            RUN_BREAKER="on -T breaker_t -u 1103:1100 /data/demo/breaker -i /dev/goose" ;;
     after)  BIN="$WORK/stage/apps"; stage_apps relay breaker goose_guard net_probe
             GUARD_A_OPTS="$GUARD_A_RULES -W 0:0x3fff:01:0c:cd:01:00:3f -r 200" ;;
     *) echo "usage: $0 before|after"; exit 1 ;;

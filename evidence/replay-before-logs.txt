@@ -1,21 +1,15 @@
 # goose_guard log, guest A
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1036309 uid 1101, SCHED_FIFO 40
-goose_guard: refused a 60-byte write from pid 1384472: not a GOOSE frame
-goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 999445 uid 1101, SCHED_FIFO 40
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1110037 uid 1101, SCHED_FIFO 40
 
 # goose_guard log, guest B
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1036309 uid 1101, SCHED_FIFO 40
-goose_guard: refused a 60-byte write from pid 1384472: not a GOOSE frame
-goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 983061 uid 1101, SCHED_FIFO 40
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1093653 uid 1101, SCHED_FIFO 40
 
 # breaker output (guest B)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1024020 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1134612 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS server listening on port 102, breaker CLOSED
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
 breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
@@ -34,7 +28,7 @@ breaker: SUMMARY messages=18 sequenceErrors=2 publisherRestarts=0 alarms=0 posit
 # relay output (guest A)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-relay: starting pid 1040404 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay: starting pid 1150996 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
 relay: MMS server listening on port 102
 relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)

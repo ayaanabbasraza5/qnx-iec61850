@@ -47,7 +47,6 @@ the Software in a Cloud Computing Environment.
 # - 4.6(i): no measured times or other performance figures are published. Tests report pass/fail against
 #   configured thresholds (for example: no lost-GOOSE alarm, so the restart finished within the 2000 ms TAL).
 #   scripts/notime.py strips clock times from logs and sets pcap capture times to the frame number.
-#   Pass/fail of our own tests is still a functional result on QNX; see docs/DECISIONS.md for that open point.
 # - 4.2.5 and 11.4: the relay and breaker are a demonstration, not a protection product. Every program logs
 #   "Demonstration only. Not for use in a real substation or any safety-related system." at start-up.
 # - 4.2.6: the QNX SDP is not used in any cloud CI; public CI builds only the Linux parts.

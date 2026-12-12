@@ -5,7 +5,7 @@
 # results of any performance or functional evaluation of the QNX software
 # without BlackBerry's written approval. Our evidence reports pass/fail against
 # thresholds instead, and this filter removes the clock readings that would let
-# a reader work out timings. See docs/DECISIONS.md (2026-12-11, licence).
+# a reader work out timings. See docs/DECISIONS.md (QNX licence).
 #
 #   notime.py text  < in.txt > out.txt   strip clock times from log text
 #   notime.py pcap  in.pcap out.pcap     set frame N's capture time to N-1 s

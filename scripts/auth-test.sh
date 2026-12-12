@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Optional GOOSE authentication test (docs/GOOSE_AUTH.md, section 6.4),
+# Optional GOOSE authentication test (docs/GOOSE_AUTH.md, section 6.2),
 # development image, both guests. The same attacks are run with
 # authentication OFF (guards without -k, as on main) and ON (goose_guard -k).
 # Part 3 reboots guest B, then both guests, to show the replay state file

@@ -215,8 +215,7 @@ Other findings, not patched: the library calls destructors through a cast to
 `void (*)(void*)`, which UBSan reports as undefined behaviour; LeakSanitizer once reported a
 1-byte leak that we could not reproduce; and the upstream fuzz target `fuzz_goose_subscriber.c`
 lacks a `return`. Patches 0002, 0004, 0005 and 0006 fix further upstream bugs found during the
-port ([`patches/README.md`](patches/README.md)). Reporting status: report to the maintainers
-pending.
+port ([`patches/README.md`](patches/README.md)).
 
 ## Limits
 
@@ -246,8 +245,6 @@ licences are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The QNX SDK 
 and is not redistributed; building the QNX parts needs your own licence.
 
 Upstream library: https://github.com/mz-automation/libiec61850
-
-QNX ports pull request: (link to be added)
 
 QNX is a trademark of BlackBerry Limited. This project is not affiliated with QNX, BlackBerry
 or MZ Automation.

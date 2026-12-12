@@ -1,6 +1,6 @@
 /*
  * goose_state.h - file format of goose_guard's saved replay state (-s, with
- * the optional GOOSE authentication -k; docs/GOOSE_AUTH.md section 8).
+ * the optional GOOSE authentication -k; docs/GOOSE_AUTH.md section 5.5).
  * Plain C, no QNX calls, so it is also built and tested on the Linux host
  * (tests/test_goose_state.c).
  *
