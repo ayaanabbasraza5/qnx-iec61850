@@ -4,7 +4,7 @@
 # and once looped back by the host multicast socket (not committed; see docs/DECISIONS.md)
 
 # TShark (Wireshark) 4.6.9.
-# File: goose-2guest.pcap  sha256: 142ea7d641a93e8e0fd3e891cb465ef51446ae9ed2cdb07c637dd8d9fb15b18d
+# File: goose-2guest.pcap  sha256: e48c4245554eaa741517aa216c894b55271c207924f79e5e82128d135194cddc
 
 ## Protocol hierarchy
 ## Frames
@@ -69,7 +69,7 @@ GOOSE
         timeAllowedtoLive: 2000
         datSet: QNXRelayA/LLN0$dsTrip
         goID: QNXRelayA_Trip
-        t: Dec 11, 2026 <time> UTC
+        t: Dec 12, 2026 <time> UTC
         stNum: 1
         sqNum: 0
         simulation: False
@@ -82,7 +82,7 @@ GOOSE
             Data: integer (5)
                 integer: 0
             Data: utc-time (17)
-                utc-time: Dec 11, 2026 <time> UTC
+                utc-time: Dec 12, 2026 <time> UTC
 [BER encoded protocol, to see BER internal fields set protocol BER preferences]
 
 ## Full decode of the first state change (frame 4: stNum 2, sqNum 0)
@@ -102,7 +102,7 @@ GOOSE
         timeAllowedtoLive: 2000
         datSet: QNXRelayA/LLN0$dsTrip
         goID: QNXRelayA_Trip
-        t: Dec 11, 2026 <time> UTC
+        t: Dec 12, 2026 <time> UTC
         stNum: 2
         sqNum: 0
         simulation: False
@@ -115,6 +115,6 @@ GOOSE
             Data: integer (5)
                 integer: 1
             Data: utc-time (17)
-                utc-time: Dec 11, 2026 <time> UTC
+                utc-time: Dec 12, 2026 <time> UTC
 [BER encoded protocol, to see BER internal fields set protocol BER preferences]
 

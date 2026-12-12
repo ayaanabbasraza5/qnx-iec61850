@@ -1,4 +1,4 @@
-# 2026-12-11 aarch64le compile check. Compiled only; NOT run on any ARM target or emulator.
+# 2026-12-12 aarch64le compile check. Compiled only; NOT run on any ARM target or emulator.
 # toolchain: cmake/qnx800-aarch64le.cmake (qcc -Vgcc_ntoaarch64le); full log: evidence/aarch64-build.log
 # same patched source as the x86_64 build (upstream v1.6.2.1 + patches/0001-0006, see evidence/fetch-upstream.log)
 

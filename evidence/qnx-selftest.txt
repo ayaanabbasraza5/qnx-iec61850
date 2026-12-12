@@ -1,5 +1,5 @@
 # libiec61850 example self-test on: QNX qnx-iec61850 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-# Fri Dec 11 <time> UTC 2026
+# Sat Dec 12 <time> UTC 2026
 
 ### server: server_example_basic_io (port 102)
 ### client: mms_utility.identity
@@ -59,13 +59,13 @@ RESULT client_example4: PASS (exit 0)
 
 ### client: client_example_reporting
 received report for simpleIOGenericIO/LLN0.RP.EventsRCB with rptId Events1
-  report contains timestamp (1797020081): Fri Dec 11 <time> 2026
+  report contains timestamp (1797034069): Sat Dec 12 <time> 2026
   simpleIOGenericIO/GGIO1.SPCSO1.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO2.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO3.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO4.stVal[ST] (included for reason 16): false
 received report for simpleIOGenericIO/LLN0.RP.EventsRCB with rptId Events1
-  report contains timestamp (1797020082): Fri Dec 11 <time> 2026
+  report contains timestamp (1797034070): Sat Dec 12 <time> 2026
   simpleIOGenericIO/GGIO1.SPCSO1.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO2.stVal[ST] (included for reason 16): false
   simpleIOGenericIO/GGIO1.SPCSO3.stVal[ST] (included for reason 16): false
@@ -127,7 +127,7 @@ RESULT server.server_example_control: PASS (still running after its clients)
   ctlNum: 1
 control handler called
   ctlNum: 1
-Control from client 127.0.0.1:28003
+Control from client 127.0.0.1:48941
 
 ### server: server_example_ca (port 102)
 ### client: client_example_array

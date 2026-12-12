@@ -24,7 +24,7 @@ goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 200004 sqNum 0 fr
 goose_guard: dropped a 201-byte GOOSE frame appId 0x3001 stNum 200005 sqNum 0 from 02:00:00:00:be:ef: authentication extension malformed (CRC, length or layout) (2 so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3001 stNum 4 sqNum 0 from 02:00:00:00:be:ef: no authentication extension (2 so far)
 goose_guard: dropped GOOSE appId 0x3001 stNum 4 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 7 sqNum 6 (replay or old frame, 1 dropped so far)
-goose_guard: dropped GOOSE appId 0x3001 stNum 4 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 7 sqNum 11 (replay or old frame, 2 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 4 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 7 sqNum 10 (replay or old frame, 2 dropped so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 0 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (1 so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 1 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (2 so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 2 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (3 so far)
@@ -35,11 +35,7 @@ goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 6 from 02
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 7 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (8 so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 8 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (9 so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 9 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (10 so far)
-goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 151 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (100 so far)
-goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 371 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (200 so far)
-goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 471 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (300 so far)
-goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 574 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (400 so far)
-goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 729 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (500 so far)
+goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 289 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (100 so far)
 goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500000 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (4 so far)
 goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500001 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (5 so far)
 goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500002 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (6 so far)
@@ -47,15 +43,15 @@ goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500003 sqNum 0 fr
 goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500004 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (8 so far)
 goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500005 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (9 so far)
 goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500006 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (10 so far)
-goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500177 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (100 so far)
-goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 25 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 3 dropped so far)
-goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 26 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 4 dropped so far)
-goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 27 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 5 dropped so far)
-goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 28 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 6 dropped so far)
-goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 29 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 7 dropped so far)
-goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 30 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 8 dropped so far)
-goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 31 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 9 dropped so far)
-goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 32 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 10 dropped so far)
+goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500385 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (100 so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 24 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 3 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 25 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 4 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 26 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 5 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 27 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 6 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 28 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 7 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 29 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 8 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 30 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 9 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 31 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 10 dropped so far)
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1511448 uid 1101, SCHED_FIFO 40
 goose_guard: write rule: uid 1102 may send APPID 0x3001 to 01:0c:cd:01:00:30
@@ -99,7 +95,7 @@ goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 goose_guard: authentication on: HMAC-SHA256, 56-byte extension, key id 4aba2e54
 goose_guard: receive order: frame and header checks, allowlist (1 rule(s)), extension, rate limit 200 frames/s per rule, MAC, replay check
 goose_guard: receive rule: accept APPID 0x3001 to 01:0c:cd:01:00:30
-goose_guard: dropped GOOSE appId 0x3001 stNum 4 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 7 sqNum 11 (replay or old frame, 1 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 4 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 7 sqNum 10 (replay or old frame, 1 dropped so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 0 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (1 so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 1 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (2 so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 2 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (3 so far)
@@ -110,8 +106,10 @@ goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 6 from 02
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 7 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (8 so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 8 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (9 so far)
 goose_guard: dropped a 151-byte GOOSE frame appId 0x3999 stNum 1 sqNum 9 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (10 so far)
-goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 151 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (100 so far)
-goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 753 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (200 so far)
+goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 276 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (100 so far)
+goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 703 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (200 so far)
+goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 1215 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (300 so far)
+goose_guard: dropped a 152-byte GOOSE frame appId 0x3999 stNum 1 sqNum 1752 from 02:00:00:00:be:ef: APPID/destination not in the receive allowlist (400 so far)
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: replay state in shared memory /goose_guard.replay: 1 APPID(s) kept from the previous guard
 goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 4784152 uid 1101, SCHED_FIFO 40
@@ -139,6 +137,8 @@ goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500026 sqNum 0 fr
 goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500027 sqNum 0 from 02:00:00:00:be:ef: over the receive rate limit, MAC not checked (8 so far)
 goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500028 sqNum 0 from 02:00:00:00:be:ef: over the receive rate limit, MAC not checked (9 so far)
 goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500029 sqNum 0 from 02:00:00:00:be:ef: over the receive rate limit, MAC not checked (10 so far)
+goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500119 sqNum 0 from 02:00:00:00:be:ef: over the receive rate limit, MAC not checked (100 so far)
+goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 500219 sqNum 0 from 02:00:00:00:be:ef: over the receive rate limit, MAC not checked (200 so far)
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: replay state in shared memory /goose_guard.replay: 1 APPID(s) kept from the previous guard
 goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 5062680 uid 1101, SCHED_FIFO 40
@@ -146,7 +146,7 @@ goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 goose_guard: authentication on: HMAC-SHA256, 56-byte extension, key id 4aba2e54
 goose_guard: receive order: frame and header checks, allowlist (1 rule(s)), extension, rate limit 200 frames/s per rule, MAC, replay check
 goose_guard: receive rule: accept APPID 0x3001 to 01:0c:cd:01:00:30
-goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 25 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 1 dropped so far)
+goose_guard: dropped GOOSE appId 0x3001 stNum 7 sqNum 24 from 52:54:00:61:85:0a: last passed stNum 300000 sqNum 0 (replay or old frame, 1 dropped so far)
 goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: replay state in shared memory /goose_guard.replay: 0 APPID(s) kept from the previous guard
 goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 5234709 uid 1101, SCHED_FIFO 40
@@ -187,7 +187,7 @@ breaker: OPEN (GOOSE trip stNum=100000, current 800.0 A)
 breaker: SUMMARY messages=18 sequenceErrors=1 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=0 position=open opCnt=2
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1515540 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1515538 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
@@ -209,14 +209,11 @@ breaker: CLOSED (MMS control)
 breaker: reopened /dev/goose (goose_guard restarted)
 breaker: GOOSE sequence error: stNum 7->7 sqNum 7->9
 breaker: reopened /dev/goose (goose_guard restarted)
-breaker: ALARM GOOSE lost: no valid message within TAL (2000 ms)
-breaker: GOOSE sequence error: stNum 7->7 sqNum 14->16
-breaker: GOOSE supervision OK again (alarm cleared)
 breaker: reopened /dev/goose (goose_guard restarted)
-breaker: GOOSE sequence error: stNum 7->7 sqNum 22->24
-breaker: GOOSE sequence error: stNum 7->300000 sqNum 24->0
+breaker: GOOSE sequence error: stNum 7->7 sqNum 20->22
+breaker: GOOSE sequence error: stNum 7->300000 sqNum 23->0
 breaker: OPEN (GOOSE trip stNum=300000, current 800.0 A)
-breaker: SUMMARY messages=64 sequenceErrors=5 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=2 position=open opCnt=3
+breaker: SUMMARY messages=64 sequenceErrors=4 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=1 position=open opCnt=3
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
 breaker: starting pid 5275668 uid 1103, GOOSE on /dev/goose, MMS port 102
@@ -225,9 +222,9 @@ breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-befo
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
 breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
 breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)
-breaker: first GOOSE message stNum=7 sqNum=27 trip=false TAL=2000 ms
+breaker: first GOOSE message stNum=7 sqNum=26 trip=false TAL=2000 ms
 breaker: reopened /dev/goose (goose_guard restarted)
-breaker: GOOSE sequence error: stNum 7->7 sqNum 29->31
+breaker: GOOSE sequence error: stNum 7->7 sqNum 28->30
 breaker: GOOSE state change stNum=8 trip=true current=800.0 A
 breaker: OPEN (GOOSE trip stNum=8, current 800.0 A)
 breaker: GOOSE state change stNum=9 trip=false current=100.0 A

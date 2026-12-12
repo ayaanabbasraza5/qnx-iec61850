@@ -1,4 +1,4 @@
-# 2026-12-11 scripts/demo.sh
+# 2026-12-12 scripts/demo.sh
  1. Booted two QNX 8.0 guests in QEMU (A: relay, B: breaker), security policy enforced             ok
  2. Started guards (uid 1101), relay (1102) and server-monitor (1104) under slm on A; breaker (1103) on B ok
  3. Normal operation: relay not tripped, breaker closed, GOOSE heartbeat set to 1 s                ok
@@ -9,7 +9,7 @@
  8. Replayed old trip frame (stNum 2 < 3) dropped by the guard on B; breaker stays closed          ok
  9. Relay paused 3 s: breaker raised the lost-GOOSE alarm (nothing within TAL 2000 ms)             ok
 10. Relay resumed: the breaker cleared the alarm                                                   ok
-11. Relay killed (SIGKILL); slm restarted it (pid 1146905 -> 1359892); back within TAL, no new alarm ok
+11. Relay killed (SIGKILL); slm restarted it (pid 1183769 -> 1396756); back within TAL, no new alarm ok
 12. Intruder running as root (type intruder_t) refused: /dev/bpf and /dev/goose                    ok
 13. Even the relay's own uid cannot open /dev/bpf; the guard refuses a non-GOOSE frame             ok
 14. Guard on A hung (test request): server-monitor killed it, slm restarted it, the relay reconnected ok
