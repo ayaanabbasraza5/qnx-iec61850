@@ -1,5 +1,5 @@
 # 2026-12-12 docs/codelab/README.md run end to end on two fresh QNX 8.0 guests (QEMU with KVM), commands as written in the codelab
-# Codelab from a fresh clone of main: 9a00463 for steps 1-4, pulled to 58c0117 before step 5 (docs/codelab unchanged between them). Paths: ~/codelab and ~/qnx-iec61850 in the codelab were
+# Codelab from a fresh clone of main: d7c8b1a for steps 1-4, pulled to e4caffa before step 5 (docs/codelab unchanged between them). Paths: ~/codelab and ~/qnx-iec61850 in the codelab were
 # ~/qnx-work/codelab-run/codelab and ~/qnx-work/codelab-run/qnx-iec61850 here (this project's folder rule); nothing else changed.
 # Step 1 ran without sudo (the packages were already installed): dpkg status instead of apt install.
 
@@ -19,7 +19,7 @@ cc: targets available in ~/qnx800/host/linux/x86_64/etc/qcc:
 ~/qnx800/host/common/bin/mkqnximage
 ~/qnx800/host/linux/x86_64/usr/bin/secpolcompile
 ### clone
-9a00463
+d7c8b1a
 ### Step 3
 ethguard built
 ethprobe built

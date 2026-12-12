@@ -1,4 +1,4 @@
-# 2026-12-12 GOOSE_AUTH=1 scripts/test-all.sh 3 on a fresh clone of main (commit 9a00463) with its own work folder (QNX_WORK),
+# 2026-12-12 GOOSE_AUTH=1 scripts/test-all.sh 3 on a fresh clone of main (commit d7c8b1a) with its own work folder (QNX_WORK),
 # authentication ON for every guard (development image and production images). Library, apps and images rebuilt.
 # Every goose_guard runs with -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30 -s /data/demo/guard/replay.state
 # (dev image tests, slm configs, production images).
