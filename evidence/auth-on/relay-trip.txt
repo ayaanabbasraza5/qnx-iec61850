@@ -1,10 +1,10 @@
 # 2026-12-12 relay (guest A) and breaker (guest B), GOOSE on vtnet1, MMS from the host
 # Each line: PASS/FAIL, what was checked, then the mmsctl output.
 # Programs run as non-root with their own security type (policy/secpol.txt):
-#   A  1163285 data/demo/goose_guard                                                            goose_guard_t    
-#   A  1212436 data/demo/relay                                                                  relay_t          
-#   B  1163285 data/demo/goose_guard                                                            goose_guard_t    
-#   B  1212436 data/demo/breaker                                                                breaker_t        
+#   A  1200149 data/demo/goose_guard                                                            goose_guard_t    
+#   A  1249300 data/demo/relay                                                                  relay_t          
+#   B  1183765 data/demo/goose_guard                                                            goose_guard_t    
+#   B  1232916 data/demo/breaker                                                                breaker_t        
 
 PASS  relay not tripped at start
       QNXRelayA/PTOC1.Op.general [ST] = false

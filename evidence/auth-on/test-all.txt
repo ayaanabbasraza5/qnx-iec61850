@@ -1,6 +1,6 @@
-# 2026-12-12 GOOSE_AUTH=1 scripts/test-all.sh 3 on branch goose-auth (commit e2b699e), authentication ON
-# Every goose_guard runs with -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30 (dev image tests, slm configs,
-# production images). Evidence files of this run: evidence/auth-on/ (same names as in evidence/).
+# 2026-12-12 GOOSE_AUTH=1 scripts/test-all.sh 3 on branch goose-auth (commit 2ab995e), authentication ON
+# Every goose_guard runs with -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30 -s /data/demo/guard/replay.state
+# (dev image tests, slm configs, production images). Evidence files of this run: evidence/auth-on/ (same names as in evidence/).
 Step           Result Detail
 lib-host       PASS  Build OK: ~/qnx-work/build/host
 apps-host      PASS  

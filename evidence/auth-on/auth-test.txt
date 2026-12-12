@@ -1,6 +1,6 @@
 # 2026-12-12 optional GOOSE authentication (goose_guard -k), development image, two guests
 # Frames are injected into our own QEMU socket network only (scripts/inject/goose_inject.py).
-# Authentication options when on: -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30; guard A also: -W 1102:0x3001:01:0c:cd:01:00:30
+# Authentication options when on: -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30 -s /data/demo/guard/replay.state; guard A also: -W 1102:0x3001:01:0c:cd:01:00:30
 # Follows the idea of the IEC 62351-6 extension; not compliant (docs/GOOSE_AUTH.md section 7).
 
 ## Part 1: authentication OFF (guards without -k, as on main)
@@ -8,6 +8,8 @@ PASS  off: breaker closed, supervision healthy
 PASS  off: neither guard logs an authentication line
 PASS  off: DCMD_GOOSE_GET_AUTH reports off (net_probe -s prints no authentication line)
       goose_guard stats (vtnet1): txFrames=0 txRejected=0 txDenied=0 txRateLimited=0 rxFrames=4 rxMalformed=0 rxReplayDropped=0 rxDropped=0 openCount=2
+PASS  off: guard B core file limit unchanged (as on main)
+      Core dump (blocks) infinity : infinity 
 PASS  off: real trip: fault (800 A) -> breaker opened
 PASS  off: real trip: fault cleared, breaker closed over MMS
 PASS  off, DOCUMENTED GAP: a forged trip with higher counters (stNum 100000) and no key OPENED the breaker
@@ -20,26 +22,55 @@ PASS  off: on the wire every relay frame has Reserved1 0, Reserved2 0 and no tra
 PASS  on: both guards log "authentication on" with the same key id as the host's copy of the key
       guard A 4aba2e54, guard B 4aba2e54, host 4aba2e54
 PASS  on: breaker closed, supervision healthy (relay frames now signed)
+PASS  on: no state file yet: guard B logs one info line and starts with an empty replay state (stateFile=2, missing)
+      goose_guard: replay state file /data/demo/guard/replay.state not found; starting with an empty replay state
+PASS  on: guard B runs with core file limit 0 (RLIMIT_CORE, so a core file cannot hold the key)
+      Core dump (blocks) 0 : 0 
 PASS  key file on B: owner uid 1101, group 0, mode 400 (-r--------), 32 bytes
-      -r--------  1 1101 0 32 2026-12-12 00:43 /data/demo/goose.key
+      -r--------  1 1101 0 32 2026-12-12 03:45 /data/demo/goose.key
 PASS  key file: reading it as the relay's uid/type and as the breaker's uid/type is refused
-      cat: /data/demo/goose.key: Permission denied rc=1 | cat: /data/demo/goose.key: Permission denied rc=1
+      cat: /data/demo/goose.key: Permission denied rc=1 | rc=1 cat: /data/demo/goose.key: Permission denied
 PASS  bad key file (short): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
       authentication key /data/demo/badkeys/short.key: shorter than 32 bytes (owner uid 1101, mode 400, 31 bytes; guard uid 1101); not starting
 PASS  bad key file (group): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
       authentication key /data/demo/badkeys/group.key: group or others have permissions on it (owner uid 1101, mode 440, 32 bytes; guard uid 1101); not starting
 PASS  bad key file (root): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
       authentication key /data/demo/badkeys/root.key: cannot open (Permission denied); not starting
+PASS  bad key file (other): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
+      authentication key /data/demo/badkeys/other.key: cannot open (Permission denied); not starting
+PASS  bad key file (otherread): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
+      authentication key /data/demo/badkeys/otherread.key: not owned by the guard's uid (owner uid 1103, mode 444, 32 bytes; guard uid 1101); not starting
+PASS  bad key file (otherread): refused by the owner check ("not owned by the guard's uid")
 PASS  bad key file (link): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
       authentication key /data/demo/badkeys/link.key: cannot open (Too many levels of symbolic links or prefixes); not starting
 PASS  bad key file (missing): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
       authentication key /data/demo/badkeys/missing.key: cannot open (No such file or directory); not starting
+PASS  bad option value (-q 0): guard refuses to start, exit code 1, /dev/goose-badkey absent
+      bad -q value (1 to 100000 frames/s): 0
+PASS  bad option value (-q 100001): guard refuses to start, exit code 1, /dev/goose-badkey absent
+      bad -q value (1 to 100000 frames/s): 100001
+PASS  bad option value (-q abc): guard refuses to start, exit code 1, /dev/goose-badkey absent
+      bad -q value (1 to 100000 frames/s): abc
+PASS  bad option value (-A 0x13001:01:0c:cd:01:00:30): guard refuses to start, exit code 1, /dev/goose-badkey absent
+      bad -A rule (appid:mac, APPID 0 to ffff, MAC 01:0c:cd:01:xx:xx): 0x13001:01:0c:cd:01:00:30
+PASS  bad option value (-A 0x3001:01:0c:cd:01:00:300): guard refuses to start, exit code 1, /dev/goose-badkey absent
+      bad -A rule (appid:mac, APPID 0 to ffff, MAC 01:0c:cd:01:xx:xx): 0x3001:01:0c:cd:01:00:300
+PASS  bad option value (-A 0x3001:02:0c:cd:01:00:30): guard refuses to start, exit code 1, /dev/goose-badkey absent
+      bad -A rule (appid:mac, APPID 0 to ffff, MAC 01:0c:cd:01:xx:xx): 0x3001:02:0c:cd:01:00:30
+PASS  bad option value (-A 0x3001:01:0c:cd:01:00:30x): guard refuses to start, exit code 1, /dev/goose-badkey absent
+      bad -A rule (appid:mac, APPID 0 to ffff, MAC 01:0c:cd:01:xx:xx): 0x3001:01:0c:cd:01:00:30x
 PASS  on: real trip: fault (800 A) -> breaker opened
 PASS  on: real trip: fault cleared, breaker closed over MMS
 PASS  on: guard B counted authenticated frames (rxAuthOk grew), none without or with a bad extension or MAC
-      goose_guard authentication on (key id 4aba2e54): txSigned=0 rxAuthOk=18 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=0 rxRateLimited=0 replayStore=1
+      goose_guard authentication on (key id 4aba2e54): txSigned=0 rxAuthOk=20 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=0 rxRateLimited=0 replayStore=1 stateFile=2 stateLoaded=0 stateSaves=3 stateSaveErrors=0
 PASS  on: guard A signed every frame it sent (txSigned = txFrames > 0)
-      goose_guard authentication on (key id 4aba2e54): txSigned=18 rxAuthOk=18 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=0 rxRateLimited=0 replayStore=1
+      goose_guard authentication on (key id 4aba2e54): txSigned=20 rxAuthOk=20 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=0 rxRateLimited=0 replayStore=1 stateFile=2 stateLoaded=0 stateSaves=3 stateSaveErrors=0
+PASS  on: state file written after the state changes (stateSaves > 0): owner uid 1101, mode 600, 620 bytes; directory owner 1101, mode 700
+      -rw------- 1101 1100 620 /data/demo/guard/replay.state;drwx------ 1101 0 4096 /data/demo/guard; stateSaves=3
+PASS  on: state file as relay_t (uid 1102:1100): read, write, unlink and creating a file in its directory refused, file unchanged
+      read rc=1 write rc=1 rmunlink rc=1 create rc=1 
+PASS  on: state file as breaker_t (uid 1103:1100): read, write, unlink and creating a file in its directory refused, file unchanged
+      read rc=1 write rc=1 unlink rc=1 create rc=1 
 PASS  on: forged trip, fresh higher counters (stNum 200000), no key: dropped by guard B (rxNoExt 0 -> 1, one log line), breaker closed, APPID state unchanged
       goose_guard: dropped a 153-byte GOOSE frame appId 0x3001 stNum 200000 sqNum 0 from 02:00:00:00:be:ef: no authentication extension (1 so far)
 PASS  on: after the forgery the real relay is not locked out: supervision healthy
@@ -60,11 +91,35 @@ PASS  on: real trip after the changed frames: fault cleared, breaker closed over
 PASS  on: captured signed trip (stNum 4) replayed: MAC ok (rxAuthOk +1), then dropped as a replay (rxReplayDropped +1), breaker closed
 PASS  on: guard B killed (SIGKILL) and restarted: replay state kept; the same signed old trip right after the restart is dropped by the guard
       goose_guard: replay state in shared memory /goose_guard.replay: 1 APPID(s) kept from the previous guard
+PASS  on: after the guard restart the state file is not read (shared memory kept the state; stateFile=4)
+      goose_guard: replay state file /data/demo/guard/replay.state not read: the shared memory kept the previous guard's state
+PASS  on: shared memory /dev/shmem/goose_guard.replay: owner uid 1101, mode 600
+      nrw-------  3 1101 1100 1552 2026-12-12 03:45 /dev/shmem/goose_guard.replay
+PASS  on: shared memory as relay_t (uid 1102:1100): read, write and unlink refused, object unchanged
+      read rc=1 write rc=1 unlink rc=1 
+PASS  on: shared memory as breaker_t (uid 1103:1100): read, write and unlink refused, object unchanged
+      read rc=1 write rc=1 unlink rc=1 
+PASS  on: relay killed and restarted: guard B took its new state (stNum 1), breaker closed, supervision healthy
+      guard B APPID 0x3001 stNum 1
+PASS  on: captured signed trip (stNum 4, older t) replayed after the relay restart: MAC ok, dropped by the replay check (rxReplayDropped +1), APPID state unchanged, breaker closed
+      goose_guard: dropped GOOSE appId 0x3001 stNum 4 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 1 sqNum 4 (replay or old frame, 2 dropped so far)
+PASS  on: real trip after the relay restart: fault (800 A) -> breaker opened
+PASS  on: real trip after the relay restart: fault cleared, breaker closed over MMS
+PASS  on: state file with one byte changed: one warning, empty state (stateFile=3), relay accepted, supervision healthy, file written again
+      goose_guard: replay state file /data/demo/guard/replay.state: MAC does not match (changed, or made with another key) (owner uid 1101, mode 600, 620 bytes); starting with an empty replay state
+PASS  on: state file owned by root, mode 600 (the guard cannot open it): one warning, empty state (stateFile=3), relay accepted, supervision healthy, file written again
+      goose_guard: replay state file /data/demo/guard/replay.state: cannot open (Permission denied); starting with an empty replay state
+PASS  on: state file owned by root, mode 644: one warning, empty state (stateFile=3), relay accepted, supervision healthy, file written again
+      goose_guard: replay state file /data/demo/guard/replay.state: not owned by the guard's uid (owner uid 0, mode 644, 620 bytes); starting with an empty replay state
+PASS  on: state file readable by others (mode 604): one warning, empty state (stateFile=3), relay accepted, supervision healthy, file written again
+      goose_guard: replay state file /data/demo/guard/replay.state: group or others have permissions on it (owner uid 1101, mode 604, 620 bytes); starting with an empty replay state
+PASS  on: after the damaged files the guard wrote a good state file again (owner 1101, mode 600)
+      -rw------- 1101 620
 PASS  on: 2000 unsigned frames for foreign APPID 0x3999: stopped by the receive allowlist, no MAC computed (rxBadMac unchanged)
-      rxDenied 0 -> 316
+      rxDenied 0 -> 446
 PASS  on: goose_top lists only APPID 0x3001 (foreign APPIDs never reach the APPID table)
 PASS  on (-q 20): 1000 trip frames with a well-formed extension and a wrong MAC sent at once: the receive rate limit dropped some before the MAC check
-      rate-limited (no MAC computed) 414, MAC computed and wrong 20
+      rate-limited (no MAC computed) 325, MAC computed and wrong 20
 PASS  on: after the floods guard B and the breaker run (same pids), breaker closed, supervision healthy
 PASS  on, EXPECTED LIMIT: a forged trip signed with the right key and higher counters (stNum 300000) opens the breaker (anyone with the key can forge)
       forged frame stNum 300000 sqNum 0 trip True (signed with --key)
@@ -83,16 +138,31 @@ PASS  net_probe -s on B shows the authentication counters
 ## goose_top on B (one screen)
 goose_top: /dev/goose on vtnet1   (Demonstration only. Not for use in a real substation.)
 APPID         stNum      sqNum in TAL     TAL ms     passed    dropped
-0x3001           11          6 yes          2000         22          0
+0x3001            7          6 yes          2000         22          0
 received 21, malformed 0, old/replayed 0, queue full 0 | sent 0, refused: not GOOSE 0, allowlist 0, rate 0 | open fds 2
-authentication on (key id 4aba2e54): signed 0 | MAC ok 18, no extension 3, bad extension 0, bad MAC 0, not allowed 0, rate 0 | replay state in shared memory
+authentication on (key id 4aba2e54): signed 0 | MAC ok 18, no extension 3, bad extension 0, bad MAC 0, not allowed 0, rate 0 | replay state in shared memory, state file not read (kept) (saved 3, failed 0)
 
 ## net_probe -s on B
 goose_guard stats (vtnet1): txFrames=0 txRejected=0 txDenied=0 txRateLimited=0 rxFrames=21 rxMalformed=0 rxReplayDropped=0 rxDropped=0 openCount=2
-goose_guard authentication on (key id 4aba2e54): txSigned=0 rxAuthOk=18 rxNoExt=3 rxBadExt=0 rxBadMac=0 rxDenied=0 rxRateLimited=0 replayStore=1
-PASS  on, wire: every relay frame (69) has Reserved1 0x0038 (extension length 56) and a 56-byte trailer
-      69 0x0038 56
+goose_guard authentication on (key id 4aba2e54): txSigned=0 rxAuthOk=18 rxNoExt=3 rxBadExt=0 rxBadMac=0 rxDenied=0 rxRateLimited=0 replayStore=1 stateFile=4 stateLoaded=0 stateSaves=3 stateSaveErrors=0
+
+## Part 3: replay state over a reboot (authentication on, state file -s)
+PASS  B rebooted: guard B loaded the state file (stateFile=1, 1 APPID): APPID 0x3001 at stNum 7 before any relay frame
+      goose_guard: replay state file /data/demo/guard/replay.state: 1 APPID(s) loaded
+PASS  B rebooted: captured signed trip (stNum 4) replayed before any relay frame: MAC ok, dropped by the replay check (rxReplayDropped +1), state unchanged
+PASS  B rebooted, relay kept running: its frames (stNum 7, higher sqNum) accepted, breaker closed, supervision healthy
+PASS  B rebooted: real trip: fault (800 A) -> breaker opened
+PASS  B rebooted: real trip: fault cleared, breaker closed over MMS
+PASS  both rebooted: guard B loaded the state file (APPID 0x3001 at stNum 9)
+      goose_guard: replay state file /data/demo/guard/replay.state: 1 APPID(s) loaded
+PASS  both rebooted: captured signed trip (stNum 4) replayed before the relay starts: dropped by guard B (rxReplayDropped +1)
+PASS  both rebooted: the relay's restart (stNum 1, sqNum 0, newer t) accepted by guard B, breaker closed, supervision healthy
+      guard B APPID 0x3001 stNum 1
+PASS  both rebooted: real trip: fault (800 A) -> breaker opened
+PASS  both rebooted: real trip: fault cleared, breaker closed over MMS
+PASS  on, wire: every relay frame (109) has Reserved1 0x0038 (extension length 56) and a 56-byte trailer
+      109 0x0038 56
 PASS  on, wire: goose_inject.py verify (Python, host's key) accepts every relay frame the C guard signed
-      69 of 69 accepted
+      109 of 109 accepted
 PASS  on, wire: tshark decodes every GOOSE PDU with no malformed mark and no expert message
       frames marked: 0

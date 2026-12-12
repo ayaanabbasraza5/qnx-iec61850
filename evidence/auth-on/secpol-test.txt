@@ -4,17 +4,18 @@
 ls: /dev/secpolgenerate: No such file or directory
 ## guest A: our processes (pid uid gid type name)
      pid        uid        gid type             name              
- 1163285       1101       1100 goose_guard_t    goose_guard       
- 1216534          0          0 slm_t            slm               
- 1236994       1102       1100 relay_t          relay             
+ 1196053       1101       1100 goose_guard_t    goose_guard       
+ 1249302          0          0 slm_t            slm               
+ 1269762       1102       1100 relay_t          relay             
 ## guest B: our processes
      pid        uid        gid type             name              
- 1150997       1101       1100 goose_guard_t    goose_guard       
- 1200148       1103       1100 breaker_t        breaker           
+ 1179669       1101       1100 goose_guard_t    goose_guard       
+ 1228820       1103       1100 breaker_t        breaker           
 ## guard start lines
 A: goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: replay state in shared memory /goose_guard.replay: 0 APPID(s) kept from the previous guard
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1163285 uid 1101, SCHED_FIFO 40
+goose_guard: replay state file /data/demo/guard/replay.state not found; starting with an empty replay state
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1196053 uid 1101, SCHED_FIFO 40
 goose_guard: write rule: uid 1102 may send APPID 0x3001 to 01:0c:cd:01:00:30
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 goose_guard: authentication on: HMAC-SHA256, 56-byte extension, key id 4aba2e54
@@ -22,14 +23,15 @@ goose_guard: receive order: frame and header checks, allowlist (1 rule(s)), exte
 goose_guard: receive rule: accept APPID 0x3001 to 01:0c:cd:01:00:30
 B: goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: replay state in shared memory /goose_guard.replay: 0 APPID(s) kept from the previous guard
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1150997 uid 1101, SCHED_FIFO 40
+goose_guard: replay state file /data/demo/guard/replay.state not found; starting with an empty replay state
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1179669 uid 1101, SCHED_FIFO 40
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 goose_guard: authentication on: HMAC-SHA256, 56-byte extension, key id 4aba2e54
 goose_guard: receive order: frame and header checks, allowlist (1 rule(s)), extension, rate limit 200 frames/s per rule, MAC, replay check
 goose_guard: receive rule: accept APPID 0x3001 to 01:0c:cd:01:00:30
 ## /dev/bpf and /dev/goose on guest A (owner, mode and ACL come from mount_point rules in the policy)
-crw-rw----+ 1 33   33   0,   1 2026-12-12 00:38 /dev/bpf
-crw-rw----+ 1 1101 1100 0,   1 2026-12-12 00:38 /dev/goose
+crw-rw----+ 1 33   33   0,   1 2026-12-12 03:39 /dev/bpf
+crw-rw----+ 1 1101 1100 0,   1 2026-12-12 03:40 /dev/goose
 # file: /dev/bpf
 # owner: 33
 # group: 33
@@ -105,23 +107,23 @@ mount_point 33:33 { rw------- u:38:rw u:1101:rw } /dev/bpf;
 mount_point 1101:1100 { rw------- u:1102:w u:1103:r } /dev/goose;
 
 ## Probe 1: root (uid 0) process of type intruder_t on guest A
-net_probe: pid 1388568 uid 0 gid 0
+net_probe: pid 1421336 uid 0 gid 0
 open /dev/bpf O_RDWR: refused (Operation not permitted)
 open /dev/goose O_WRONLY: refused (Operation not permitted)
 exit 0
 ## Probe 2: process with the relay's uid 1102 and type relay_t on guest A
-net_probe: pid 1429528 uid 1102 gid 1100
+net_probe: pid 1462296 uid 1102 gid 1100
 open /dev/bpf O_RDWR: refused (Permission denied)
 open /dev/goose O_WRONLY: ALLOWED
 write non-GOOSE frame to /dev/goose: refused (Invalid argument)
 exit 0
 ## Probe 3: process with the breaker's uid 1103 and type breaker_t on guest B
-net_probe: pid 1265689 uid 1103 gid 1100
+net_probe: pid 1294361 uid 1103 gid 1100
 open /dev/bpf O_RDWR: refused (Permission denied)
 open /dev/goose O_WRONLY: refused (Permission denied)
 exit 0
 ## Probe 4 (recorded, not a pass criterion): the root ssh login, type user_root_t, on guest A
-net_probe: pid 1470488 uid 0 gid 0
+net_probe: pid 1503256 uid 0 gid 0
 open /dev/bpf O_RDWR: ALLOWED
 open /dev/goose O_WRONLY: ALLOWED
 write non-GOOSE frame to /dev/goose: refused (Invalid argument)
@@ -143,31 +145,32 @@ PASS  relay trips (MMS on port 102 served by non-root relay)
 PASS  breaker opened by the GOOSE trip through both guards
 
 ## slog2 of the guard on guest A (refused writes are logged with the client pid)
-goose_guard.1163285          goose_guard*     0  Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard.1163285          goose_guard      0  replay state in shared memory /goose_guard.replay: 0 APPID(s) kept from the previous guard
-goose_guard.1163285          goose_guard      0  serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1163285 uid 1101, SCHED_FIFO 40
-goose_guard.1163285          goose_guard      0  write rule: uid 1102 may send APPID 0x3001 to 01:0c:cd:01:00:30
-goose_guard.1163285          goose_guard      0  write rate limit 200 frames/s per uid; receive replay check on
-goose_guard.1163285          goose_guard      0  authentication on: HMAC-SHA256, 56-byte extension, key id 4aba2e54
-goose_guard.1163285          goose_guard      0  receive order: frame and header checks, allowlist (1 rule(s)), extension, rate limit 200 frames/s per rule, MAC, replay check
-goose_guard.1163285          goose_guard      0  receive rule: accept APPID 0x3001 to 01:0c:cd:01:00:30
-goose_guard.1163285          goose_guard      0  refused a 60-byte write from pid 1429528: not a GOOSE frame
-goose_guard.1163285          goose_guard      0  refused a 60-byte write from pid 1470488: not a GOOSE frame
+goose_guard.1196053          goose_guard*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+goose_guard.1196053          goose_guard      0  replay state in shared memory /goose_guard.replay: 0 APPID(s) kept from the previous guard
+goose_guard.1196053          goose_guard      0  replay state file /data/demo/guard/replay.state not found; starting with an empty replay state
+goose_guard.1196053          goose_guard      0  serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1196053 uid 1101, SCHED_FIFO 40
+goose_guard.1196053          goose_guard      0  write rule: uid 1102 may send APPID 0x3001 to 01:0c:cd:01:00:30
+goose_guard.1196053          goose_guard      0  write rate limit 200 frames/s per uid; receive replay check on
+goose_guard.1196053          goose_guard      0  authentication on: HMAC-SHA256, 56-byte extension, key id 4aba2e54
+goose_guard.1196053          goose_guard      0  receive order: frame and header checks, allowlist (1 rule(s)), extension, rate limit 200 frames/s per rule, MAC, replay check
+goose_guard.1196053          goose_guard      0  receive rule: accept APPID 0x3001 to 01:0c:cd:01:00:30
+goose_guard.1196053          goose_guard      0  refused a 60-byte write from pid 1462296: not a GOOSE frame
+goose_guard.1196053          goose_guard      0  refused a 60-byte write from pid 1503256: not a GOOSE frame
 ## relay start line (guest A)
-relay.1236994                relay      0  relay: starting pid 1236994 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1269762                relay      0  relay: starting pid 1269762 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 ## breaker output (guest B)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1200148 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1228820 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
 breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
 breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)
-breaker: first GOOSE message stNum=1 sqNum=1 trip=false TAL=2000 ms
+breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
 breaker: GOOSE state change stNum=2 trip=true current=800.0 A
 breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
-breaker: SUMMARY messages=10 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=0 position=open opCnt=1
+breaker: SUMMARY messages=12 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=0 position=open opCnt=1
 
 ## ssh to port 2222 with password or keyboard-interactive only
 Warning: Permanently added '[127.0.0.1]:2222' (ED25519) to the list of known hosts.
