@@ -157,15 +157,11 @@ Every result is pass/fail against configured thresholds. Files are in `evidence/
 | Demo, authentication off / on | 15/15, 17/17 | `demo-run.txt`, `auth-on/demo-run.txt` |
 | Full run, tier 3, authentication off / on | 27/27, 28/28 | `test-all.txt`, `auth-on/test-all.txt` |
 | goose_top view of the guard | 4/4 | `goose-top.txt` |
-| Soak: 2 hours of trip cycles, a planned kill every 5 cycles | pass (re-scored, see below) | `soak-test.txt` |
+| Soak: 2 hours, authentication on, a trip cycle every minute and a planned kill or guard hang every 5 cycles | pass: 120/120 trip cycles, 16 kills and 8 hangs each followed by a restart, no unplanned restart, memory flat | `soak-test.txt` |
 | Fuzzing: five upstream targets, ASan and UBSan | 0 crashes after patch 0008 | `fuzz-summary.txt` |
 | Hardening (qchecksec, FORTIFY) | pass | `hardening.txt` |
 | Static analysis (cppcheck, gcc and qcc -fanalyzer) | 0 errors or warnings after fixes; 4 style notes kept | `static-check.txt` |
 | Secret scan (gitleaks, whole history) | no leaks | `secret-scan.txt` |
-
-The soak result is the first 2-hour run, scored again after its alarm rule was corrected; no
-data was measured again (see the note at the top of the file). A fresh run with the corrected
-script is still to be done.
 
 No measured times are published in this repository. The QNX non-commercial licence (v7,
 clause 4.6(i)) does not allow publishing the results of a performance evaluation without
@@ -236,7 +232,6 @@ pending.
   channel). The production images have no login at all.
 - The development-image tests run the relay in test mode, because they inject faults through
   its test input.
-- The soak result is re-scored, not a fresh run.
 - No Sampled Values, SCL configuration or time synchronisation. Not tested in a substation,
   with real current inputs or with other IEC 61850 devices.
 
