@@ -1,0 +1,5 @@
+# GitHub Pages (built from the /docs folder of main with the default Jekyll build).
+# docs/demo/index.html has no front matter, so Jekyll copies it and data.json as they are.
+# Markdown files are rendered to HTML; links between them keep working (jekyll-relative-links).
+title: qnx-iec61850
+description: IEC 61850 GOOSE and MMS on QNX 8.0 (libiec61850 port). Demonstration only.
