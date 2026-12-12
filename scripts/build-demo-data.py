@@ -51,7 +51,7 @@ SCENARIOS = [
         "id": "replay",
         "button": "Replay an old trip",
         "title": "A captured trip frame is sent again",
-        "intro": "An attacker on the GOOSE network records the trip frame and sends it again later, "
+        "intro": "An attacker on the GOOSE network captures the trip frame and sends it again later, "
                  "after the trip has been cleared. The library on its own accepted it.",
         "steps": [
             ("host", "Before our fix: the replayed frame (stNum 2, the breaker had seen 3) opened the breaker.",
@@ -64,19 +64,19 @@ SCENARIOS = [
              "evidence/replay-after.txt", "replayed trip frame (stNum 2 < 3) did not open the breaker", None),
             ("breaker", "With the guard's check turned off for the test, the breaker's own check still rejects it.",
              "evidence/replay-after.txt", "the breaker itself rejected the replay", None),
-            ("guardB", "With signing on, a captured signed trip still fails: the signature is valid, "
+            ("guardB", "With authentication on, a captured signed trip still fails: the signature is valid, "
                        "but the replay check drops it.",
              "evidence/auth-test.txt", "on: captured signed trip (stNum 4) replayed: MAC ok", None),
         ],
     },
     {
         "id": "forged-off",
-        "button": "Forged trip, signing off",
-        "title": "A forged trip with higher counters, signing off",
+        "button": "Forged trip, authentication off",
+        "title": "A forged trip with higher counters, authentication off",
         "intro": "The attacker builds a new trip frame with a very high stNum, so it looks newer than "
-                 "anything the relay sent. Without signing, nothing can tell it apart from a real one.",
+                 "anything the relay sent. Without authentication, nothing can tell it apart from a real one.",
         "steps": [
-            ("host", "The forged frame (stNum 100000, no key) is sent with signing off.",
+            ("host", "The forged frame (stNum 100000, no key) is sent with authentication off.",
              "evidence/auth-test.txt", "off, DOCUMENTED GAP: a forged trip with higher counters", "open"),
             ("guardB", "Worse, the real relay's frames now look old to guard B and are dropped.",
              "evidence/auth-test-logs.txt", "last passed stNum 100000 sqNum 0 (replay or old frame, 1 dropped", None),
@@ -88,12 +88,12 @@ SCENARIOS = [
     },
     {
         "id": "forged-on",
-        "button": "Forged trip, signing on",
-        "title": "The same forged trip, signing on",
+        "button": "Forged trip, authentication on",
+        "title": "The same forged trip, authentication on",
         "intro": "Both guards now add an HMAC-SHA256 value to every GOOSE frame they send and drop "
-                 "frames without a valid one. This follows the idea of IEC 62351-6; it is not compliant.",
+                 "frames without a valid one. This follows the idea of IEC 62351-6; it does not comply with it.",
         "steps": [
-            ("guardA", "Both guards log the same key id: signing is on.",
+            ("guardA", "Both guards log the same key id: authentication is on.",
              "evidence/auth-on/demo-run.txt", "GOOSE authentication on in both guards", "closed"),
             ("host", "The forged frame (stNum 200000, no key) is sent.",
              "evidence/auth-test.txt", "on: forged trip, fresh higher counters (stNum 200000)", None),
@@ -125,7 +125,7 @@ SCENARIOS = [
              "evidence/replay-after.txt", "root writing the relay's APPID 0x3001 refused by the allowlist", None),
             ("guardA", "Fast writes are cut by the guard's rate limit.",
              "evidence/replay-after.txt", "1000 fast writes by root", None),
-            ("guardB", "With signing on, unsigned frames for a foreign APPID stop at the receive allowlist, "
+            ("guardB", "With authentication on, unsigned frames for a foreign APPID stop at the receive allowlist, "
                        "before any MAC is computed.",
              "evidence/auth-test.txt", "on: 2000 unsigned frames for foreign APPID 0x3999", None),
             ("guardB", "A flood of frames with a wrong MAC is cut by the receive rate limit before the MAC check.",
@@ -177,8 +177,8 @@ SCENARIOS = [
         "id": "intruder",
         "button": "Root tries raw Ethernet",
         "title": "A root process tries to use raw Ethernet",
-        "intro": "The security policy gives every program its own type. Only the guard's type may open "
-                 "/dev/bpf, so even root, confined to a type without that right, is refused.",
+        "intro": "The security policy gives every program its own type. Of the demo's programs only the "
+                 "guard may open /dev/bpf, and a root process confined to another type is refused.",
         "steps": [
             ("guardA", "Root with the intruder_t type cannot open /dev/bpf.",
              "evidence/secpol-test.txt", "intruder_t as root: /dev/bpf refused", None),
@@ -193,8 +193,8 @@ SCENARIOS = [
     {
         "id": "reboot",
         "button": "Reboot",
-        "title": "Guest B reboots, signing on",
-        "intro": "Shared memory does not survive a reboot. With signing on, the guard also saves its "
+        "title": "Guest B reboots, authentication on",
+        "intro": "Shared memory does not survive a reboot. With authentication on, the guard also saves its "
                  "replay state to a file with an HMAC and loads it at the next boot.",
         "steps": [
             ("guardB", "Development image: after the reboot, guard B loads the state file before any relay frame.",
@@ -232,7 +232,7 @@ def sha256(path):
 def build():
     files = set()
     out = {
-        "note": "Recorded from real runs on QNX 8.0 in QEMU. Built by scripts/build-demo-data.py "
+        "note": "Taken from test runs on QNX 8.0 in QEMU. Built by scripts/build-demo-data.py "
                 "from the files in evidence/; each step quotes one line of one file.",
         "repo": REPO,
         "scenarios": [],

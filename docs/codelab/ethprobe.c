@@ -9,8 +9,6 @@
  * Build: qcc -Vgcc_ntox86_64 -Wall -Wextra -o ethprobe ethprobe.c
  * Run:   on -T sender_t -u 1202:1200 /data/codelab/ethprobe
  *        on -T intruder_t /data/codelab/ethprobe        (root, confined type)
- *
- * Demonstration only. Not for use in a real substation or any safety-related system.
  */
 #include <errno.h>
 #include <fcntl.h>

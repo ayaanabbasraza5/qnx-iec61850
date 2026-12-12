@@ -123,8 +123,8 @@ The full table is in `patches/README.md`.
 ## 7. goose_guard
 
 - Raw Ethernet access is moved into `goose_guard`, a single-threaded QNX resource manager that
-  serves `/dev/goose` (`resmgr_attach`, iofunc, devctl). It is the only program that opens
-  `/dev/bpf`. Relay and breaker link `apps/goose-guard/hal_goosedev.c` instead of the library's BPF
+  serves `/dev/goose` (`resmgr_attach`, iofunc, devctl). It is the only program of the demo that
+  opens `/dev/bpf`. Relay and breaker link `apps/goose-guard/hal_goosedev.c` instead of the library's BPF
   HAL, so the library code is unchanged and their binaries contain no BPF code. The guard runs on
   both guests.
 - The guard accepts only GOOSE frames to `01:0C:CD:01:xx:xx` and writes its own MAC as the source.

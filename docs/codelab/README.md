@@ -1,6 +1,6 @@
 # Guard raw Ethernet on QNX 8.0 with a resource manager and a security policy
 
-**Demonstration only. Not for use in a real substation or any safety-related system.**
+**Demonstration project, not certified for use in a real substation or any safety-related system.**
 
 Some industrial protocols, such as IEC 61850 GOOSE, do not use IP. They send raw Ethernet
 frames, so a program that speaks them needs raw access to the network card. On QNX 8.0 that
@@ -8,8 +8,8 @@ access is the Berkeley Packet Filter device `/dev/bpf`, served by io-sock. Whoev
 `/dev/bpf` can read every frame on the wire and send any frame they like.
 
 In this codelab you put one small QNX resource manager between your programs and `/dev/bpf`,
-and you use the QNX security policy (secpol) so that only that resource manager can open
-`/dev/bpf`, even for processes running as root.
+and you use the QNX security policy (secpol) so that, of your programs, only that resource
+manager can open `/dev/bpf`. A root process confined to another type is refused too.
 
 You will:
 
@@ -136,7 +136,7 @@ qcc -Vgcc_ntox86_64 -Wall -Wextra -o ~/codelab/ethprobe ethprobe.c
 Both compile without warnings.
 
 The full `goose_guard` adds a receive path (frames from BPF to every reader), a replay check,
-a rate limit, an allowlist per writer, optional signing and SCHED_FIFO priorities:
+a rate limit, an allowlist per writer, optional authentication and SCHED_FIFO priorities:
 [`apps/goose-guard/goose_guard.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/apps/goose-guard/goose_guard.c).
 
 ## 4. The security policy
@@ -219,8 +219,8 @@ Root gets a random password that is not stored; you log in with the ssh key only
 disk is copied before guest A boots, so both start from the same clean image.
 
 The two guests share a QEMU socket network: QEMU sends each guest's frames to a UDP multicast
-group on 127.0.0.1, so no bridge, tap device or root is needed. Guest B gets a copy of the
-disk. QEMU records everything guest B's second network card receives in a pcap file.
+group on 127.0.0.1, so no bridge, tap device or root is needed. QEMU records
+everything guest B's second network card receives in a pcap file.
 
 ```bash
 cd ~/codelab
@@ -294,6 +294,7 @@ user:1202:-w-
 group::---
 mask::-w-
 other::---
+
 # file: /dev/bpf
 # owner: 33
 # group: 33

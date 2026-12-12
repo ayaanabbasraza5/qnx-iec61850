@@ -1,5 +1,5 @@
 {
- "note": "Recorded from real runs on QNX 8.0 in QEMU. Built by scripts/build-demo-data.py from the files in evidence/; each step quotes one line of one file.",
+ "note": "Taken from test runs on QNX 8.0 in QEMU. Built by scripts/build-demo-data.py from the files in evidence/; each step quotes one line of one file.",
  "repo": "https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/",
  "scenarios": [
   {
@@ -53,7 +53,7 @@
    "id": "replay",
    "button": "Replay an old trip",
    "title": "A captured trip frame is sent again",
-   "intro": "An attacker on the GOOSE network records the trip frame and sends it again later, after the trip has been cleared. The library on its own accepted it.",
+   "intro": "An attacker on the GOOSE network captures the trip frame and sends it again later, after the trip has been cleared. The library on its own accepted it.",
    "steps": [
     {
      "actor": "host",
@@ -89,7 +89,7 @@
     },
     {
      "actor": "guardB",
-     "text": "With signing on, a captured signed trip still fails: the signature is valid, but the replay check drops it.",
+     "text": "With authentication on, a captured signed trip still fails: the signature is valid, but the replay check drops it.",
      "file": "evidence/auth-test.txt",
      "line": "PASS on: captured signed trip (stNum 4) replayed: MAC ok (rxAuthOk +1), then dropped as a replay (rxReplayDropped +1), breaker closed"
     }
@@ -97,13 +97,13 @@
   },
   {
    "id": "forged-off",
-   "button": "Forged trip, signing off",
-   "title": "A forged trip with higher counters, signing off",
-   "intro": "The attacker builds a new trip frame with a very high stNum, so it looks newer than anything the relay sent. Without signing, nothing can tell it apart from a real one.",
+   "button": "Forged trip, authentication off",
+   "title": "A forged trip with higher counters, authentication off",
+   "intro": "The attacker builds a new trip frame with a very high stNum, so it looks newer than anything the relay sent. Without authentication, nothing can tell it apart from a real one.",
    "steps": [
     {
      "actor": "host",
-     "text": "The forged frame (stNum 100000, no key) is sent with signing off.",
+     "text": "The forged frame (stNum 100000, no key) is sent with authentication off.",
      "file": "evidence/auth-test.txt",
      "line": "PASS off, DOCUMENTED GAP: a forged trip with higher counters (stNum 100000) and no key OPENED the breaker",
      "breaker": "open"
@@ -130,13 +130,13 @@
   },
   {
    "id": "forged-on",
-   "button": "Forged trip, signing on",
-   "title": "The same forged trip, signing on",
-   "intro": "Both guards now add an HMAC-SHA256 value to every GOOSE frame they send and drop frames without a valid one. This follows the idea of IEC 62351-6; it is not compliant.",
+   "button": "Forged trip, authentication on",
+   "title": "The same forged trip, authentication on",
+   "intro": "Both guards now add an HMAC-SHA256 value to every GOOSE frame they send and drop frames without a valid one. This follows the idea of IEC 62351-6; it does not comply with it.",
    "steps": [
     {
      "actor": "guardA",
-     "text": "Both guards log the same key id: signing is on.",
+     "text": "Both guards log the same key id: authentication is on.",
      "file": "evidence/auth-on/demo-run.txt",
      "line": "3. GOOSE authentication on in both guards (HMAC-SHA256, pre-shared key, key id d85c40ae / d85c40ae) ok",
      "breaker": "closed"
@@ -211,7 +211,7 @@
     },
     {
      "actor": "guardB",
-     "text": "With signing on, unsigned frames for a foreign APPID stop at the receive allowlist, before any MAC is computed.",
+     "text": "With authentication on, unsigned frames for a foreign APPID stop at the receive allowlist, before any MAC is computed.",
      "file": "evidence/auth-test.txt",
      "line": "PASS on: 2000 unsigned frames for foreign APPID 0x3999: stopped by the receive allowlist, no MAC computed (rxBadMac unchanged)"
     },
@@ -317,7 +317,7 @@
    "id": "intruder",
    "button": "Root tries raw Ethernet",
    "title": "A root process tries to use raw Ethernet",
-   "intro": "The security policy gives every program its own type. Only the guard's type may open /dev/bpf, so even root, confined to a type without that right, is refused.",
+   "intro": "The security policy gives every program its own type. Of the demo's programs only the guard may open /dev/bpf, and a root process confined to another type is refused.",
    "steps": [
     {
      "actor": "guardA",
@@ -348,8 +348,8 @@
   {
    "id": "reboot",
    "button": "Reboot",
-   "title": "Guest B reboots, signing on",
-   "intro": "Shared memory does not survive a reboot. With signing on, the guard also saves its replay state to a file with an HMAC and loads it at the next boot.",
+   "title": "Guest B reboots, authentication on",
+   "intro": "Shared memory does not survive a reboot. With authentication on, the guard also saves its replay state to a file with an HMAC and loads it at the next boot.",
    "steps": [
     {
      "actor": "guardB",

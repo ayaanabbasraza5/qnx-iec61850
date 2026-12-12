@@ -46,3 +46,12 @@ images and binaries are not published (see `.gitignore` and
 
 QEMU, Wireshark/tshark, clang/LLVM (libFuzzer, sanitizers), cppcheck, gitleaks
 and Python are used to build and test. None of them is included here.
+
+## Trademarks
+
+QNX and BlackBerry are trademarks of BlackBerry Limited. OpenSSL, IEC and other product and
+company names may be trademarks of their owners.
+
+These names are used only to identify the software and standards this project works with.
+This project is independent: it is not affiliated with, sponsored by or endorsed by
+BlackBerry, QNX, MZ Automation, the IEC or the OpenSSL project.

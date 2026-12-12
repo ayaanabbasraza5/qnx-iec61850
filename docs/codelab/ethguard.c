@@ -18,8 +18,6 @@
  *
  * Build: qcc -Vgcc_ntox86_64 -Wall -Wextra -o ethguard ethguard.c -lsocket -lsecpol
  * Run:   on -T ethguard_t -u 1201:1200 /data/codelab/ethguard vtnet1
- *
- * Demonstration only. Not for use in a real substation or any safety-related system.
  */
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>

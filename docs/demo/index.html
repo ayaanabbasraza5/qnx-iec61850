@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>qnx-iec61850: recorded demo</title>
+<title>qnx-iec61850: demo</title>
 <style>
   :root {
     --ink: #1a202c; --muted: #4a5568; --line: #cbd5e0; --bg: #ffffff; --panel: #f4f6fa;
@@ -52,11 +52,11 @@
 </head>
 <body>
 <header>
-  <h1>IEC 61850 GOOSE on QNX 8.0: recorded demo</h1>
+  <h1>IEC 61850 GOOSE on QNX 8.0: demo</h1>
   <div class="notice">
-    <p>Recorded from real runs on QNX 8.0 in QEMU. This page does not run QNX. To run it yourself, see the
+    <p>This page replays our test runs on QNX 8.0 in QEMU. It does not run QNX. To run the tests yourself, see the
       <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#readme">README</a>.</p>
-    <p class="disclaimer">Demonstration only. Not for use in a real substation or any safety-related system.</p>
+    <p class="disclaimer">Demonstration project, not certified for use in a real substation or any safety-related system.</p>
     <p>Each step quotes one line from a file in the repository's <code>evidence/</code> folder. The page shows the
       order of events only. The playback pace is fixed by this page and says nothing about real timing.</p>
   </div>
@@ -79,12 +79,12 @@
         <g class="box" id="a-slm"><rect x="16" y="34" width="130" height="40" rx="5"/><text x="26" y="52">slm</text><text class="sub" x="26" y="67">starts, restarts</text></g>
         <g class="box" id="a-smon"><rect x="160" y="34" width="132" height="40" rx="5"/><text x="170" y="52">server-monitor</text><text class="sub" x="170" y="67">kills a hung guard</text></g>
         <g class="box" id="a-relay"><rect x="16" y="86" width="276" height="44" rx="5"/><text x="26" y="104">relay</text><text class="sub" x="26" y="120">uid 1102, relay_t</text></g>
-        <g class="box guard" id="a-guardA"><rect x="16" y="150" width="276" height="54" rx="5"/><text x="26" y="170">goose_guard</text><text class="sub" x="26" y="186">/dev/goose, only /dev/bpf user</text></g>
+        <g class="box guard" id="a-guardA"><rect x="16" y="150" width="276" height="54" rx="5"/><text x="26" y="170">goose_guard</text><text class="sub" x="26" y="186">serves /dev/goose, opens /dev/bpf</text></g>
 
         <g class="box" id="b-slm"><rect x="348" y="34" width="130" height="40" rx="5"/><text x="358" y="52">slm</text><text class="sub" x="358" y="67">starts, restarts</text></g>
         <g class="box" id="b-smon"><rect x="492" y="34" width="132" height="40" rx="5"/><text x="502" y="52">server-monitor</text><text class="sub" x="502" y="67">kills a hung guard</text></g>
         <g class="box" id="b-breaker"><rect x="348" y="86" width="276" height="44" rx="5"/><text x="358" y="104">breaker</text><text class="sub" x="358" y="120">position: <tspan class="breaker-state" id="bpos">not shown</tspan></text></g>
-        <g class="box guard" id="b-guardB"><rect x="348" y="150" width="276" height="54" rx="5"/><text x="358" y="170">goose_guard</text><text class="sub" x="358" y="186">/dev/goose, only /dev/bpf user</text></g>
+        <g class="box guard" id="b-guardB"><rect x="348" y="150" width="276" height="54" rx="5"/><text x="358" y="170">goose_guard</text><text class="sub" x="358" y="186">serves /dev/goose, opens /dev/bpf</text></g>
 
         <line x1="154" y1="130" x2="154" y2="150" stroke="#1f3b73" stroke-width="2"/>
         <line x1="486" y1="130" x2="486" y2="150" stroke="#1f3b73" stroke-width="2"/>
@@ -95,7 +95,7 @@
       </svg>
 
       <h2 id="title" style="margin-top:14px">Pick a scenario</h2>
-      <p class="intro" id="intro">Each button plays back one part of the recorded runs, step by step.</p>
+      <p class="intro" id="intro">Each button replays one part of the test runs, step by step.</p>
       <div class="controls">
         <button id="next" disabled>Next step</button>
         <button id="play" class="secondary" disabled>Play</button>

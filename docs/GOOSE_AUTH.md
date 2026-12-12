@@ -1,7 +1,5 @@
 # GOOSE message authentication in goose_guard
 
-Demonstration only. Not for use in a real substation or any safety-related system.
-
 This document describes the optional GOOSE message authentication that
 `goose_guard` provides with `-k keyfile`: the frame layout, the algorithm, the
 receive order, the code, the tests and the limits. The relay, the breaker and
@@ -573,7 +571,7 @@ More detail:
   every frame of a publisher without it, and the breaker raises the
   lost-GOOSE alarm. There is no "check but do not drop" mode.
 - **More code in the guard.** The guard links libcrypto, though it calls only
-  a few functions. A fault in it sits in the only program that opens BPF and
+  a few functions. A fault in it sits in the one demo program that opens BPF and
   in the trip path.
 - **Receive tokens.** A flood of well-formed frames on the relay's own APPID
   can use up the relay's receive tokens of the rate limit.

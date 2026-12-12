@@ -1,30 +1,55 @@
 # qnx-iec61850: IEC 61850 GOOSE and MMS on QNX 8.0
 
-A port of the open-source libiec61850 library to QNX 8.0, with a small protection relay and
-circuit breaker demo that runs on two QNX guests in QEMU.
+**Demonstration project, not certified for use in a real substation or any safety-related system.**
 
-**Demonstration only. Not for use in a real substation or any safety-related system.**
+This repository ports the open-source libiec61850 library to QNX 8.0 and runs a protection
+relay and circuit breaker demo on two QNX guests in QEMU.
 
-IEC 61850 is the standard substations use to protect their equipment: a protection relay sees
-a fault and sends a GOOSE trip message over Ethernet, and the breaker opens. MMS is the
-client/server side of the same standard, used to read values and send commands. Before this
-port, libiec61850 had no QNX build (patch 0001 adds the platform), and we know of no other
-open-source IEC 61850 stack for QNX 8.0. This repository adds the port, the fixes it needed,
-and a demo that uses QNX's own tools to keep raw Ethernet access inside one small, supervised
-program.
+IEC 61850 is the standard that substations use to protect their equipment. A protection relay
+sees a fault and sends a GOOSE trip message over Ethernet, and the breaker opens. MMS is the
+client/server side of the same standard, used to read values and send commands. libiec61850
+had no QNX build before this port (patch 0001 adds the platform). With the port, a QNX 8.0
+system can use an open-source IEC 61850 library, and the demo shows how QNX's own tools keep
+raw Ethernet access inside one small, supervised program.
 
-QNX Global Hackathon 2026, category Open-Source Contribution & Ports. Upstream:
-https://github.com/mz-automation/libiec61850 (v1.6.2.1, GPL-3.0). This repository is not a fork:
-it downloads the upstream release by pinned URL and SHA-256 and applies the patches in
-[`patches/`](patches/README.md).
+- **The port.** libiec61850 v1.6.2.1 builds for QNX 8.0 x86_64 and aarch64le with eight
+  patches ([`patches/README.md`](patches/README.md)). The library self-test passes 25 of 25 on
+  both, and on Linux.
+- **Two bugs found and fixed in the library's GOOSE receiver.** A VLAN tag decoding error
+  (patch 0007) and a one-byte read past the end of a frame, found by fuzzing (patch 0008).
+  See [Bugs we found in the library](#bugs-we-found-in-the-library).
+- **Security.** Of the demo's programs, only `goose_guard`, a QNX resource manager, may open
+  raw Ethernet; the relay and the breaker go through it. A QNX security policy enforces this,
+  and a root process confined to another type is refused. The guard adds replay protection
+  and optional GOOSE authentication that follows the idea of IEC 62351-6. See
+  [Security](#security).
+- **Tests.** Unit tests, fuzzing with ASan and UBSan, static analysis, a hardening check, a
+  2-hour soak test and the tests on QNX in QEMU. The last two full runs passed 27 of 27 and
+  28 of 28 steps (authentication off and on). See [Evidence](#evidence).
+- **Evidence.** Every result in this README points to a file in [`evidence/`](evidence/).
+
+## See it working
+
+- **In a browser:** the [web demo](https://ayaanabbasraza5.github.io/qnx-iec61850/demo/)
+  replays the test runs step by step, each step with the evidence line behind it. The page
+  does not run QNX.
+- **In two minutes, without the QNX SDP:** decode the committed network captures with tshark
+  ([Verify in two minutes](#verify-in-two-minutes)).
+- **On QNX 8.0:** the [codelab](https://ayaanabbasraza5.github.io/qnx-iec61850/codelab/)
+  builds a small version of the guard step by step, and
+  [Full build and run](#full-build-and-run) runs every test and the demo.
+
+Upstream: https://github.com/mz-automation/libiec61850 (v1.6.2.1, GPL-3.0). This repository
+is not a fork: it downloads the upstream release by pinned URL and SHA-256 and applies the
+patches in [`patches/`](patches/README.md).
 
 ![Architecture: two QNX guests; goose_guard owns /dev/bpf and serves /dev/goose to the relay and the breaker](docs/img/architecture.svg)
 
 ## Verify in two minutes
 
-No QNX SDK is needed, only git and tshark 4.6 or newer (older versions cannot decode the GOOSE
-data values). The captures in `evidence/` were recorded on the GOOSE network between the two
-QNX guests.
+No QNX SDP is needed, only git and tshark 4.6 or newer (the decodes here were made with 4.6.9;
+tshark 4.2.2 stopped with assertion errors on these captures). The captures in `evidence/` were
+taken on the GOOSE network between the two QNX guests.
 
 ```bash
 git clone https://github.com/ayaanabbasraza5/qnx-iec61850
@@ -33,7 +58,7 @@ scripts/decode-goose-pcap.sh evidence/relay-run.pcap | head -30
 ```
 
 Frame 5 is the relay's trip: stNum goes from 1 to 2, sqNum starts again at 0, and the data
-value turns `True`. The same table is committed in
+value turns `True`. The test run's own decode of the same frames is
 [`evidence/relay-run-tshark.txt`](evidence/relay-run-tshark.txt).
 
 A signed frame from the production images (authentication on) carries a 56-byte extension
@@ -67,13 +92,13 @@ every push.
 | Host | Ubuntu 24.04 under WSL2; no root needed (QEMU user-mode and socket networking) |
 
 The QNX SDP needs your own myQNX account and licence. Install it with QNX Software Center,
-including the security policy and QEMU target packages. Nothing from the SDK is in this
+including the security policy and QEMU target packages. Nothing from the SDP is in this
 repository.
 
 ```bash
 scripts/preflight.sh                    # tool versions, SDP baseline, KVM or TCG, highest tier
 scripts/test-all.sh 3                   # every build and test, pass/fail table at the end
-GOOSE_AUTH=1 scripts/demo.sh            # the demo story with authentication on
+GOOSE_AUTH=1 scripts/demo.sh            # the demo with authentication on
 ```
 
 | Tier | Needs | Runs |
@@ -122,7 +147,7 @@ it also reboots guest B and checks that the guard loads its saved replay state.
 | QNX feature | Where | What it does here | Evidence |
 |---|---|---|---|
 | Resource manager | `apps/goose-guard/goose_guard.c`: `main()` (`dispatch_create`, `iofunc_func_init`, `secpol_resmgr_attach`), `ioWrite()`, `ioRead()`, `ioDevctl()` | goose_guard serves `/dev/goose`; the relay and breaker use it instead of raw Ethernet | [`secpol-test.txt`](evidence/secpol-test.txt), [`goose-top.txt`](evidence/goose-top.txt) |
-| Security policy (secpol) | `policy/secpol.txt`; `scripts/build-image.sh` (`--secpol=secure`) | each program runs non-root with its own type; only the guard's type may open `/dev/bpf` | [`secpol-test.txt`](evidence/secpol-test.txt), [`secpol-generated-a.txt`](evidence/secpol-generated-a.txt) |
+| Security policy (secpol) | `policy/secpol.txt`; `scripts/build-image.sh` (`--secpol=secure`) | each program runs non-root with its own type; of the demo's programs only the guard may open `/dev/bpf` | [`secpol-test.txt`](evidence/secpol-test.txt), [`secpol-generated-a.txt`](evidence/secpol-generated-a.txt) |
 | System Launch Manager (slm) | `scripts/guest/slm-a.xml`, `slm-b.xml`; `scripts/image/post_start.custom` | starts the guard, waits for `/dev/goose`, starts the relay or breaker, restarts any of them that dies | [`supervise-test.txt`](evidence/supervise-test.txt), [`prod-console-a.txt`](evidence/prod-console-a.txt) |
 | server-monitor | `slm-a.xml`, `slm-b.xml` (first component); `goose_guard.c` `ioUnblock()`; test hook `apps/goose-guard/goose_hang.c` | kills a guard that leaves an unblock request unanswered for 500 ms (configured) | [`supervise-test.txt`](evidence/supervise-test.txt), [`server-monitor-secpolgen.txt`](evidence/server-monitor-secpolgen.txt) |
 | Timer pulses and SCHED_FIFO | `apps/relay/qnx_rt.c`: `rt_timer_start()` (`timer_create` with a pulse), `rt_timer_wait()` (`MsgReceivePulse`), `rt_start_fifo_thread()` | the relay's protection loop and the breaker's supervision run in SCHED_FIFO 40 threads woken by a periodic timer | [`trip-priorities.txt`](evidence/trip-priorities.txt), [`relay-trip.txt`](evidence/relay-trip.txt) |
@@ -172,20 +197,21 @@ measurements.
 
 ## Security
 
-- **goose_guard as a GOOSE firewall.** It is the only program allowed to open `/dev/bpf`. It
-  sends only GOOSE frames to GOOSE multicast addresses, with an allowlist per uid, APPID and
-  destination and a rate limit per uid. On receive it drops malformed frames and frames that
-  do not move forward, and counts every drop.
+- **goose_guard as a GOOSE firewall.** It is the only program of the demo allowed to open
+  `/dev/bpf` (the image's DHCP client keeps its default access). It sends only GOOSE frames to
+  GOOSE multicast addresses, with an allowlist per uid, APPID and destination and a rate limit
+  per uid. On receive it drops malformed frames and frames that do not move forward, and counts
+  every drop.
 - **Replay protection.** The guard and the breaker both accept a frame only if its counters
   move forward, with a rule for a publisher restart. Before this work a replayed trip opened
   the breaker ([`replay-before.txt`](evidence/replay-before.txt)); now it is dropped
   ([`replay-after.txt`](evidence/replay-after.txt)). The guard keeps its replay state over a
-  guard restart (shared memory) and, with signing on, over a reboot (a state file protected by
-  an HMAC).
-- **Optional GOOSE signing** (`goose_guard -k`; on by default in the production images, off by
-  default on the development image). The guard adds an HMAC-SHA256 value to every GOOSE frame
-  it sends and drops received frames without a valid value. It follows the idea of the IEC
-  62351-6 extension; it does not comply with it. Its limits:
+  guard restart (shared memory) and, with authentication on, over a reboot (a state file
+  protected by an HMAC).
+- **Optional GOOSE authentication** (`goose_guard -k`; on by default in the production images,
+  off by default on the development image). The guard adds an HMAC-SHA256 value to every GOOSE
+  frame it sends and drops received frames without a valid value. It follows the idea of the
+  IEC 62351-6 extension; it does not comply with it. Its limits:
   1. One shared group key, so any key holder can sign any frame.
   2. No key rotation and no key server (IEC 62351-9 would add one).
   3. The key is protected by uid and file mode only; the QEMU guests have no hardware
@@ -211,19 +237,23 @@ measurements.
 | [0007](patches/0007-goose-receiver-vlan-priority-and-id.patch) | `parseGooseMessage()` decodes the 802.1Q VLAN priority and VLAN ID wrongly. `buffer[bufPos + 2] & 0xF8 >> 5` is `& 7` by C operator precedence, so frames sent with priority 4 were reported as 0, and the VLAN ID mask dropped bit 11. | Reading the receive code to check whether upstream issue #603 applies to v1.6.2.1. |
 | [0008](patches/0008-goose-receiver-reject-empty-apdu.patch) | A GOOSE frame whose Length field is 8 (empty APDU) passes the size check, and `parseGoosePayload()` reads one byte past the end of the frame. | The upstream fuzz target `fuzz_goose_subscriber` under ASan. The regression input is `tests/fuzz-regress/goose-empty-apdu.bin`. |
 
+After patch 0007 the library reports the priority that is on the wire
+([`goose-1guest.txt`](evidence/goose-1guest.txt): `vlanPrio: 4`). After patch 0008 the five
+upstream fuzz targets run without a crash ([`fuzz-summary.txt`](evidence/fuzz-summary.txt)).
+
 Other findings, not patched: the library calls destructors through a cast to
-`void (*)(void*)`, which UBSan reports as undefined behaviour; LeakSanitizer once reported a
-1-byte leak that we could not reproduce; and the upstream fuzz target `fuzz_goose_subscriber.c`
-lacks a `return`. Patches 0002, 0004, 0005 and 0006 fix further upstream bugs found during the
-port ([`patches/README.md`](patches/README.md)).
+`void (*)(void*)`, which UBSan reports as undefined behaviour, and the upstream fuzz target
+`fuzz_goose_subscriber.c` lacks a `return` ([`scripts/fuzz.sh`](scripts/fuzz.sh) works around
+both). Patches 0002, 0004, 0005 and 0006 fix further upstream bugs found during the port
+([`patches/README.md`](patches/README.md)).
 
 ## Limits
 
 - The relay and breaker demo, the guard and the security policy run on x86_64 only. On ARM only
   the library self-test ran, under emulation; no real ARM hardware was used.
 - No MMS over TLS; one shared MMS password and no per-user roles.
-- GOOSE signing has the four limits listed above and was not tested against another vendor's
-  device.
+- GOOSE authentication has the four limits listed above and was not tested against another
+  vendor's device.
 - slm restarts programs that die, not programs that hang. server-monitor covers a hung guard
   only; a hung relay or breaker shows up only as the breaker's lost-GOOSE alarm. Nothing
   restarts slm.
@@ -240,11 +270,13 @@ I, Syed Ayaan Abbas, built this project. The idea, the architecture, the choice 
 
 ## Licence
 
-GPL-3.0, the same as libiec61850 ([`LICENSE`](LICENSE)). Third-party components and their
-licences are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The QNX SDK is not included
-and is not redistributed; building the QNX parts needs your own licence.
+GPL-3.0, the same as libiec61850 ([`LICENSE`](LICENSE)). Third-party components, their
+licences and trademark notices are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The
+QNX SDP is not included and is not redistributed; building the QNX parts needs your own
+licence.
 
 Upstream library: https://github.com/mz-automation/libiec61850
 
-QNX is a trademark of BlackBerry Limited. This project is not affiliated with QNX, BlackBerry
-or MZ Automation.
+QNX and BlackBerry are trademarks of BlackBerry Limited. This project is independent: it is
+not affiliated with, sponsored by or endorsed by BlackBerry, QNX, MZ Automation, the IEC or
+the OpenSSL project.

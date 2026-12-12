@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# End-to-end demo for the video: one short line per step.
+# End-to-end demo: one short line per step.
 #   guest A: server-monitor, goose_guard + relay (all started and restarted by slm;
 #            slm-a.xml with the guard's test hook -H and the relay in test mode -T)
 #   guest B: goose_guard + breaker
 #   host:    mmsctl (MMS client), the "operator"
 # Needs: scripts/build-image.sh (image with the security policy),
 #        scripts/build-libiec61850.sh qnx|host, scripts/build-apps.sh qnx|host.
-# Options (env): DEMO_PAUSE=<s>  pause between steps (default 2), for recording.
+# Options (env): DEMO_PAUSE=<s>  pause between steps (default 2).
 # The replay step sends one captured frame back into our own QEMU socket
 # network (scripts/inject/goose_inject.py; 127.0.0.1 multicast, TTL 0).
 # Detailed logs go to $WORK/demo/. The step lines are also saved to evidence/demo-run.txt.
-# GOOSE_AUTH=1 (authentication, docs/GOOSE_AUTH.md; the video uses it): both guards run
+# GOOSE_AUTH=1 (authentication, docs/GOOSE_AUTH.md): both guards run
 # with -k, and two more steps show it: both guards log the same key id, and a
 # forged trip with higher counters and no key is dropped by guard B.
 # Exit 0 only if every step did what it says.

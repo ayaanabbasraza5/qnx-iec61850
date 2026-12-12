@@ -10,8 +10,6 @@
 #                         the /dev/bpf ACL does not list its uid
 #   group 1200  owner group of /dev/ethguard
 # intruder_t (root, no channel to io-sock or the guard) is already in policy/secpol.txt.
-#
-# Demonstration only. Not for use in a real substation or any safety-related system.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 OUT="${1:-$HOME/codelab/secpol.txt}"
