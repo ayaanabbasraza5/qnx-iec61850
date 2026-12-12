@@ -11,7 +11,7 @@
 10. Forged trip, higher counters (stNum 100000), not signed: guard B dropped it; breaker closed, relay not locked out ok
 11. Relay paused 3 s: breaker raised the lost-GOOSE alarm (nothing within TAL 2000 ms)             ok
 12. Relay resumed: the breaker cleared the alarm                                                   ok
-13. Relay killed (SIGKILL); slm restarted it (pid 1228825 -> 1478676); back within TAL, no new alarm ok
+13. Relay killed (SIGKILL); slm restarted it (pid 1261593 -> 1511444); back within TAL, no new alarm ok
 14. Intruder running as root (type intruder_t) refused: /dev/bpf and /dev/goose                    ok
 15. Even the relay's own uid cannot open /dev/bpf; the guard refuses a non-GOOSE frame             ok
 16. Guard on A hung (test request): server-monitor killed it, slm restarted it, the relay reconnected ok

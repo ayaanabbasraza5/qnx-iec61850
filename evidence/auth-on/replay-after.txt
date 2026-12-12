@@ -1,7 +1,7 @@
 # 2026-12-12 GOOSE replay and hostile frames, mode: after
 # Frames are injected into our own QEMU socket network only (scripts/inject/goose_inject.py).
 # goose_guard A options: -W 1102:0x3001:01:0c:cd:01:00:30 -W 0:0x3fff:01:0c:cd:01:00:3f -r 200
-# GOOSE authentication on (GOOSE_AUTH=1), both guards: -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30
+# GOOSE authentication on (GOOSE_AUTH=1), both guards: -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30 -s /data/demo/guard/replay.state
 
 PASS  start: breaker closed, supervision healthy
 PASS  real trip: fault (800 A) -> breaker opened
@@ -17,26 +17,26 @@ PASS  breaker reopened /dev/goose after the guard restart
 PASS  input check: confRev 7 (configured 1): refused and logged, breaker stayed closed
       LGOS1 just after: NdsCom=false SimSt=false ConfRevNum=1
 PASS  input check: data set reference QNXRelayA/LLN0$dsOther: refused and logged, breaker stayed closed
-      LGOS1 just after: NdsCom=true SimSt=false ConfRevNum=1
+      LGOS1 just after: NdsCom=false SimSt=false ConfRevNum=1
 PASS  input check: simulation flag while not in test mode: refused and logged, breaker stayed closed
       LGOS1 just after: NdsCom=true SimSt=true ConfRevNum=1
 PASS  input check: ndsCom true: refused and logged, breaker stayed closed
       LGOS1 just after: NdsCom=true SimSt=false ConfRevNum=1
-PASS  input check: ndsCom true raised the GOOSE alarm at once (AlmCnt 0 -> 1)
+PASS  input check: ndsCom true raised the GOOSE alarm at once (AlmCnt 1 -> 2)
 PASS  input check: two members of the wrong types: refused and logged, breaker stayed closed
       LGOS1 just after: NdsCom=true SimSt=false ConfRevNum=1
 PASS  after the next real heartbeat: NdsCom false, SimSt false, ConfRevNum 1, supervision healthy
       NdsCom=false SimSt=false ConfRevNum=1 St=true
 PASS  truncated, oversized, bad-ASN.1-length, wrong-EtherType frames and a 2000-frame flood: breaker and guard B still run
-      goose_guard stats (vtnet1): txFrames=0 txRejected=0 txDenied=0 txRateLimited=0 rxFrames=368 rxMalformed=3 rxReplayDropped=0 rxDropped=0 openCount=2
-goose_guard authentication on (key id 4aba2e54): txSigned=0 rxAuthOk=5 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=361 rxRateLimited=0 replayStore=1
+      goose_guard stats (vtnet1): txFrames=0 txRejected=0 txDenied=0 txRateLimited=0 rxFrames=1262 rxMalformed=3 rxReplayDropped=0 rxDropped=0 openCount=2
+goose_guard authentication on (key id 4aba2e54): txSigned=0 rxAuthOk=5 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=1255 rxRateLimited=0 replayStore=1 stateFile=2 stateLoaded=0 stateSaves=1 stateSaveErrors=0
 PASS  guard B counted the malformed frames
 PASS  root writing the relay's APPID 0x3001 refused by the allowlist
       wrote 1 GOOSE frames APPID 0x3001 to 01:0c:cd:01:00:30: 0 sent, 0 refused EAGAIN (rate limit), 1 refused other: Permission denied
 PASS  1000 fast writes by root (test APPID 0x3fff, allowed): the rate limit refused some
-      wrote 1000 GOOSE frames APPID 0x3fff to 01:0c:cd:01:00:3f: 203 sent, 797 refused EAGAIN (rate limit), 0 refused other
-      guard A: goose_guard stats (vtnet1): txFrames=239 txRejected=0 txDenied=1 txRateLimited=797 rxFrames=630 rxMalformed=3 rxReplayDropped=18 rxDropped=0 openCount=2
-goose_guard authentication on (key id 4aba2e54): txSigned=239 rxAuthOk=43 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=585 rxRateLimited=0 replayStore=1
+      wrote 1000 GOOSE frames APPID 0x3fff to 01:0c:cd:01:00:3f: 201 sent, 799 refused EAGAIN (rate limit), 0 refused other
+      guard A: goose_guard stats (vtnet1): txFrames=237 txRejected=0 txDenied=1 txRateLimited=799 rxFrames=1479 rxMalformed=3 rxReplayDropped=18 rxDropped=0 openCount=2
+goose_guard authentication on (key id 4aba2e54): txSigned=237 rxAuthOk=43 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=1434 rxRateLimited=0 replayStore=1 stateFile=2 stateLoaded=0 stateSaves=8 stateSaveErrors=0
 PASS  real trip after the attacks: fault (800 A) -> breaker opened
 PASS  real trip after the attacks: fault cleared, breaker closed over MMS
 PASS  authentication on: a forged frame with higher counters (stNum 100000) and no key did not open the breaker

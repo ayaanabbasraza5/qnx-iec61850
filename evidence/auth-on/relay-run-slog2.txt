@@ -1,36 +1,36 @@
 # slog2info -b relay (guest A)
-relay.1212436                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
-relay.1212436                relay      0  memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-relay.1212436                relay      0  relay: starting pid 1212436 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
-relay.1212436                relay      0  relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
-relay.1212436                relay      0  relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
-relay.1212436                relay      0  relay: MMS server listening on port 102, mode TEST (-T)
-relay.1212436                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
-relay.1212436                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
-relay.1212436                relay      0  relay: MMS write GGIO1.SimA = 800.0 A (threshold 500.0 A)
-relay.1212436                relay      0  relay: START  I=800.0 A > 500.0 A, definite-time delay 20 ms
-relay.1212436                relay      0  relay: TRIP  I=800.0 A > 500.0 A for the set delay of 20 ms (trip #1)
-relay.1212436                relay      0  relay: GOOSE state change sent stNum=2 trip=true
-relay.1212436                relay      0  relay: MMS write GGIO1.SimA = 100.0 A (threshold 500.0 A)
-relay.1212436                relay      0  relay: TRIP CLEARED  I=100.0 A <= 500.0 A
-relay.1212436                relay      0  relay: GOOSE state change sent stNum=3 trip=false
-relay.1212436                relay      0  relay: stopping, last stNum=3 sqNum=10, GOOSE send errors 0, MMS writes refused 0, associations refused 0
+relay.1249300                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+relay.1249300                relay      0  memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+relay.1249300                relay      0  relay: starting pid 1249300 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1249300                relay      0  relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
+relay.1249300                relay      0  relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+relay.1249300                relay      0  relay: MMS server listening on port 102, mode TEST (-T)
+relay.1249300                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.1249300                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay.1249300                relay      0  relay: MMS write GGIO1.SimA = 800.0 A (threshold 500.0 A)
+relay.1249300                relay      0  relay: START  I=800.0 A > 500.0 A, definite-time delay 20 ms
+relay.1249300                relay      0  relay: TRIP  I=800.0 A > 500.0 A for the set delay of 20 ms (trip #1)
+relay.1249300                relay      0  relay: GOOSE state change sent stNum=2 trip=true
+relay.1249300                relay      0  relay: MMS write GGIO1.SimA = 100.0 A (threshold 500.0 A)
+relay.1249300                relay      0  relay: TRIP CLEARED  I=100.0 A <= 500.0 A
+relay.1249300                relay      0  relay: GOOSE state change sent stNum=3 trip=false
+relay.1249300                relay      0  relay: stopping, last stNum=3 sqNum=10, GOOSE send errors 0, MMS writes refused 0, associations refused 0
 
 # slog2info -b breaker (guest B)
-breaker.1212436              breaker*     0  Demonstration only. Not for use in a real substation or any safety-related system.
-breaker.1212436              breaker      0  memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker.1212436              breaker      0  breaker: starting pid 1212436 uid 1103, GOOSE on /dev/goose, MMS port 102
-breaker.1212436              breaker      0  breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
-breaker.1212436              breaker      0  breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
-breaker.1212436              breaker      0  breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
-breaker.1212436              breaker      0  breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
-breaker.1212436              breaker      0  breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)
-breaker.1212436              breaker      0  breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
-breaker.1212436              breaker      0  breaker: GOOSE state change stNum=2 trip=true current=800.0 A
-breaker.1212436              breaker      0  breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
-breaker.1212436              breaker      0  breaker: MMS close refused, trip still active
-breaker.1212436              breaker      0  breaker: GOOSE state change stNum=3 trip=false current=100.0 A
-breaker.1212436              breaker      0  breaker: CLOSED (MMS control)
-breaker.1212436              breaker      0  breaker: ALARM GOOSE lost: no valid message within TAL (2000 ms)
-breaker.1212436              breaker      0  breaker: GOOSE supervision OK again (alarm cleared)
-breaker.1212436              breaker      0  breaker: SUMMARY messages=22 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=1 position=closed opCnt=1
+breaker.1232916              breaker*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+breaker.1232916              breaker      0  memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+breaker.1232916              breaker      0  breaker: starting pid 1232916 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker.1232916              breaker      0  breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+breaker.1232916              breaker      0  breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
+breaker.1232916              breaker      0  breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
+breaker.1232916              breaker      0  breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
+breaker.1232916              breaker      0  breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)
+breaker.1232916              breaker      0  breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
+breaker.1232916              breaker      0  breaker: GOOSE state change stNum=2 trip=true current=800.0 A
+breaker.1232916              breaker      0  breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
+breaker.1232916              breaker      0  breaker: MMS close refused, trip still active
+breaker.1232916              breaker      0  breaker: GOOSE state change stNum=3 trip=false current=100.0 A
+breaker.1232916              breaker      0  breaker: CLOSED (MMS control)
+breaker.1232916              breaker      0  breaker: ALARM GOOSE lost: no valid message within TAL (2000 ms)
+breaker.1232916              breaker      0  breaker: GOOSE supervision OK again (alarm cleared)
+breaker.1232916              breaker      0  breaker: SUMMARY messages=22 sequenceErrors=0 publisherRestarts=0 replaysRejected=0 inputRefused=0 alarms=1 position=closed opCnt=1
