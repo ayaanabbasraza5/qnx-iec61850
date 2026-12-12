@@ -19,10 +19,10 @@ cc: targets available in ~/qnx800/host/linux/x86_64/etc/qcc:
 ~/qnx800/host/common/bin/mkqnximage
 ~/qnx800/host/linux/x86_64/usr/bin/secpolcompile
 ### clone
-199b945bee01c50bd68061b19911367fd6450bb5e9bbab68e789161af3322dd3  docs/codelab/README.md
-f220097d76f3744bbd7df2ca0fafd491138b1cb81b1b619e0ef3884a1becae5e  docs/codelab/ethguard.c
-ce091cacbee97041e2e2ffa09df85d32432176fe0ebac1a67086b56b463bc59c  docs/codelab/ethprobe.c
-26fb328f40fc76286c19ac484919aa1b64d3b7bb94c6c38eb7a6a2d985425f7c  docs/codelab/codelab-policy.sh
+4d21a0a9e11327d2a6aace299da584fbeb74c69e7aba6c555a46101e1dc0582e  docs/codelab/README.md
+4363969b1d9017ee203f7fba7fb39837df0cd6a66be9adedee1215b8a2f17d4f  docs/codelab/ethguard.c
+1dad42bedb031e5a2b2a570b203456b2af3a9753b39914cb9f442a2d9101b8fe  docs/codelab/ethprobe.c
+a49d9274a0346f0910462a73edf8d6ebe11fe2e7c7d334c08f3dbc86b2d75ca6  docs/codelab/codelab-policy.sh
 81c840312da2b29e83b651537dc70fca9b03f479a5a9d5b115f71ca089637570  policy/secpol.txt
 ### Step 3
 ethguard built
@@ -90,20 +90,20 @@ kill rc=0
 52:54:00:61:85:0a	01:0c:cd:01:00:30	0x3fff
 rc=0
 ### all frames from A's MAC that guest B received (the DHCP, ARP and ICMPv6 frames are the guest's own system traffic, not the probe)
-1	0x86dd	ICMPv6
-2	0x86dd	ICMPv6
-5	0x86dd	ICMPv6
-6	0x0800	DHCP
-13	0x0800	DHCP
-14	0x86dd	ICMPv6
-17	0x0806	ARP
-22	0x0806	ARP
-25	0x86dd	ICMPv6
-26	0x0806	ARP
-31	0x0806	ARP
-34	0x86dd	ICMPv6
-35	0x0806	ARP
-36	0x0800	DHCP
+3	0x86dd	ICMPv6
+8	0x0800	DHCP
+9	0x86dd	ICMPv6
+12	0x86dd	ICMPv6
+17	0x0800	DHCP
+18	0x86dd	ICMPv6
+21	0x0806	ARP
+24	0x0806	ARP
+29	0x0806	ARP
+30	0x86dd	ICMPv6
+33	0x0806	ARP
+34	0x0800	DHCP
+41	0x0806	ARP
+42	0x86dd	ICMPv6
 43	0x88b8	GOOSE
 ### frames to the GOOSE multicast address 01:0c:cd:01:00:30 (eth.src, eth.type, goose.appid)
 52:54:00:61:85:0a	0x88b8	0x3fff
