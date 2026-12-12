@@ -1,4 +1,4 @@
-# 2026-12-11 MMS access control, development image
+# 2026-12-12 MMS access control, development image
 # relay and breaker started with -a /data/demo/mms.pw; relay in normal mode (no -T).
 # The ACSE password crosses the network in clear text (no TLS).
 
@@ -34,7 +34,7 @@ PASS  breaker log: refused associations logged
 # relay output (guest A)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-relay: starting pid 1130516 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay: starting pid 1167380 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
 relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
 relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 relay: MMS server listening on port 102, mode ON
@@ -61,7 +61,7 @@ relay: stopping, last stNum=3 sqNum=7, GOOSE send errors 0, MMS writes refused 4
 # breaker output (guest B)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1114132 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1150996 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose

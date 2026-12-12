@@ -3,13 +3,13 @@
 # and the 56 bytes after the APDU are shown as a trailer of the 802.1Q layer (vlan.trailer).
 
 ## Reserved1, Reserved2, trailer length (bytes) per frame, counted
-     70 0x0038 0xaf98 56
+     69 0x0038 0xaf98 56
 
 ## goose_inject.py verify with the host's copy of the key
-     70 frame  accepted (MAC ok)
+     69 frame  accepted (MAC ok)
 
 # TShark (Wireshark) 4.6.9.
-# File: auth-test.pcap  sha256: 50bd32bad63ab4fd1783ceda3a05403f01c18a460d755205638ba8130bb47b07
+# File: auth-test.pcap  sha256: da25f41cdc236ad5e82628dc6dd44419a8c7df3a3f919262aa3c9216b30acd6a
 
 ## Protocol hierarchy
 ## Frames
@@ -64,8 +64,8 @@ frame.number	eth.src	eth.dst	vlan.priority	vlan.etype	goose.appid	goose.gocbRef	
 48	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	8	2000	False
 49	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	9	2000	False
 50	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	10	2000	False
-51	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	11	2000	False
-52	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
+51	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	4	0	2000	True
+52	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	11	2000	False
 53	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	12	2000	False
 54	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	13	2000	False
 55	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	14	2000	False
@@ -83,7 +83,6 @@ frame.number	eth.src	eth.dst	vlan.priority	vlan.etype	goose.appid	goose.gocbRef	
 67	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	26	2000	False
 68	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	27	2000	False
 69	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	28	2000	False
-70	52:54:00:61:85:0a	01:0c:cd:01:00:30	4	0x88b8	0x3001	QNXRelayA/LLN0$GO$gcbTrip	7	29	2000	False
 
 ## stNum/sqNum check over the capture (same stNum -> sqNum+1; stNum+1 -> sqNum 0)
 frame 1: stNum 3 sqNum 14 (first)
@@ -93,11 +92,11 @@ frame 33: stNum 6 sqNum 0 -> STATE CHANGE ok
 frame 39: stNum 7 sqNum 0 -> STATE CHANGE ok
 frame 46: stNum 4 sqNum 0 -> ERROR
 frame 47: stNum 7 sqNum 7 -> ERROR
-frame 52: stNum 4 sqNum 0 -> ERROR
-frame 53: stNum 7 sqNum 12 -> ERROR
-frames 70, sequence errors 4
+frame 51: stNum 4 sqNum 0 -> ERROR
+frame 52: stNum 7 sqNum 11 -> ERROR
+frames 69, sequence errors 4
 
-## GOOSE frames: 70; frames tshark marks malformed or as errors: 0
+## GOOSE frames: 69; frames tshark marks malformed or as errors: 0
 
 ## Full decode of frame 1
 Ethernet II, Src: 52:54:00:61:85:0a (52:54:00:61:85:0a), Dst: IecTc57_01:00:30 (01:0c:cd:01:00:30)
@@ -114,7 +113,7 @@ Ethernet II, Src: 52:54:00:61:85:0a (52:54:00:61:85:0a), Dst: IecTc57_01:00:30 (
     ...0 .... .... .... = DEI: Ineligible
     .... 0000 0000 0000 = ID: 0
     Type: IEC 61850/GOOSE (0x88b8)
-    Trailer: 3036a434800101810400000000820100840400000001852086562e097599c711424cbd6c7352888e6b5127d5582cfc6113686bbc03c71cbe
+    Trailer: 3036a4348001018104000000008201008404000000018520ea4afc7e0c1247b4018f1d7ac2ac80b4563c8dd3cfa2ce40a04fa642931af393
 GOOSE
     APPID: 0x3001 (12289)
     Length: 133
@@ -126,7 +125,7 @@ GOOSE
         timeAllowedtoLive: 2000
         datSet: QNXRelayA/LLN0$dsTrip
         goID: QNXRelayA_Trip
-        t: Dec 11, 2026 <time> UTC
+        t: Dec 12, 2026 <time> UTC
         stNum: 3
         sqNum: 14
         simulation: False
@@ -141,6 +140,6 @@ GOOSE
             Data: floating-point (7)
                 float value: 100
             Data: utc-time (17)
-                utc-time: Dec 11, 2026 <time> UTC
+                utc-time: Dec 12, 2026 <time> UTC
 [BER encoded protocol, to see BER internal fields set protocol BER preferences]
 

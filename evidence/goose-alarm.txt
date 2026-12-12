@@ -1,4 +1,4 @@
-# 2026-12-11 GOOSE supervision: relay paused with SIGSTOP for 3 s, then SIGCONT
+# 2026-12-12 GOOSE supervision: relay paused with SIGSTOP for 3 s, then SIGCONT
 # TAL of the trip message is 2000 ms (2 x 1000 ms heartbeat). The breaker checks it every 10 ms.
 
 PASS  no alarm before the pause

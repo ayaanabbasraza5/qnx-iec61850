@@ -1,5 +1,5 @@
 # Host (Linux) clients -> 127.0.0.1:10102 -> QEMU user-net -> QNX guest tcp/102
-# host: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64   date: 2026-12-11
+# host: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64   date: 2026-12-12
 
 ## mms_utility -i -d (server identity, domains)
 MMS connected.
@@ -52,10 +52,10 @@ Read SUCCESS
 
 
 ## iec61850_client_example4 (read data set LLN0.AnalogueValues)
-  GGIO1.AnIn0.mag.f: 0.808496
-  GGIO1.AnIn1.mag.f: -0.058374
-  GGIO1.AnIn2.mag.f: -0.871576
-  GGIO1.AnIn3.mag.f: -0.883455
+  GGIO1.AnIn0.mag.f: 0.863209
+  GGIO1.AnIn1.mag.f: 0.041581
+  GGIO1.AnIn2.mag.f: -0.818277
+  GGIO1.AnIn3.mag.f: -0.925815
 
 ## client_example_control (control operations, first 12 lines)
 simpleIOGenericIO/GGIO1.SPCSO1 operated successfully
