@@ -1,0 +1,412 @@
+{
+ "note": "Recorded from real runs on QNX 8.0 in QEMU. Built by scripts/build-demo-data.py from the files in evidence/; each step quotes one line of one file.",
+ "repo": "https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/",
+ "scenarios": [
+  {
+   "id": "trip",
+   "button": "Inject a fault",
+   "title": "A fault trips the relay and the breaker opens",
+   "intro": "The operator writes a test current to the relay over MMS. The relay's protection thread sees it above the pickup value, the relay sends a GOOSE trip through the guards, and the breaker on the other guest opens.",
+   "steps": [
+    {
+     "actor": "host",
+     "text": "Normal operation: the relay is not tripped and the breaker is closed.",
+     "file": "evidence/auth-on/demo-run.txt",
+     "line": "4. Normal operation: relay not tripped, breaker closed, GOOSE heartbeat set to 1 s ok",
+     "breaker": "closed"
+    },
+    {
+     "actor": "host",
+     "text": "The host writes 800 A to the relay's test input over MMS.",
+     "file": "evidence/auth-on/demo-run.txt",
+     "line": "5. Fault injected over MMS: phase current 800 A, pickup threshold 500 A ok"
+    },
+    {
+     "actor": "relay",
+     "text": "The relay trips after its set delay and sends a GOOSE state change.",
+     "file": "evidence/relay-run-slog2.txt",
+     "line": "relay.1175572 relay 0 relay: GOOSE state change sent stNum=2 trip=true"
+    },
+    {
+     "actor": "net",
+     "text": "On the wire: stNum goes from 1 to 2, sqNum starts again at 0, the trip value is True.",
+     "file": "evidence/relay-run-tshark.txt",
+     "line": "5 2 0 True 2000"
+    },
+    {
+     "actor": "breaker",
+     "text": "The breaker opens on the GOOSE trip.",
+     "file": "evidence/relay-run-breaker.txt",
+     "line": "breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)",
+     "breaker": "open"
+    },
+    {
+     "actor": "host",
+     "text": "A close is refused while the trip is active; after the fault clears the operator closes the breaker (select, then operate).",
+     "file": "evidence/auth-on/demo-run.txt",
+     "line": "8. Close refused while tripped; fault cleared (100 A); operator closed the breaker over MMS (select, then operate) ok",
+     "breaker": "closed"
+    }
+   ]
+  },
+  {
+   "id": "replay",
+   "button": "Replay an old trip",
+   "title": "A captured trip frame is sent again",
+   "intro": "An attacker on the GOOSE network records the trip frame and sends it again later, after the trip has been cleared. The library on its own accepted it.",
+   "steps": [
+    {
+     "actor": "host",
+     "text": "Before our fix: the replayed frame (stNum 2, the breaker had seen 3) opened the breaker.",
+     "file": "evidence/replay-before.txt",
+     "line": "PASS replayed trip frame (stNum 2 < 3) OPENED the breaker: the vulnerability is real",
+     "breaker": "open"
+    },
+    {
+     "actor": "host",
+     "text": "Now: the breaker is closed and has seen stNum 3. The same frame is sent again.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS breaker has seen stNum 3 (trip at 2, clear at 3)",
+     "breaker": "closed"
+    },
+    {
+     "actor": "guardB",
+     "text": "Guard B drops it: stNum 2 is older than the last state it passed.",
+     "file": "evidence/replay-after-logs.txt",
+     "line": "goose_guard: dropped GOOSE appId 0x3001 stNum 2 sqNum 0 from 52:54:00:61:85:0a: last passed stNum 3 sqNum 6 (replay or old frame, 1 dropped so far)"
+    },
+    {
+     "actor": "breaker",
+     "text": "The breaker stays closed.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS replayed trip frame (stNum 2 < 3) did not open the breaker"
+    },
+    {
+     "actor": "breaker",
+     "text": "With the guard's check turned off for the test, the breaker's own check still rejects it.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS guard B restarted with -R: the breaker itself rejected the replay"
+    },
+    {
+     "actor": "guardB",
+     "text": "With signing on, a captured signed trip still fails: the signature is valid, but the replay check drops it.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS on: captured signed trip (stNum 4) replayed: MAC ok (rxAuthOk +1), then dropped as a replay (rxReplayDropped +1), breaker closed"
+    }
+   ]
+  },
+  {
+   "id": "forged-off",
+   "button": "Forged trip, signing off",
+   "title": "A forged trip with higher counters, signing off",
+   "intro": "The attacker builds a new trip frame with a very high stNum, so it looks newer than anything the relay sent. Without signing, nothing can tell it apart from a real one.",
+   "steps": [
+    {
+     "actor": "host",
+     "text": "The forged frame (stNum 100000, no key) is sent with signing off.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS off, DOCUMENTED GAP: a forged trip with higher counters (stNum 100000) and no key OPENED the breaker",
+     "breaker": "open"
+    },
+    {
+     "actor": "guardB",
+     "text": "Worse, the real relay's frames now look old to guard B and are dropped.",
+     "file": "evidence/auth-test-logs.txt",
+     "line": "goose_guard: dropped GOOSE appId 0x3001 stNum 3 sqNum 7 from 52:54:00:61:85:0a: last passed stNum 100000 sqNum 0 (replay or old frame, 1 dropped so far)"
+    },
+    {
+     "actor": "breaker",
+     "text": "The breaker hears nothing valid and raises its lost-GOOSE alarm.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS after the forgery the real relay's frames (lower stNum) are dropped: lost-GOOSE alarm"
+    },
+    {
+     "actor": "relay",
+     "text": "Only a restart of the relay (stNum 1, newer header time) clears it.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS relay restarted (stNum 1, sqNum 0, newer t): accepted again, alarm cleared"
+    }
+   ]
+  },
+  {
+   "id": "forged-on",
+   "button": "Forged trip, signing on",
+   "title": "The same forged trip, signing on",
+   "intro": "Both guards now add an HMAC-SHA256 value to every GOOSE frame they send and drop frames without a valid one. This follows the idea of IEC 62351-6; it is not compliant.",
+   "steps": [
+    {
+     "actor": "guardA",
+     "text": "Both guards log the same key id: signing is on.",
+     "file": "evidence/auth-on/demo-run.txt",
+     "line": "3. GOOSE authentication on in both guards (HMAC-SHA256, pre-shared key, key id 4aba2e54 / 4aba2e54) ok",
+     "breaker": "closed"
+    },
+    {
+     "actor": "host",
+     "text": "The forged frame (stNum 200000, no key) is sent.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS on: forged trip, fresh higher counters (stNum 200000), no key: dropped by guard B (rxNoExt 0 -> 1, one log line), breaker closed, APPID state unchanged"
+    },
+    {
+     "actor": "guardB",
+     "text": "Guard B drops it: the frame has no authentication extension.",
+     "file": "evidence/auth-test-logs.txt",
+     "line": "goose_guard: dropped a 153-byte GOOSE frame appId 0x3001 stNum 200000 sqNum 0 from 02:00:00:00:be:ef: no authentication extension (1 so far)"
+    },
+    {
+     "actor": "breaker",
+     "text": "The breaker stays closed and the real relay is not locked out.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS on: after the forgery the real relay is not locked out: supervision healthy"
+    },
+    {
+     "actor": "guardB",
+     "text": "A frame signed with a wrong key is dropped too.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS on: forged trip signed with a wrong key (stNum 200001): dropped by guard B (rxBadMac 0 -> 1, one log line), breaker closed, APPID state unchanged"
+    },
+    {
+     "actor": "guardB",
+     "text": "So is a signed frame with one byte changed.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS on: signed trip with one APDU byte changed (stNum 200003): dropped by guard B (rxBadMac 2 -> 3, one log line), breaker closed, APPID state unchanged"
+    },
+    {
+     "actor": "host",
+     "text": "Limit: anyone who holds the shared key can still forge a trip.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS on, EXPECTED LIMIT: a forged trip signed with the right key and higher counters (stNum 300000) opens the breaker (anyone with the key can forge)"
+    }
+   ]
+  },
+  {
+   "id": "malformed",
+   "button": "Malformed and flood frames",
+   "title": "Broken frames and floods",
+   "intro": "The attacker sends truncated, oversized and badly encoded frames, and floods the network. A local program tries to send as the relay.",
+   "steps": [
+    {
+     "actor": "guardB",
+     "text": "Truncated, oversized, bad-length and wrong-type frames and a flood: guard B and the breaker keep running.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS truncated, oversized, bad-ASN.1-length, wrong-EtherType frames and a 2000-frame flood: breaker and guard B still run"
+    },
+    {
+     "actor": "guardB",
+     "text": "Guard B counts every malformed frame it drops.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS guard B counted the malformed frames"
+    },
+    {
+     "actor": "guardA",
+     "text": "On guest A, root cannot send with the relay's APPID: the allowlist refuses it.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS root writing the relay's APPID 0x3001 refused by the allowlist"
+    },
+    {
+     "actor": "guardA",
+     "text": "Fast writes are cut by the guard's rate limit.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS 1000 fast writes by root (test APPID 0x3fff, allowed): the rate limit refused some"
+    },
+    {
+     "actor": "guardB",
+     "text": "With signing on, unsigned frames for a foreign APPID stop at the receive allowlist, before any MAC is computed.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS on: 2000 unsigned frames for foreign APPID 0x3999: stopped by the receive allowlist, no MAC computed (rxBadMac unchanged)"
+    },
+    {
+     "actor": "guardB",
+     "text": "A flood of frames with a wrong MAC is cut by the receive rate limit before the MAC check.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS on (-q 20): 1000 trip frames with a well-formed extension and a wrong MAC sent at once: the receive rate limit dropped some before the MAC check"
+    },
+    {
+     "actor": "breaker",
+     "text": "A real trip still opens the breaker after the attacks.",
+     "file": "evidence/replay-after.txt",
+     "line": "PASS real trip after the attacks: fault (800 A) -> breaker opened",
+     "breaker": "open"
+    }
+   ]
+  },
+  {
+   "id": "freeze",
+   "button": "Freeze the guard",
+   "title": "goose_guard hangs",
+   "intro": "A test-only request makes goose_guard on guest A stop answering. QNX server-monitor watches for a server that does not handle an unblock request in time.",
+   "steps": [
+    {
+     "actor": "guardA",
+     "text": "The guard hangs on the test request.",
+     "file": "evidence/supervise-test.txt",
+     "line": "PASS guest A: guard (pid 1294356) hung on the test request; goose_hang saw it end"
+    },
+    {
+     "actor": "smon",
+     "text": "server-monitor notices that the guard did not answer.",
+     "file": "evidence/supervise-slog2.txt",
+     "line": "server_monitor.1146903 events 0 Server 1294356 timed out."
+    },
+    {
+     "actor": "smon",
+     "text": "It kills the guard.",
+     "file": "evidence/supervise-slog2.txt",
+     "line": "server_monitor.1146903 events 0 Sent signal 9 to server 1294356."
+    },
+    {
+     "actor": "slm",
+     "text": "slm starts a new guard.",
+     "file": "evidence/supervise-test.txt",
+     "line": "PASS guest A: slm started a new guard (pid 2134036)"
+    },
+    {
+     "actor": "relay",
+     "text": "The relay keeps running and reopens /dev/goose.",
+     "file": "evidence/supervise-slog2.txt",
+     "line": "relay: reopened /dev/goose (goose_guard restarted)"
+    },
+    {
+     "actor": "breaker",
+     "text": "A trip still opens the breaker.",
+     "file": "evidence/supervise-test.txt",
+     "line": "PASS after the hung guard on A: fault (800 A) -> breaker opened",
+     "breaker": "open"
+    }
+   ]
+  },
+  {
+   "id": "kill",
+   "button": "Kill the relay",
+   "title": "The relay is killed",
+   "intro": "The relay is killed with SIGKILL three times. QNX slm restarts it each time.",
+   "steps": [
+    {
+     "actor": "slm",
+     "text": "slm sees each death.",
+     "file": "evidence/selfheal.txt",
+     "line": "PASS slm saw 3 deaths"
+    },
+    {
+     "actor": "slm",
+     "text": "The relay is started again each time.",
+     "file": "evidence/selfheal.txt",
+     "line": "PASS relay started 4 times (1 + 3 restarts)"
+    },
+    {
+     "actor": "breaker",
+     "text": "The breaker accepts each restarted relay as a publisher restart (stNum 1, newer time).",
+     "file": "evidence/selfheal.txt",
+     "line": "PASS breaker saw 3 publisher restarts"
+    },
+    {
+     "actor": "breaker",
+     "text": "No lost-GOOSE alarm: each restart finished within the time allowed to live.",
+     "file": "evidence/selfheal.txt",
+     "line": "PASS no lost-GOOSE alarm on B, so every restart finished within the TAL (2000 ms): QNXBreakerB/LGOS1.AlmCnt.stVal [ST] = 0"
+    },
+    {
+     "actor": "slm",
+     "text": "Limit: a relay that hangs instead of dying is not restarted; only the breaker's alarm shows it.",
+     "file": "evidence/supervise-test.txt",
+     "line": "PASS relay stopped with SIGSTOP: slm did not restart it (same pid), breaker alarm raised"
+    }
+   ]
+  },
+  {
+   "id": "intruder",
+   "button": "Root tries raw Ethernet",
+   "title": "A root process tries to use raw Ethernet",
+   "intro": "The security policy gives every program its own type. Only the guard's type may open /dev/bpf, so even root, confined to a type without that right, is refused.",
+   "steps": [
+    {
+     "actor": "guardA",
+     "text": "Root with the intruder_t type cannot open /dev/bpf.",
+     "file": "evidence/secpol-test.txt",
+     "line": "PASS intruder_t as root: /dev/bpf refused"
+    },
+    {
+     "actor": "guardA",
+     "text": "Nor /dev/goose.",
+     "file": "evidence/secpol-test.txt",
+     "line": "PASS intruder_t as root: /dev/goose refused"
+    },
+    {
+     "actor": "relay",
+     "text": "The relay's own uid cannot open /dev/bpf either.",
+     "file": "evidence/secpol-test.txt",
+     "line": "PASS relay uid/type: /dev/bpf refused"
+    },
+    {
+     "actor": "guardA",
+     "text": "The guard refuses a frame that is not GOOSE.",
+     "file": "evidence/secpol-test.txt",
+     "line": "PASS relay uid/type: non-GOOSE frame refused by guard"
+    }
+   ]
+  },
+  {
+   "id": "reboot",
+   "button": "Reboot",
+   "title": "Guest B reboots, signing on",
+   "intro": "Shared memory does not survive a reboot. With signing on, the guard also saves its replay state to a file with an HMAC and loads it at the next boot.",
+   "steps": [
+    {
+     "actor": "guardB",
+     "text": "Development image: after the reboot, guard B loads the state file before any relay frame.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS B rebooted: guard B loaded the state file (stateFile=1, 1 APPID): APPID 0x3001 at stNum 7 before any relay frame"
+    },
+    {
+     "actor": "host",
+     "text": "A captured old signed trip, sent before the relay's next frame, is dropped.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS B rebooted: captured signed trip (stNum 4) replayed before any relay frame: MAC ok, dropped by the replay check (rxReplayDropped +1), state unchanged"
+    },
+    {
+     "actor": "breaker",
+     "text": "The running relay's frames are accepted.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS B rebooted, relay kept running: its frames (stNum 7, higher sqNum) accepted, breaker closed, supervision healthy",
+     "breaker": "closed"
+    },
+    {
+     "actor": "guardB",
+     "text": "Both guests rebooted: the restarted relay is accepted.",
+     "file": "evidence/auth-test.txt",
+     "line": "PASS both rebooted: the relay's restart (stNum 1, sqNum 0, newer t) accepted by guard B, breaker closed, supervision healthy"
+    },
+    {
+     "actor": "guardB",
+     "text": "Production image (no login, everything started at boot): the console shows the state file loaded.",
+     "file": "evidence/prod-console-b-reboot.txt",
+     "line": "goose_guard: replay state file /data/demo/guard/replay.state: 1 APPID(s) loaded"
+    },
+    {
+     "actor": "breaker",
+     "text": "A real trip still opens the breaker after the reboot.",
+     "file": "evidence/prod-test.txt",
+     "line": "PASS after the reboot a real trip still opens the breaker",
+     "breaker": "open"
+    }
+   ]
+  }
+ ],
+ "files": {
+  "evidence/auth-on/demo-run.txt": "b6bf0f11bdb3f734c5b3bdfac2a4dec13f55e720f133c93e2c91f0a901e91ea7",
+  "evidence/auth-test-logs.txt": "56f5a45ebc075ccfa6978164d5cb007d757db9dc617fb8f759412164acc22638",
+  "evidence/auth-test.txt": "5984725f1eac07c511541f6db186f7da2fd9e61f8224ac58181d9cbb57cfa959",
+  "evidence/prod-console-b-reboot.txt": "3080f98f9996b061626b3947c28c001edd99e3941cc979737b7b7f23981cc2eb",
+  "evidence/prod-test.txt": "eb4addf95ad12f5a5392c375227d0d905ce6290bd3ab2f728983990c8538a5c1",
+  "evidence/relay-run-breaker.txt": "305d466b2a426edd9ab555bd12b5f1c1f4b4551cbdd8c72b4d98bbe9329055d2",
+  "evidence/relay-run-slog2.txt": "4de8b4c20d13793bee5d32e86a5ebcc11a21582022cb94a4badddcbb59ba7448",
+  "evidence/relay-run-tshark.txt": "d72bc812db9a375b943c58103b7a3e0efa0d3cd6738854175042c7e37d414e0c",
+  "evidence/replay-after-logs.txt": "0a1b946bea6f69304be21debe653a59fd72b64427e1939cdfcef7d39f4a8111f",
+  "evidence/replay-after.txt": "835bde9b6981ca0da27a8892f00696cd57c7b72d55f5c98d9050bcedae67130c",
+  "evidence/replay-before.txt": "96a89df58a538aea9da647e24515e743ca6cbc112341e575e5df599006aad54a",
+  "evidence/secpol-test.txt": "19661c156b69daa3a2b01f27bf0892dac132941b57613b090ebe2b3f1b03c5aa",
+  "evidence/selfheal.txt": "815c1bdaebe2beb6f4377a3e859b27b749de3b180505bf96d1ee5ef7f8e065bf",
+  "evidence/supervise-slog2.txt": "13a07a360584fa3a2e6f7dbdcecfde8ff89fca205553fadc8534d54804722ee4",
+  "evidence/supervise-test.txt": "7e7898ad01891e0b89ee86c4d93a13e94348b446c2e337acacf24eeeb9d1932a"
+ }
+}

@@ -28,6 +28,8 @@ jobs:
         run: scripts/preflight.sh
       - name: Tier 1 tests
         run: scripts/test-all.sh 1
+      - name: Demo page data matches the evidence
+        run: python3 -I scripts/build-demo-data.py --check
       - name: Static analysis (cppcheck, host gcc -fanalyzer)
         run: scripts/static-check.sh
       - name: Keep the logs
