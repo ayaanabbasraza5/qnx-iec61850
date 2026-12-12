@@ -1,0 +1,23 @@
+# 2026-12-12 thread priorities while the trip is active (pidin -F '%a %b %h %p %J %B')
+# Trip path: relay 'protection' thread (A) -> write() to /dev/goose -> goose_guard (A) -> BPF ->
+# wire -> goose_guard (B) BPF input pulse -> breaker 'goose-rx' thread (B) -> open.
+# 'f' = SCHED_FIFO, 'r' = round robin. Threads named 1, 2 are main and the library's MMS server thread.
+# A server thread shows the priority of the last message or pulse it handled (QNX priority
+# inheritance); the guard's own base priority and its BPF pulse priority are both 40 (-P).
+## guest A: relay
+     pid tid thread name          prio STATE          Blocked                     
+ 1212436   1 1                     10r SIGWAITINFO                                
+ 1212436   2 2                     10r SIGWAITINFO                                
+ 1212436   3 protection            40f RECEIVE        1                           
+## guest A: goose_guard
+     pid tid thread name          prio STATE          Blocked                     
+ 1163285   1 1                     40f RECEIVE        1                           
+## guest B: breaker
+     pid tid thread name          prio STATE          Blocked                     
+ 1212436   1 1                     10r SIGWAITINFO                                
+ 1212436   2 2                     10r SIGWAITINFO                                
+ 1212436   3 supervision           40f RECEIVE        1                           
+ 1212436   4 goose-rx              40f SIGWAITINFO                                
+## guest B: goose_guard
+     pid tid thread name          prio STATE          Blocked                     
+ 1163285   1 1                     40f RECEIVE        1                           

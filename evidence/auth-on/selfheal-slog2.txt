@@ -1,0 +1,38 @@
+# slog2info -b slm (guest A)
+slm.1228822                 high*     0  slm: Component 'relay' (pid 1241108) terminated by uncaught signal 9
+slm.1228822                 high      0  slm: Component 'relay' (pid 1384468) terminated by uncaught signal 9
+slm.1228822                 high      0  slm: Component 'relay' (pid 1454100) terminated by uncaught signal 9
+
+# slog2info -b relay (guest A, all relay processes)
+relay.1241108                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+relay.1241108                relay      0  memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+relay.1241108                relay      0  relay: starting pid 1241108 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1241108                relay      0  relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
+relay.1241108                relay      0  relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+relay.1241108                relay      0  relay: MMS server listening on port 102, mode TEST (-T)
+relay.1241108                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.1241108                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay.1384468                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+relay.1384468                relay      0  memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+relay.1384468                relay      0  relay: starting pid 1384468 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1384468                relay      0  relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
+relay.1384468                relay      0  relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+relay.1384468                relay      0  relay: MMS server listening on port 102, mode TEST (-T)
+relay.1384468                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.1384468                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay.1454100                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+relay.1454100                relay      0  memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+relay.1454100                relay      0  relay: starting pid 1454100 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1454100                relay      0  relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
+relay.1454100                relay      0  relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+relay.1454100                relay      0  relay: MMS server listening on port 102, mode TEST (-T)
+relay.1454100                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.1454100                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)
+relay.1523732                relay*     0  Demonstration only. Not for use in a real substation or any safety-related system.
+relay.1523732                relay      0  memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+relay.1523732                relay      0  relay: starting pid 1523732 uid 1102, GOOSE on /dev/goose, MMS port 102, heartbeat 1000 ms
+relay.1523732                relay      0  relay: GOOSE repeat intervals after a state change (configured): 10 20 40 80 160 320 640 1000 ms, then every 1000 ms
+relay.1523732                relay      0  relay: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+relay.1523732                relay      0  relay: MMS server listening on port 102, mode TEST (-T)
+relay.1523732                relay      0  relay: protection thread SCHED_FIFO prio 40, period 5000 us (CLOCK_MONOTONIC timer, pulses)
+relay.1523732                relay      0  relay: first GOOSE message sent (stNum 1, sqNum 0, trip false)

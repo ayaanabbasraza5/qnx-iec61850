@@ -1,0 +1,13 @@
+Demonstration only. Not for use in a real substation or any safety-related system.
+memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
+breaker: starting pid 1196052 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
+breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
+breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
+breaker: supervision thread SCHED_FIFO prio 40, period 10000 us
+breaker: GOOSE receive thread SCHED_FIFO prio 40 (threadless receiver)
+breaker: first GOOSE message stNum=1 sqNum=0 trip=false TAL=2000 ms
+breaker: publisher restarted (stNum 1 -> 1)
+breaker: publisher restarted (stNum 1 -> 1)
+breaker: publisher restarted (stNum 1 -> 1)
+breaker: SUMMARY messages=22 sequenceErrors=0 publisherRestarts=3 replaysRejected=0 inputRefused=0 alarms=0 position=closed opCnt=0

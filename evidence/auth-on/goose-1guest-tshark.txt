@@ -1,0 +1,59 @@
+# TShark (Wireshark) 4.6.9.
+# File: goose-1guest.pcap  sha256: 130c175e7ee651fc0dc56c98cadd60ac46988aa89c528805d2ed04590416fda4
+
+## Protocol hierarchy
+## Frames
+frame.number	eth.src	eth.dst	vlan.priority	vlan.etype	goose.appid	goose.gocbRef	goose.stNum	goose.sqNum	goose.timeAllowedtoLive	goose.boolean
+1	52:54:00:12:34:56	01:0c:cd:01:00:01	4	0x88b8	0x03e8	simpleIOGenericIO/LLN0$GO$gcbAnalogValues	1	0	500	
+2	52:54:00:12:34:56	01:0c:cd:01:00:01	4	0x88b8	0x03e8	simpleIOGenericIO/LLN0$GO$gcbAnalogValues	1	1	500	
+3	52:54:00:12:34:56	01:0c:cd:01:00:01	4	0x88b8	0x03e8	simpleIOGenericIO/LLN0$GO$gcbAnalogValues	1	2	500	
+4	52:54:00:12:34:56	01:0c:cd:01:00:01	4	0x88b8	0x03e8	simpleIOGenericIO/LLN0$GO$gcbAnalogValues	1	3	500	True
+
+## stNum/sqNum check over the capture (same stNum -> sqNum+1; stNum+1 -> sqNum 0)
+frame 1: stNum 1 sqNum 0 (first)
+frames 4, sequence errors 0
+
+## GOOSE frames: 4; frames tshark marks malformed or as errors: 0
+
+## Full decode of frame 1
+Ethernet II, Src: 52:54:00:12:34:56 (52:54:00:12:34:56), Dst: IecTc57_01:00:01 (01:0c:cd:01:00:01)
+    Destination: IecTc57_01:00:01 (01:0c:cd:01:00:01)
+        .... ..0. .... .... .... .... = LG bit: Globally unique address (factory default)
+        .... ...1 .... .... .... .... = IG bit: Group address (multicast/broadcast)
+    Source: 52:54:00:12:34:56 (52:54:00:12:34:56)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: 802.1Q Virtual LAN (0x8100)
+    [Stream index: 0]
+802.1Q Virtual LAN, PRI: 4, DEI: 0, ID: 0
+    100. .... .... .... = Priority: Video, < 100ms latency and jitter (4)
+    ...0 .... .... .... = DEI: Ineligible
+    .... 0000 0000 0000 = ID: 0
+    Type: IEC 61850/GOOSE (0x88b8)
+GOOSE
+    APPID: 0x03e8 (1000)
+    Length: 184
+    Reserved 1: 0x0000 (0)
+        0... .... .... .... = Simulated: False
+    Reserved 2: 0x0000 (0)
+    goosePdu
+        gocbRef: simpleIOGenericIO/LLN0$GO$gcbAnalogValues
+        timeAllowedtoLive: 500
+        datSet: simpleIOGenericIO/LLN0$AnalogValues
+        goID: simpleIOGenericIO/LLN0$GO$gcbAnalogValues
+        t: Dec 12, 2026 <time> UTC
+        stNum: 1
+        sqNum: 0
+        simulation: False
+        confRev: 1
+        ndsCom: False
+        numDatSetEntries: 3
+        allData: 3 items
+            Data: integer (5)
+                integer: 1234
+            Data: binary-time (12)
+                binary-time: 000000000000
+            Data: integer (5)
+                integer: 5678
+[BER encoded protocol, to see BER internal fields set protocol BER preferences]
+
