@@ -499,7 +499,10 @@ tshark -r "$PCAP_B" -Y "frame.number > $N1 && frame.number <= $N3 && goose && et
     -w "$EV/auth-test.pcap" 2>/dev/null
 scripts/notime.py pcap "$EV/auth-test.pcap" "$EV/auth-test.pcap"
 NF=$(tshark -r "$EV/auth-test.pcap" -Y goose 2>/dev/null | wc -l)
-W=$(tshark -r "$EV/auth-test.pcap" -Y goose -T fields -e goose.reserve1 -e vlan.trailer 2>/dev/null \
+# PRP decoding off: its trailer heuristic can take the random last bytes of a
+# MAC value for a PRP trailer (seen once in 108 frames), and the 56 bytes are
+# then not shown as vlan.trailer.
+W=$(tshark --disable-protocol prp -r "$EV/auth-test.pcap" -Y goose -T fields -e goose.reserve1 -e vlan.trailer 2>/dev/null \
         | awk '{print $1, length($2) / 2}' | sort | uniq -c)
 ok "on, wire: every relay frame ($NF) has Reserved1 0x0038 (extension length 56) and a 56-byte trailer" \
    "$(c '[ "$NF" -gt 0 ] && [ "$(wc -l <<< "$W")" = 1 ] && [[ "$W" =~ ^\ *$NF\ 0x0038\ 56$ ]]')" "$(echo $W)"
@@ -512,9 +515,11 @@ ok "on, wire: tshark decodes every GOOSE PDU with no malformed mark and no exper
   echo "# evidence/auth-test.pcap: relay frames on B's NIC with authentication on; capture times replaced by frame numbers"
   echo "# How the extension appears: tshark has no decoder for it. Reserved 1 shows 0x0038 (56), Reserved 2 the CRC,"
   echo "# and the 56 bytes after the APDU are shown as a trailer of the 802.1Q layer (vlan.trailer)."
+  echo "# The count below is made with tshark's PRP decoder off: its trailer heuristic can take the random last"
+  echo "# bytes of a MAC value for a PRP trailer (seen once in 108 frames)."
   echo
   echo "## Reserved1, Reserved2, trailer length (bytes) per frame, counted"
-  tshark -r "$EV/auth-test.pcap" -Y goose -T fields -e goose.reserve1 -e goose.reserve2 -e vlan.trailer 2>/dev/null \
+  tshark --disable-protocol prp -r "$EV/auth-test.pcap" -Y goose -T fields -e goose.reserve1 -e goose.reserve2 -e vlan.trailer 2>/dev/null \
       | awk '{print $1, $2, length($3) / 2}' | sort | uniq -c
   echo
   echo "## goose_inject.py verify with the host's copy of the key"

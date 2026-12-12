@@ -145,7 +145,8 @@ TRIP=$(tshark -r "$EV/prod.pcap" -Y 'goose.stNum==2 && goose.sqNum==0' -T fields
 ok "capture on B's NIC has the trip message (stNum 2, sqNum 0, trip true)" "$(c '[[ "$TRIP" == True* ]]')" "first boolean: $TRIP"
 if [ "$AUTH" = 1 ]; then
     NR=$(tshark -r "$EV/prod.pcap" -Y 'goose && eth.src == 52:54:00:61:85:0a' 2>/dev/null | wc -l)
-    NX=$(tshark -r "$EV/prod.pcap" -Y 'goose && eth.src == 52:54:00:61:85:0a && goose.reserve1 == 0x0038' -T fields \
+    # PRP decoding off: its trailer heuristic can take the last bytes of a MAC value for a PRP trailer.
+    NX=$(tshark --disable-protocol prp -r "$EV/prod.pcap" -Y 'goose && eth.src == 52:54:00:61:85:0a && goose.reserve1 == 0x0038' -T fields \
              -e vlan.trailer 2>/dev/null | awk 'length($1) == 112' | wc -l)
     ok "every relay frame in the capture carries the 56-byte extension (Reserved1 0x0038)" \
        "$(c '[ "$NR" -gt 0 ] && [ "$NX" = "$NR" ]')" "$NX of $NR"
