@@ -16,8 +16,7 @@ PASS  both consoles show the guard's line "authentication on" with the same key 
       guard A 4aba2e54, guard B 4aba2e54, host 4aba2e54
 PASS  both consoles show the guard's replay state file line (first boot: no file yet, empty state)
 PASS  ssh to the forwarded port 2222 gets no ssh server (connection closed or reset, no login prompt)
-      kex_exchange_identification: read: Connection reset by peer
-Connection reset by 127.0.0.1 port 2222
+      Connection closed by 127.0.0.1 port 2222
 PASS  ssh to the forwarded port 2223 gets no ssh server (connection closed or reset, no login prompt)
       Connection timed out during banner exchange
 Connection to 127.0.0.1 port 2223 timed out
@@ -38,9 +37,13 @@ PASS  forged trip from the host (stNum 100000, no key) did not open the breaker
 PASS  breaker supervision still healthy after the forgery (relay not locked out)
 PASS  a real trip afterwards still opens the breaker
 PASS  fault cleared again, breaker closed over MMS
+PASS  guest B rebooted: console shows the guard loaded the saved replay state file
+PASS  guest B rebooted: the guard log has no failed save of the replay state file
+PASS  after the reboot the breaker accepts the relay's frames (closed, supervision healthy)
+PASS  after the reboot a real trip still opens the breaker
 PASS  capture on B's NIC has the trip message (stNum 2, sqNum 0, trip true)
       first boolean: True
 PASS  every relay frame in the capture carries the 56-byte extension (Reserved1 0x0038)
-      54 of 54
+      53 of 53
 PASS  goose_inject.py verify with the host's copy of the key accepts every relay frame
-      54 of 54 accepted
+      53 of 53 accepted
