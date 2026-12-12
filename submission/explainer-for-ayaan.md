@@ -33,7 +33,9 @@ is the only program allowed to touch raw Ethernet.
 ## What runs where
 
 - **Guest A** (QNX 8.0 in QEMU): `goose_guard`, the `relay`, `slm` and `server-monitor`.
-- **Guest B** (QNX 8.0 in QEMU): `goose_guard`, the `breaker`, `slm` and `server-monitor`.
+- **Guest B** (QNX 8.0 in QEMU): `goose_guard`, the `breaker`, `slm` and `server-monitor` on
+  the production images. In `scripts/demo.sh` the script starts guest B's guard and breaker
+  directly, without slm.
 - **The host** (Linux): `mmsctl` to inject the test fault and operate the breaker; in tests,
   `goose_inject.py` sends replayed, forged and broken frames; `tshark` decodes the captures.
 - The two guests share a QEMU "socket network": QEMU passes their Ethernet frames through UDP
@@ -75,8 +77,8 @@ is the only program allowed to touch raw Ethernet.
 ## The security story in order
 
 1. **Before:** a replayed trip frame opened the breaker (`evidence/replay-before.txt`). The
-   library only rejects a frame with the same stNum and a lower sqNum; a lower stNum passed
-   (upstream issue #606).
+   library only rejects a frame with the same stNum and a sqNum that is not higher; a lower
+   stNum passed (upstream issue #606).
 2. **Replay check:** the guard and the breaker now accept a frame only if it moves forward
    (higher stNum, or same stNum and higher sqNum). A restarted relay starts again at stNum 1,
    so a restart is accepted only if its header time is newer.

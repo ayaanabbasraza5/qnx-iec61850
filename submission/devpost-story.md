@@ -6,8 +6,8 @@
 
 In a substation, the message that opens a circuit breaker during a fault is often a GOOSE
 frame: a raw Ethernet multicast from a protection relay, defined by IEC 61850. It has to
-arrive quickly and reliably, and it has to be real. QNX is used in exactly this kind of
-system, yet when I looked for an open IEC 61850 stack I could build for QNX 8.0, I found none.
+arrive quickly and reliably, and it has to be real. When I looked for an open IEC 61850 stack
+I could build for QNX 8.0, I found none.
 libiec61850 is the open-source library many projects use, but it had no QNX build.
 
 [Ayaan: add one or two sentences of your own here, for example what first got you interested
