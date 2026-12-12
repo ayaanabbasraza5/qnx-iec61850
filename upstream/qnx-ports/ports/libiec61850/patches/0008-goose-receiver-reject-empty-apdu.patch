@@ -1,0 +1,15 @@
+--- a/src/goose/goose_receiver.c
++++ b/src/goose/goose_receiver.c
+@@ -1166,7 +1166,11 @@
+ 
+     int apduLength = length - 8;
+ 
+-    if (apduLength < 0)
++    /* An empty APDU (Length = 8) must be refused too: parseGoosePayload()
++     * reads the first APDU byte (the 0x61 tag) without a length check. With
++     * "numbytes < length + headerLength" below, a frame that ends right after
++     * the 8 header bytes would otherwise be read one byte past its end. */
++    if (apduLength < 1)
+     {
+         if (DEBUG_GOOSE_SUBSCRIBER)
+             printf("GOOSE_SUBSCRIBER: Invalid length field\n");

@@ -1,0 +1,19 @@
+diff --git a/hal/filesystem/linux/file_provider_linux.c b/hal/filesystem/linux/file_provider_linux.c
+index d37a7db..90ab86e 100644
+--- a/hal/filesystem/linux/file_provider_linux.c
++++ b/hal/filesystem/linux/file_provider_linux.c
+@@ -132,7 +132,14 @@ FileSystem_readDirectory(DirectoryHandle directory, bool* isDirectory)
+             return FileSystem_readDirectory(directory, isDirectory);
+         else {
+             if (isDirectory != NULL) {
++#if defined(__QNX__)
++                /* QNX struct dirent has no d_type: ask the file system */
++                struct stat st;
++
++                if ((fstatat(dirfd(directory->handle), dir->d_name, &st, 0) == 0) && S_ISDIR(st.st_mode))
++#else
+                 if (dir->d_type == DT_DIR)
++#endif
+                     *isDirectory = true;
+                 else
+                     *isDirectory = false;

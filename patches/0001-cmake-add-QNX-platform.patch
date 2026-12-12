@@ -6,7 +6,7 @@ index 9742bec..af13a47 100644
  set (libhal_SRCS
      ${libhal_bsd_SRCS}
  )
-+ELSEIF(${CMAKE_SYSTEM_NAME} MATCHES "QNX")
++ELSEIF(CMAKE_SYSTEM_NAME STREQUAL "QNX")
 +# QNX 8.0: BSD sockets and BPF (io-sock), POSIX threads, Linux file provider.
 +set (libhal_SRCS
 +    ${libhal_bsd_SRCS}
@@ -19,7 +19,7 @@ index 9742bec..af13a47 100644
  )
  
 -IF(UNIX)
-+IF(${CMAKE_SYSTEM_NAME} MATCHES "QNX")
++IF(CMAKE_SYSTEM_NAME STREQUAL "QNX")
 +    # QNX: pthreads and realtime functions are in libc; sockets in libsocket
 +    target_link_libraries (hal
 +        socket
@@ -43,7 +43,7 @@ index 81fa20d..9eaa6ff 100644
  )
  
 -IF(UNIX)
-+IF(${CMAKE_SYSTEM_NAME} MATCHES "QNX")
++IF(CMAKE_SYSTEM_NAME STREQUAL "QNX")
 +    # QNX: pthreads and clock_gettime are in libc; sockets in libsocket
 +    target_link_libraries (iec61850
 +        -lsocket
