@@ -1,6 +1,6 @@
 # 2026-12-12 security policy test, image built with mkqnximage --secpol=secure --policy=policy/secpol.txt
 ## guest A: policy file in the boot image, no policy generator running
--r-xr-xr-x  1 root root 8624 2026-12-12 00:05 /proc/boot/secpol.bin
+-r-xr-xr-x  1 root root 8624 2026-12-12 10:45 /proc/boot/secpol.bin
 ls: /dev/secpolgenerate: No such file or directory
 ## guest A: our processes (pid uid gid type name)
      pid        uid        gid type             name              
@@ -9,19 +9,19 @@ ls: /dev/secpolgenerate: No such file or directory
  1200130       1102       1100 relay_t          relay             
 ## guest B: our processes
      pid        uid        gid type             name              
- 1110037       1101       1100 goose_guard_t    goose_guard       
- 1159188       1103       1100 breaker_t        breaker           
+ 1126421       1101       1100 goose_guard_t    goose_guard       
+ 1175572       1103       1100 breaker_t        breaker           
 ## guard start lines
 A: goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
 goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0a), owner 1101:1100 mode 660 (from security policy), pid 1126421 uid 1101, SCHED_FIFO 40
 goose_guard: write rule: uid 1102 may send APPID 0x3001 to 01:0c:cd:01:00:30
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 B: goose_guard: Demonstration only. Not for use in a real substation or any safety-related system.
-goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1110037 uid 1101, SCHED_FIFO 40
+goose_guard: serving /dev/goose for vtnet1 (MAC 52:54:00:61:85:0b), owner 1101:1100 mode 660 (from security policy), pid 1126421 uid 1101, SCHED_FIFO 40
 goose_guard: write rate limit 200 frames/s per uid; receive replay check on
 ## /dev/bpf and /dev/goose on guest A (owner, mode and ACL come from mount_point rules in the policy)
-crw-rw----+ 1 33   33   0,   1 2026-12-12 03:15 /dev/bpf
-crw-rw----+ 1 1101 1100 0,   1 2026-12-12 03:15 /dev/goose
+crw-rw----+ 1 33   33   0,   1 2026-12-12 10:55 /dev/bpf
+crw-rw----+ 1 1101 1100 0,   1 2026-12-12 10:55 /dev/goose
 # file: /dev/bpf
 # owner: 33
 # group: 33
@@ -108,7 +108,7 @@ open /dev/goose O_WRONLY: ALLOWED
 write non-GOOSE frame to /dev/goose: refused (Invalid argument)
 exit 0
 ## Probe 3: process with the breaker's uid 1103 and type breaker_t on guest B
-net_probe: pid 1224729 uid 1103 gid 1100
+net_probe: pid 1241113 uid 1103 gid 1100
 open /dev/bpf O_RDWR: refused (Permission denied)
 open /dev/goose O_WRONLY: refused (Permission denied)
 exit 0
@@ -146,7 +146,7 @@ relay.1200130                relay      0  relay: starting pid 1200130 uid 1102,
 ## breaker output (guest B)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1159188 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1175572 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose

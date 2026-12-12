@@ -1,4 +1,4 @@
-# tshark 4.6.9; vtnet1 of guest B; sha256 2b5bc080f876fb0cdcd97bc7505073d872950cbee0bcb4ee2c2dad128069cf6e
+# tshark 4.6.9; vtnet1 of guest B; sha256 7855de7dc0f0bc181b671dffe9cc9ef901edd3456ba369e89e7edb29947c4913
 # Capture times in the pcap are replaced by the frame number (scripts/notime.py).
 ## Frames: stNum, sqNum, trip (boolean), TAL
 frame.number	goose.stNum	goose.sqNum	goose.boolean	goose.timeAllowedtoLive
@@ -13,17 +13,18 @@ frame.number	goose.stNum	goose.sqNum	goose.boolean	goose.timeAllowedtoLive
 9	2	4	True	2000
 10	2	5	True	2000
 11	2	6	True	2000
-12	3	0	False	2000
-13	3	1	False	2000
-14	3	2	False	2000
-15	3	3	False	2000
-16	3	4	False	2000
-17	3	5	False	2000
-18	3	6	False	2000
-19	3	7	False	2000
-20	3	8	False	2000
-21	3	9	False	2000
-22	3	10	False	2000
+12	2	7	True	2000
+13	3	0	False	2000
+14	3	1	False	2000
+15	3	2	False	2000
+16	3	3	False	2000
+17	3	4	False	2000
+18	3	5	False	2000
+19	3	6	False	2000
+20	3	7	False	2000
+21	3	8	False	2000
+22	3	9	False	2000
+23	3	10	False	2000
 
 ## Full decode of the trip frame (stNum 2, sqNum 0)
 Frame 5: Packet, 207 bytes on wire (1656 bits), 207 bytes captured (1656 bits)
@@ -33,7 +34,7 @@ Ethernet II, Src: 52:54:00:61:85:0a (52:54:00:61:85:0a), Dst: IecTc57_01:00:30 (
     ...0 .... .... .... = DEI: Ineligible
     .... 0000 0000 0000 = ID: 0
     Type: IEC 61850/GOOSE (0x88b8)
-    Trailer: 3036a43480010181040000000082010084040000000185205bf7bffc8126c4874bdab865d0d68522ddb40cfb644e0fea4fba0af26dfe4c36
+    Trailer: 3036a434800101810400000000820100840400000001852003fe3d1ffce2c2319f47f92a0a31896e263a2e6dca4e314dc93bba8230959937
 GOOSE
     APPID: 0x3001 (12289)
     Length: 133

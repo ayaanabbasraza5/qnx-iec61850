@@ -6,20 +6,20 @@
 # inheritance); the guard's own base priority and its BPF pulse priority are both 40 (-P).
 ## guest A: relay
      pid tid thread name          prio STATE          Blocked                     
- 1249300   1 1                     10r SIGWAITINFO                                
- 1249300   2 2                     10r SIGWAITINFO                                
- 1249300   3 protection            40f RECEIVE        1                           
+ 1245204   1 1                     10r SIGWAITINFO                                
+ 1245204   2 2                     10r SIGWAITINFO                                
+ 1245204   3 protection            40f RECEIVE        1                           
 ## guest A: goose_guard
      pid tid thread name          prio STATE          Blocked                     
- 1200149   1 1                     40f RECEIVE        1                           
- 1200149   2 2                     10o CONDVAR        (0x1ee1a74020)              
+ 1196053   1 1                     40f RECEIVE        1                           
+ 1196053   2 2                     10o CONDVAR        (0x1631a04020)              
 ## guest B: breaker
      pid tid thread name          prio STATE          Blocked                     
- 1232916   1 1                     10r SIGWAITINFO                                
- 1232916   2 2                     10r SIGWAITINFO                                
- 1232916   3 supervision           40f RECEIVE        1                           
- 1232916   4 goose-rx              40f SIGWAITINFO                                
+ 1224725   1 1                     10r SIGWAITINFO                                
+ 1224725   2 2                     10r SIGWAITINFO                                
+ 1224725   3 supervision           40f RECEIVE        1                           
+ 1224725   4 goose-rx              40f SIGWAITINFO                                
 ## guest B: goose_guard
      pid tid thread name          prio STATE          Blocked                     
- 1183765   1 1                     40f RECEIVE        1                           
- 1183765   2 2                     10o CONDVAR        (0x4cdc65d020)              
+ 1175574   1 1                     40f RECEIVE        1                           
+ 1175574   2 2                     10o CONDVAR        (0x247361b020)              

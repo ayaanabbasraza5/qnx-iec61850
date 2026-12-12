@@ -52,7 +52,10 @@ and [`evidence/auth-on/test-all.txt`](evidence/auth-on/test-all.txt) (on).
 All of tier 1 (host build of the patched library, the self-test on Linux, unit tests, static
 analysis, a short fuzz run, re-decoding every committed capture) is `scripts/test-all.sh 1`.
 It needs cmake, gcc, clang, cppcheck, python3 and tshark, and takes longer than the two
-commands above. GitHub Actions runs it on every push.
+commands above. The secret scan step runs only if gitleaks is installed: put the gitleaks
+8.30.1 release binary in `~/qnx-work/bin/` or on your `PATH` (the download and its SHA-256
+are in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)). GitHub Actions runs tier 1 on
+every push.
 
 ## Full build and run
 
@@ -81,16 +84,17 @@ GOOSE_AUTH=1 scripts/demo.sh            # the demo story with authentication on
 
 Tier 1 takes minutes. Tier 3 builds three images and boots the guests many times, so plan for
 a long run. Scratch files (downloads, builds, images, keys) go to `~/qnx-work`, outside the
-repository. `scripts/test-all.sh` lists the script behind each step.
+repository; set `QNX_WORK` to use another folder, and `QNX_SDP` if the SDP is not in
+`~/qnx800`. `scripts/test-all.sh` lists the script behind each step.
 
 ## What the demo shows
 
 `GOOSE_AUTH=1 scripts/demo.sh` prints one line per step. The last run is
 [`evidence/auth-on/demo-run.txt`](evidence/auth-on/demo-run.txt) (17 of 17 ok).
 
-1. Two QNX guests boot with the security policy enforced. slm starts goose_guard, the relay
-   and server-monitor on guest A, and goose_guard and the breaker on guest B, each under its
-   own uid and security type.
+1. Two QNX guests boot with the security policy enforced. On guest A, slm starts
+   server-monitor, goose_guard and the relay; on guest B, the script starts goose_guard and
+   the breaker. Each runs under its own uid and security type.
 2. Both guards log the same key id: GOOSE authentication is on.
 3. A fault is injected over MMS through the relay's test input (800 A against a 500 A pickup).
 4. The relay trips after its set definite-time delay and sends the GOOSE trip; the breaker

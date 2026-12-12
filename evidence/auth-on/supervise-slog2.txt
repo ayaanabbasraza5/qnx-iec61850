@@ -4,9 +4,9 @@ slm.1204245                 high      0  slm: Component 'relay' (pid 1224729) te
 slm.1204245                 high      0  slm: Component 'goose_guard' (pid 1363988) terminated by uncaught signal 9
 
 # slog2info -b slm (guest B)
-slm.1191957                 high*     0  slm: Component 'goose_guard' (pid 1204248) terminated by uncaught signal 9
-slm.1191957                 high      0  slm: Component 'breaker' (pid 1212441) terminated by uncaught signal 9
-slm.1191957                 high      0  slm: Component 'goose_guard' (pid 1368084) terminated by uncaught signal 9
+slm.1187861                 high*     0  slm: Component 'goose_guard' (pid 1200152) terminated by uncaught signal 9
+slm.1187861                 high      0  slm: Component 'breaker' (pid 1208345) terminated by uncaught signal 9
+slm.1187861                 high      0  slm: Component 'goose_guard' (pid 1363988) terminated by uncaught signal 9
 
 # slog2info -b server_monitor (guest A)
 server_monitor.1216535               events*     0  200 pulses in private pulse pool
@@ -15,10 +15,10 @@ server_monitor.1216535               events      0  Server 1363988 timed out.
 server_monitor.1216535               events      0  Sent signal 9 to server 1363988.
 
 # slog2info -b server_monitor (guest B)
-server_monitor.1204247               events*     0  200 pulses in private pulse pool
-server_monitor.1204247               events      0  Sent config event with timeout 500.
-server_monitor.1204247               events      0  Server 1368084 timed out.
-server_monitor.1204247               events      0  Sent signal 9 to server 1368084.
+server_monitor.1200151               events*     0  200 pulses in private pulse pool
+server_monitor.1200151               events      0  Sent config event with timeout 500.
+server_monitor.1200151               events      0  Server 1363988 timed out.
+server_monitor.1200151               events      0  Sent signal 9 to server 1363988.
 
 # /data/demo/log/relay.log (guest A, all relay processes)
 Demonstration only. Not for use in a real substation or any safety-related system.
@@ -101,7 +101,7 @@ relay: GOOSE state change sent stNum=11 trip=false
 # /data/demo/log/breaker.log (guest B, all breaker processes)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1212441 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1208345 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
@@ -112,7 +112,6 @@ breaker: GOOSE state change stNum=2 trip=true current=800.0 A
 breaker: OPEN (GOOSE trip stNum=2, current 800.0 A)
 breaker: GOOSE state change stNum=3 trip=false current=100.0 A
 breaker: CLOSED (MMS control)
-breaker: GOOSE sequence error: stNum 3->3 sqNum 6->8
 breaker: GOOSE state change stNum=4 trip=true current=800.0 A
 breaker: OPEN (GOOSE trip stNum=4, current 800.0 A)
 breaker: GOOSE state change stNum=5 trip=false current=100.0 A
@@ -129,7 +128,7 @@ breaker: GOOSE state change stNum=3 trip=false current=100.0 A
 breaker: CLOSED (MMS control)
 Demonstration only. Not for use in a real substation or any safety-related system.
 memory locked (mlockall MCL_CURRENT|MCL_FUTURE)
-breaker: starting pid 1585174 uid 1103, GOOSE on /dev/goose, MMS port 102
+breaker: starting pid 1581078 uid 1103, GOOSE on /dev/goose, MMS port 102
 breaker: MMS clients must send the ACSE password from /data/demo/mms.pw (clear text without TLS)
 breaker: MMS server listening on port 102, breaker CLOSED, XCBR1.Pos select-before-operate (enhanced security)
 breaker: subscribed to QNXRelayA/LLN0$GO$gcbTrip appId 0x3001 on /dev/goose
@@ -156,7 +155,6 @@ breaker: OPEN (GOOSE trip stNum=8, current 800.0 A)
 breaker: GOOSE state change stNum=9 trip=false current=100.0 A
 breaker: CLOSED (MMS control)
 breaker: reopened /dev/goose (goose_guard restarted)
-breaker: GOOSE sequence error: stNum 9->9 sqNum 6->8
 breaker: GOOSE state change stNum=10 trip=true current=800.0 A
 breaker: OPEN (GOOSE trip stNum=10, current 800.0 A)
 breaker: GOOSE state change stNum=11 trip=false current=100.0 A

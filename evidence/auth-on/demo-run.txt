@@ -1,7 +1,7 @@
 # 2026-12-12 scripts/demo.sh
  1. Booted two QNX 8.0 guests in QEMU (A: relay, B: breaker), security policy enforced             ok
  2. Started guards (uid 1101), relay (1102) and server-monitor (1104) under slm on A; breaker (1103) on B ok
- 3. GOOSE authentication on in both guards (HMAC-SHA256, pre-shared key, key id 4aba2e54 / 4aba2e54) ok
+ 3. GOOSE authentication on in both guards (HMAC-SHA256, pre-shared key, key id d85c40ae / d85c40ae) ok
  4. Normal operation: relay not tripped, breaker closed, GOOSE heartbeat set to 1 s                ok
  5. Fault injected over MMS: phase current 800 A, pickup threshold 500 A                           ok
  6. Relay tripped after its set 20 ms definite-time delay and sent the GOOSE trip (stNum 2)        ok
@@ -16,4 +16,4 @@
 15. Even the relay's own uid cannot open /dev/bpf; the guard refuses a non-GOOSE frame             ok
 16. Guard on A hung (test request): server-monitor killed it, slm restarted it, the relay reconnected ok
 17. Trip still works through the guards: second fault (900 A) opened the breaker                   ok
-Done: 17 of 17 steps ok. Logs: ~/qnx-work/demo
+Done: 17 of 17 steps ok. Logs: ~/qnx-work/clean/work/demo
