@@ -1,0 +1,108 @@
+# 2026-12-12 docs/codelab/README.md run end to end on two fresh QNX 8.0 guests (QEMU with KVM), commands as written in the codelab
+# Codelab from a fresh clone of main: 9a00463 for steps 1-4, pulled to 58c0117 before step 5 (docs/codelab unchanged between them). Paths: ~/codelab and ~/qnx-iec61850 in the codelab were
+# ~/qnx-work/codelab-run/codelab and ~/qnx-work/codelab-run/qnx-iec61850 here (this project's folder rule); nothing else changed.
+# Step 1 ran without sudo (the packages were already installed): dpkg status instead of apt install.
+
+### Step 1
+Package: git
+Status: install ok installed
+Package: qemu-system-x86
+Status: install ok installed
+Package: openssh-client
+Status: install ok installed
+Package: tshark
+Status: install ok installed
+crw-rw---- 1 root kvm 10, 232 Dec 12 --:-- /dev/kvm
+cc: targets available in ~/qnx800/host/linux/x86_64/etc/qcc:
+	12.2.0,gcc_ntox86_64_gpp
+	12.2.0,gcc_ntoaarch64le
+~/qnx800/host/common/bin/mkqnximage
+~/qnx800/host/linux/x86_64/usr/bin/secpolcompile
+### clone
+9a00463 devpost-fields: two placeholders, not three
+### Step 3
+ethguard built
+ethprobe built
+### Step 4
+policy compiles: ~/qnx-work/codelab-run/codelab/secpol.txt
+### Step 5: image
+mkqnximage exit 0
+output/disk-qemu
+output/ifs.bin
+### Step 5: boot
+qemu a exit 0
+qemu b exit 0
+(a.pid, b.pid written)
+ssh A ready: 0
+ssh B ready: 0
+Warning: Permanently added '[127.0.0.1]:2222' (ED25519) to the list of known hosts.
+A vtnet1 up: 0
+Warning: Permanently added '[127.0.0.1]:2223' (ED25519) to the list of known hosts.
+B vtnet1 up: 0
+Warning: Permanently added '[127.0.0.1]:2222' (ED25519) to the list of known hosts.
+scp: 0
+### Step 6: guard
+start: 0
+ethguard: Demonstration only. Not for use in a real substation or any safety-related system.
+ethguard: serving /dev/ethguard for vtnet1, owner 1201:1200 mode 620 (from the policy)
+crw--w----+ 1 1201 1200 0,   1 2026-12-12 --:-- /dev/ethguard
+### getfacl /dev/ethguard /dev/bpf on guest A, after the guard started (added to the codelab after this run)
+# file: /dev/ethguard
+# owner: 1201
+# group: 1200
+# flags: ---
+user::rw-
+user:1202:-w-
+group::---
+mask::-w-
+other::---
+# file: /dev/bpf
+# owner: 33
+# group: 33
+# flags: ---
+user::rw-
+user:38:rw-
+user:1101:rw-
+user:1201:rw-
+group::---
+mask::rw-
+other::---
+### Step 6: sender
+ethprobe: uid 1202
+open /dev/bpf O_RDWR: refused (Permission denied)
+GOOSE frame to /dev/ethguard: sent
+non-GOOSE frame to /dev/ethguard: refused (Invalid argument)
+rc=0
+### Step 6: intruder
+ethprobe: uid 0
+open /dev/bpf O_RDWR: refused (Operation not permitted)
+open /dev/ethguard O_WRONLY: refused (Operation not permitted)
+open /dev/ethguard O_WRONLY: refused (Operation not permitted)
+rc=0
+### guard log
+ethguard: Demonstration only. Not for use in a real substation or any safety-related system.
+ethguard: serving /dev/ethguard for vtnet1, owner 1201:1200 mode 620 (from the policy)
+ethguard: refused a 60-byte write from pid 1007638: not a GOOSE frame
+### Step 6: wire
+kill rc=0
+52:54:00:61:85:0a	01:0c:cd:01:00:30	0x3fff
+rc=0
+### all frames from A's MAC that guest B received (the DHCP, ARP and ICMPv6 frames are the guest's own system traffic, not the probe)
+1	0x86dd	ICMPv6
+6	0x86dd	ICMPv6
+9	0x0800	DHCP
+10	0x86dd	ICMPv6
+15	0x86dd	ICMPv6
+16	0x0800	DHCP
+17	0x0806	ARP
+22	0x0806	ARP
+27	0x86dd	ICMPv6
+28	0x0806	ARP
+31	0x0806	ARP
+36	0x86dd	ICMPv6
+39	0x0806	ARP
+42	0x0800	DHCP
+43	0x88b8	GOOSE
+46	0x0800	DHCP
+### frames to the GOOSE multicast address 01:0c:cd:01:00:30 (eth.src, eth.type, goose.appid)
+52:54:00:61:85:0a	0x88b8	0x3fff
