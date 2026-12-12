@@ -183,6 +183,8 @@ ok "on: guard A signed every frame it sent (txSigned = txFrames > 0)" \
 cp "$PCAP_B" "$WORK/auth-test-on1.pcap"
 N2=$(records "$WORK/auth-test-on1.pcap")
 tshark -r "$WORK/auth-test-on1.pcap" -Y "frame.number > $N1" -F pcap -w "$WORK/auth-test-onpart.pcap" 2>/dev/null || true
+# stNum of the signed trip frame just captured (first state change with authentication on)
+TS=$(tshark -r "$WORK/auth-test-onpart.pcap" -Y "goose.sqNum == 0 && eth.src == $RELAY_MAC" -T fields -e goose.stNum 2>/dev/null | head -1)
 
 # Forged and changed frames. Each must leave the breaker closed and the
 # relay's state in guard B unchanged; each counter grows by one.
@@ -213,16 +215,16 @@ attack rxBadExt "stNum 200004 sqNum 0 from .*: authentication extension malforme
        "signed trip with the CRC in Reserved2 changed (stNum 200004)" --key "$KEY" auth-badcrc 200004 0
 attack rxBadExt "stNum 200005 sqNum 0 from .*: authentication extension malformed" \
        "signed trip with the last 8 bytes cut off (stNum 200005)" --key "$KEY" auth-short 200005 0
-attack rxNoExt  "stNum 2 sqNum 0 from .*: no authentication extension" \
-       "captured signed trip with the extension removed (stNum 2)" auth-strip "$WORK/auth-test-onpart.pcap" 2 0
+attack rxNoExt  "stNum $TS sqNum 0 from .*: no authentication extension" \
+       "captured signed trip with the extension removed (stNum $TS)" auth-strip "$WORK/auth-test-onpart.pcap" "$TS" 0
 trip_cycle "on: real trip after the changed frames"
 
 # Replay of a captured signed frame: the MAC is valid, the replay check drops it.
 snap; OK0=$(v rxAuthOk); RP0=$(v rxReplayDropped)
-inj replay "$WORK/auth-test-onpart.pcap" 2 0
+inj replay "$WORK/auth-test-onpart.pcap" "$TS" 0
 sleep 0.5
 snap
-ok "on: captured signed trip (stNum 2) replayed: MAC ok (rxAuthOk +1), then dropped as a replay (rxReplayDropped +1), breaker closed" \
+ok "on: captured signed trip (stNum $TS) replayed: MAC ok (rxAuthOk +1), then dropped as a replay (rxReplayDropped +1), breaker closed" \
    "$(c '[ "$(v rxAuthOk)" -gt "$OK0" ] && [ "$(v rxReplayDropped)" = $((RP0 + 1)) ] && [ "$(pos)" = "on (closed)" ]')"
 
 # Guard B restart: the replay state is kept in shared memory.
@@ -231,7 +233,7 @@ guard_start b on
 sleep 2
 KEPT=$(gssh b 'cat /data/demo/guard.log' | grep 'replay state in shared memory' | tail -1)
 snap; RP0=$(v rxReplayDropped)
-inj replay "$WORK/auth-test-onpart.pcap" 2 0
+inj replay "$WORK/auth-test-onpart.pcap" "$TS" 0
 sleep 0.5
 snap
 ok "on: guard B killed (SIGKILL) and restarted: replay state kept; the same signed old trip right after the restart is dropped by the guard" \

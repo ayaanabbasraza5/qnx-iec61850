@@ -25,9 +25,9 @@ position, the relay settings, and the integrity of the evidence.
 | # | Attacker and what they try | What stops it here | Maps to (idea) | Evidence | Still open |
 |---|---|---|---|---|---|
 | 1 | Someone on the GOOSE network replays a captured trip frame | Breaker and goose_guard accept only frames that move forward (stNum, sqNum, header time t); restart rule for stNum 1, sqNum 0 with a newer t | IEC 62351-6 replay protection, without its authentication | `evidence/replay-before.txt`, `evidence/replay-after.txt` | A replay right after a publisher restart, before the next state change, is not tested |
-| 2 | Someone on the GOOSE network forges a trip with higher counters | Nothing: GOOSE is not authenticated | IEC 62351-6 message authentication (not built) | `evidence/replay-after.txt` (EXPECTED GAP) | Open. The forged frame opens the breaker and then locks out the real relay until it restarts |
+| 2 | Someone on the GOOSE network forges a trip with higher counters | Off by default: nothing; the forged frame opens the breaker and locks out the real relay. Optional, with `goose_guard -k` on both guests: an HMAC-SHA256 value with a pre-shared key on every GOOSE frame; the guard drops frames without a valid value before the replay check, after cheap checks (allowlist, extension shape, receive rate limit) | IEC 62351-6 message authentication (follows the idea; extension layout from public descriptions, not checked against the standard; pre-shared key, no key management) | `evidence/auth-test.txt` (off and on), `evidence/replay-after.txt` (off), `evidence/auth-on/replay-after.txt` (on) | Off by default. With it on: anyone holding the key can forge; no rotation; no key management; the key is protected by uid and file mode only; not interoperable unless another device uses the same layout; CRC parameters and tag numbers not confirmed from the standard |
 | 3 | Someone sends malformed, truncated or oversized frames | goose_guard's bounds-checked header parser drops them (rxMalformed); the library checks lengths; both fuzzed | IEC 62443-4-2 CR 3.5 input validation; IEC 62443-4-1 SVV-3 robustness testing | `evidence/replay-after.txt`, `evidence/fuzz-summary.txt`, `scripts/host-tests.sh` | Fuzzing covered the upstream targets for a limited number of runs; no formal proof |
-| 4 | Someone floods the GOOSE network | Write side: per-uid rate limit in goose_guard. Receive side: only malformed and old frames are dropped | IEC 62443-4-2 CR 7.1 denial-of-service protection | `evidence/replay-after.txt` | No receive-side rate limit; flood handling not measured (licence: no performance results) |
+| 4 | Someone floods the GOOSE network | Write side: per-uid rate limit in goose_guard. Receive side: only malformed and old frames are dropped; with `goose_guard -k` also a receive allowlist and a receive rate limit before the HMAC | IEC 62443-4-2 CR 7.1 denial-of-service protection | `evidence/replay-after.txt`, `evidence/auth-test.txt` | Without -k no receive-side rate limit; with -k a flood of well-formed frames on the allowed APPID uses up the tokens of the real relay; flood handling not measured (licence: no performance results) |
 | 5 | A local program on a guest sends fake GOOSE | /dev/goose allowlist per uid, APPID and destination; secpol types; mount_point permissions | IEC 62443-4-2 CR 2.1 authorization enforcement, least privilege | `evidence/secpol-test.txt`, `evidence/replay-after.txt` | A root login of type user_root_t on the dev image can still open /dev/bpf |
 | 6 | A local program reads or writes the raw network (/dev/bpf) | Only goose_guard's type and uid may open /dev/bpf; intruder_t refused even as root | IEC 62443-4-2 CR 2.1, CR 7.7 least functionality | `evidence/secpol-test.txt` | Same as 5 |
 | 7 | A network client changes relay settings, injects a test current or operates the breaker | ACSE password on both MMS servers; settings and the SimA test input read-only outside test mode (LLN0.Mod = 3); breaker select-before-operate with enhanced security | IEC 62351-4 (authentication part only); IEC 62443-4-2 CR 1.1, CR 1.2 identification and authentication | `evidence/access-test.txt`, `evidence/prod-test.txt` | One shared password, no roles (IEC 62351-8), no lockout after failed attempts |
@@ -44,12 +44,15 @@ position, the relay settings, and the integrity of the evidence.
 
 - MMS over TLS (IEC 62351-4): not built. The library supports TLS with
   mbedTLS, which we did not fetch or port.
-- GOOSE message authentication (IEC 62351-6): not built. Threat 2 stays open.
+- GOOSE message authentication: optional (`goose_guard -k`, off by default),
+  one pre-shared key, not IEC 62351-6 compliant (docs/GOOSE_AUTH.md section 7
+  lists the gaps). Key management (IEC 62351-9) and key rotation: not built.
+  With it off, threat 2 stays open.
 - Root login on the development image: ssh with a key as root. The
   production image has no login at all.
 
 ## Out of scope this week
 
-Not built and not claimed: GOOSE message authentication with keys, MMS over
+Not built and not claimed: GOOSE authentication with managed keys, MMS over
 TLS, Sampled Values, SCL configuration, PTP time sync, a web dashboard, and
 comparisons with Linux.

@@ -1,0 +1,98 @@
+# 2026-12-11 optional GOOSE authentication (goose_guard -k), development image, two guests
+# Frames are injected into our own QEMU socket network only (scripts/inject/goose_inject.py).
+# Authentication options when on: -k /data/demo/goose.key -A 0x3001:01:0c:cd:01:00:30; guard A also: -W 1102:0x3001:01:0c:cd:01:00:30
+# Follows the idea of the IEC 62351-6 extension; not compliant (docs/GOOSE_AUTH.md section 7).
+
+## Part 1: authentication OFF (guards without -k, as on main)
+PASS  off: breaker closed, supervision healthy
+PASS  off: neither guard logs an authentication line
+PASS  off: DCMD_GOOSE_GET_AUTH reports off (net_probe -s prints no authentication line)
+      goose_guard stats (vtnet1): txFrames=0 txRejected=0 txDenied=0 txRateLimited=0 rxFrames=4 rxMalformed=0 rxReplayDropped=0 rxDropped=0 openCount=2
+PASS  off: real trip: fault (800 A) -> breaker opened
+PASS  off: real trip: fault cleared, breaker closed over MMS
+PASS  off, DOCUMENTED GAP: a forged trip with higher counters (stNum 100000) and no key OPENED the breaker
+      forged frame stNum 100000 sqNum 0 trip True; position: off (open)
+PASS  off: recovery: guard B and breaker restarted (replay state cleared), breaker closed, supervision healthy
+PASS  off: on the wire every relay frame has Reserved1 0, Reserved2 0 and no trailer (as on main)
+      22 0x0000 0x0000
+
+## Part 2: authentication ON (both guards with -k)
+PASS  on: both guards log "authentication on" with the same key id as the host's copy of the key
+      guard A 4aba2e54, guard B 4aba2e54, host 4aba2e54
+PASS  on: breaker closed, supervision healthy (relay frames now signed)
+PASS  key file on B: owner uid 1101, group 0, mode 400 (-r--------), 32 bytes
+      -r--------  1 1101 0 32 2026-12-11 23:59 /data/demo/goose.key
+PASS  key file: reading it as the relay's uid/type and as the breaker's uid/type is refused
+      cat: /data/demo/goose.key: Permission denied rc=1 | cat: /data/demo/goose.key:rc=1 Permission denied
+PASS  bad key file (short): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
+      authentication key /data/demo/badkeys/short.key: shorter than 32 bytes (owner uid 1101, mode 400, 31 bytes; guard uid 1101); not starting
+PASS  bad key file (group): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
+      authentication key /data/demo/badkeys/group.key: group or others have permissions on it (owner uid 1101, mode 440, 32 bytes; guard uid 1101); not starting
+PASS  bad key file (root): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
+      authentication key /data/demo/badkeys/root.key: cannot open (Permission denied); not starting
+PASS  bad key file (link): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
+      authentication key /data/demo/badkeys/link.key: cannot open (Too many levels of symbolic links or prefixes); not starting
+PASS  bad key file (missing): guard refuses to start, exit code 6, /dev/goose-badkey absent, one log line
+      authentication key /data/demo/badkeys/missing.key: cannot open (No such file or directory); not starting
+PASS  on: real trip: fault (800 A) -> breaker opened
+PASS  on: real trip: fault cleared, breaker closed over MMS
+PASS  on: guard B counted authenticated frames (rxAuthOk grew), none without or with a bad extension or MAC
+      goose_guard authentication on (key id 4aba2e54): txSigned=0 rxAuthOk=18 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=0 rxRateLimited=0 replayStore=1
+PASS  on: guard A signed every frame it sent (txSigned = txFrames > 0)
+      goose_guard authentication on (key id 4aba2e54): txSigned=18 rxAuthOk=18 rxNoExt=0 rxBadExt=0 rxBadMac=0 rxDenied=0 rxRateLimited=0 replayStore=1
+PASS  on: forged trip, fresh higher counters (stNum 200000), no key: dropped by guard B (rxNoExt 0 -> 1, one log line), breaker closed, APPID state unchanged
+      goose_guard: dropped a 153-byte GOOSE frame appId 0x3001 stNum 200000 sqNum 0 from 02:00:00:00:be:ef: no authentication extension (1 so far)
+PASS  on: after the forgery the real relay is not locked out: supervision healthy
+PASS  on: forged trip signed with a wrong key (stNum 200001): dropped by guard B (rxBadMac 0 -> 1, one log line), breaker closed, APPID state unchanged
+      goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 200001 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (1 so far)
+PASS  on: signed trip with the simulation bit of Reserved1 flipped, CRC recomputed (stNum 200002): dropped by guard B (rxBadMac 1 -> 2, one log line), breaker closed, APPID state unchanged
+      goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 200002 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (2 so far)
+PASS  on: signed trip with one APDU byte changed (stNum 200003): dropped by guard B (rxBadMac 2 -> 3, one log line), breaker closed, APPID state unchanged
+      goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 200003 sqNum 0 from 02:00:00:00:be:ef: MAC does not match (not signed with this guard's key, or changed) (3 so far)
+PASS  on: signed trip with the CRC in Reserved2 changed (stNum 200004): dropped by guard B (rxBadExt 0 -> 1, one log line), breaker closed, APPID state unchanged
+      goose_guard: dropped a 209-byte GOOSE frame appId 0x3001 stNum 200004 sqNum 0 from 02:00:00:00:be:ef: authentication extension malformed (CRC, length or layout) (1 so far)
+PASS  on: signed trip with the last 8 bytes cut off (stNum 200005): dropped by guard B (rxBadExt 1 -> 2, one log line), breaker closed, APPID state unchanged
+      goose_guard: dropped a 201-byte GOOSE frame appId 0x3001 stNum 200005 sqNum 0 from 02:00:00:00:be:ef: authentication extension malformed (CRC, length or layout) (2 so far)
+PASS  on: captured signed trip with the extension removed (stNum 4): dropped by guard B (rxNoExt 1 -> 2, one log line), breaker closed, APPID state unchanged
+      goose_guard: dropped a 151-byte GOOSE frame appId 0x3001 stNum 4 sqNum 0 from 02:00:00:00:be:ef: no authentication extension (2 so far)
+PASS  on: real trip after the changed frames: fault (800 A) -> breaker opened
+PASS  on: real trip after the changed frames: fault cleared, breaker closed over MMS
+PASS  on: captured signed trip (stNum 4) replayed: MAC ok (rxAuthOk +1), then dropped as a replay (rxReplayDropped +1), breaker closed
+PASS  on: guard B killed (SIGKILL) and restarted: replay state kept; the same signed old trip right after the restart is dropped by the guard
+      goose_guard: replay state in shared memory /goose_guard.replay: 1 APPID(s) kept from the previous guard
+PASS  on: 2000 unsigned frames for foreign APPID 0x3999: stopped by the receive allowlist, no MAC computed (rxBadMac unchanged)
+      rxDenied 0 -> 258
+PASS  on: goose_top lists only APPID 0x3001 (foreign APPIDs never reach the APPID table)
+PASS  on (-q 20): 1000 trip frames with a well-formed extension and a wrong MAC sent at once: the receive rate limit dropped some before the MAC check
+      rate-limited (no MAC computed) 48, MAC computed and wrong 20
+PASS  on: after the floods guard B and the breaker run (same pids), breaker closed, supervision healthy
+PASS  on, EXPECTED LIMIT: a forged trip signed with the right key and higher counters (stNum 300000) opens the breaker (anyone with the key can forge)
+      forged frame stNum 300000 sqNum 0 trip True (signed with --key)
+PASS  on: recovery: guard B (shared-memory state removed) and breaker restarted, breaker closed, supervision healthy
+PASS  publisher signs, subscriber guard B without -k: the trip still works (the extension is ignored): fault (800 A) -> breaker opened
+PASS  publisher signs, subscriber guard B without -k: the trip still works (the extension is ignored): fault cleared, breaker closed over MMS
+PASS  guard B back with -k: supervision healthy
+PASS  publisher guard A without -k, subscriber guard B with -k: frames dropped (rxNoExt grew), breaker raised the lost-GOOSE alarm (fail closed)
+      rxNoExt 0 -> 3
+PASS  guard A back with -k: alarm cleared
+PASS  on: real trip at the end: fault (800 A) -> breaker opened
+PASS  on: real trip at the end: fault cleared, breaker closed over MMS
+PASS  goose_top on B shows the authentication line
+PASS  net_probe -s on B shows the authentication counters
+
+## goose_top on B (one screen)
+goose_top: /dev/goose on vtnet1   (Demonstration only. Not for use in a real substation.)
+APPID         stNum      sqNum in TAL     TAL ms     passed    dropped
+0x3001           11          6 yes          2000         21          0
+received 21, malformed 0, old/replayed 0, queue full 0 | sent 0, refused: not GOOSE 0, allowlist 0, rate 0 | open fds 2
+authentication on (key id 4aba2e54): signed 0 | MAC ok 18, no extension 3, bad extension 0, bad MAC 0, not allowed 0, rate 0 | replay state in shared memory
+
+## net_probe -s on B
+goose_guard stats (vtnet1): txFrames=0 txRejected=0 txDenied=0 txRateLimited=0 rxFrames=21 rxMalformed=0 rxReplayDropped=0 rxDropped=0 openCount=2
+goose_guard authentication on (key id 4aba2e54): txSigned=0 rxAuthOk=18 rxNoExt=3 rxBadExt=0 rxBadMac=0 rxDenied=0 rxRateLimited=0 replayStore=1
+PASS  on, wire: every relay frame (70) has Reserved1 0x0038 (extension length 56) and a 56-byte trailer
+      70 0x0038 56
+PASS  on, wire: goose_inject.py verify (Python, host's key) accepts every relay frame the C guard signed
+      70 of 70 accepted
+PASS  on, wire: tshark decodes every GOOSE PDU with no malformed mark and no expert message
+      frames marked: 0

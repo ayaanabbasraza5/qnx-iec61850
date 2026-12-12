@@ -2,9 +2,10 @@
 
 Demonstration only. Not for use in a real substation or any safety-related system.
 
-Status: design only (branch `goose-auth`, 2026-12-12). Nothing in the guard,
-relay, breaker or library has changed yet. A second person builds from this
-note; section 5 is the work list and section 6 the acceptance list.
+Status: built on branch `goose-auth` (2026-12-12), not merged into `main`.
+Sections 1 to 7 are the design as written before the build; section 8 lists
+where the build differs from it (an independent review changed five points)
+and where the results are. The relay, breaker and library did not change.
 
 This design follows the idea of the IEC 62351-6 security extension for
 layer-2 GOOSE. It does not comply with IEC 62351-6 and must never be described
@@ -689,3 +690,43 @@ decodes the GOOSE PDU and shows the extension as a trailer. Evidence:
 `evidence/auth-test.txt`, `evidence/goose-auth-tshark.txt`,
 `evidence/auth-on/`. Limits: anyone with the key can forge; a replay right
 after a subscriber guard restart passes the guard."
+
+## 8. As built: differences from this design
+
+Recorded with reasons in `docs/DECISIONS.md` (2026-12-12 entries).
+
+- **Receive order.** Not "MAC first". With `-k` the guard checks: frame size,
+  GOOSE multicast destination and EtherType; GOOSE header parse; a receive
+  allowlist (new option `-A appid:mac`); extension present, CRC, length and
+  the 24 fixed bytes; a receive rate limit (new option `-q`, default 200
+  frames/s per `-A` rule); then the HMAC; then the replay check; then the
+  extension is removed. A flood cannot make the guard compute an HMAC for a
+  frame that a cheap check drops. `-A` and `-q` need `-k`.
+- **API.** `goose_auth_open()` is split into `goose_auth_check()` (no key),
+  `goose_auth_verify()` (check and MAC) and `goose_auth_strip()`;
+  `goose_auth_open()` is kept as verify plus strip. `goose_mac_wipe()`
+  (OPENSSL_cleanse) is added.
+- **Seal and padding.** Seal drops bytes after the APDU (Ethernet padding)
+  before it adds the extension, instead of refusing the frame.
+- **Key file.** Opened with `O_NOFOLLOW`; at least 32 bytes (the first 32 are
+  the key), not exactly 32. Wiped with OPENSSL_cleanse at exit and on SIGTERM,
+  SIGINT and SIGHUP.
+- **Replay state.** With `-k` it is kept in the shared memory object
+  `/dev/shmem/goose_guard.replay` (owner 1101, mode 600), so a guard restart
+  no longer opens the replay window of 7.2 (it still opens after a reboot).
+  With `-k` an authenticated frame with a newer header time t is taken as a
+  new publisher state. No time window on t (t does not move during
+  heartbeats).
+- **Counters.** `struct goose_auth_stats` has three more fields than 5.2:
+  `rxDenied`, `rxRateLimited` (the new receive checks) and `replayStore`,
+  `replayKept`.
+- **Tests.** `scripts/auth-test.sh` runs the cases of 6.4 in both modes, plus
+  the simulation-bit change with a recomputed CRC, a receive-rate-limit case
+  and a replay right after a guard restart. To recover from a forged frame
+  that was accepted it restarts guard B and the breaker, not the relay (see
+  the clock limit in `docs/DECISIONS.md`).
+
+Results: `evidence/auth-test.txt`, `evidence/auth-test-tshark.txt`,
+`evidence/auth-on/` (the full test run and the production images with
+authentication on), `evidence/test-all.txt` (off).
+
