@@ -1,0 +1,40 @@
+# 2026-12-12 images built WITHOUT GOOSE_AUTH from branch goose-auth, compared with the same images built from main
+# Images: dev, prod-a, prod-b (scripts/build-image.sh), built one after the other with the same QNX_WORK and the same
+# compiled apps in $QNX_WORK/build/apps-qnx (so the guard, goose_top and net_probe binaries are the branch's in both;
+# this compares the build files, not the binaries). main was checked out as a git worktree.
+# Compared: every file mkqnximage generated (output/build), the mkqnximage options, the snippets
+# (data_files.custom, post_start.custom, ifs_files.custom, generate.custom), slm.xml, and the IFS file list (file names from dumpifs; sizes were not captured).
+# Result: the only differences are the build date, the root password hash (random on every build, values not shown)
+# and the path of the policy file in the options (worktree path). policy/secpol.txt differs from main only in comment
+# lines (git diff main -- policy/secpol.txt). No snippet, slm.xml or IFS file name differs.
+
+## dev: files that differ
+Files main/dev/build/build.date and branch/dev/build/build.date differ
+Files main/dev/build/shadow.x and branch/dev/build/shadow.x differ
+Files main/dev/options and branch/dev/options differ
+## dev: options that differ
+< OPT_POLICY='~/qnx-work/goose-auth/main-wt/policy/secpol.txt'
+> OPT_POLICY='~/qnx-iec61850/policy/secpol.txt'
+## dev: IFS file list (names): 119 entries, identical
+## dev: snippets and slm.xml: identical
+
+## prod-a: files that differ
+Files main/prod-a/build/build.date and branch/prod-a/build/build.date differ
+Files main/prod-a/build/shadow.x and branch/prod-a/build/shadow.x differ
+Files main/prod-a/options and branch/prod-a/options differ
+## prod-a: options that differ
+< OPT_POLICY='~/qnx-work/goose-auth/main-wt/policy/secpol.txt'
+> OPT_POLICY='~/qnx-iec61850/policy/secpol.txt'
+## prod-a: IFS file list (names): 120 entries, identical
+## prod-a: snippets and slm.xml: identical, slm.xml identical
+
+## prod-b: files that differ
+Files main/prod-b/build/build.date and branch/prod-b/build/build.date differ
+Files main/prod-b/build/shadow.x and branch/prod-b/build/shadow.x differ
+Files main/prod-b/options and branch/prod-b/options differ
+## prod-b: options that differ
+< OPT_POLICY='~/qnx-work/goose-auth/main-wt/policy/secpol.txt'
+> OPT_POLICY='~/qnx-iec61850/policy/secpol.txt'
+## prod-b: IFS file list (names): 120 entries, identical
+## prod-b: snippets and slm.xml: identical, slm.xml identical
+
