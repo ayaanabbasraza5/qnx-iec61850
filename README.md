@@ -56,9 +56,9 @@ that shows it working.
 - **The port.** libiec61850 v1.6.2.1 builds for QNX 8.0 x86_64 and aarch64le with eight patches
   ([`patches/README.md`](patches/README.md)). The 25-check example test (upstream MMS examples,
   client against server) passes 25 of 25 on both.
-- **Two upstream bugs found and fixed** in the library's GOOSE receiver: VLAN tag decoding
-  (patch 0007) and a one-byte read past the end of a frame, found by fuzzing (patch 0008). See
-  [Bugs found in the library](#bugs-found-in-the-library).
+- **Two bugs fixed in the library's GOOSE receiver**: a VLAN decoding error that is still
+  present upstream (patch 0007), and a one-byte over-read in the v1.6.2.1 release, found by
+  fuzzing (patch 0008). See [Bugs found in the library](#bugs-found-in-the-library).
 - **Two full runs** of tier 3 (the builds and the tests on QNX in QEMU) passed every step, one
   with GOOSE authentication off and one with it on ([`test-all.txt`](evidence/test-all.txt),
   [`auth-on/test-all.txt`](evidence/auth-on/test-all.txt)).
@@ -305,8 +305,8 @@ allowed to live.
 
 | Patch | What | How I found it |
 |---|---|---|
-| [0007](patches/0007-goose-receiver-vlan-priority-and-id.patch) | `parseGooseMessage()` decodes the 802.1Q VLAN priority and VLAN ID wrongly. `buffer[bufPos + 2] & 0xF8 >> 5` is `& 7` by C operator precedence, so frames sent with priority 4 were reported as 0, and the VLAN ID mask dropped bit 11. | Reading the receive code to check whether upstream issue #603 applies to v1.6.2.1. |
-| [0008](patches/0008-goose-receiver-reject-empty-apdu.patch) | A GOOSE frame whose Length field is 8 (empty APDU) passes the size check, and `parseGoosePayload()` reads one byte past the end of the frame. | The upstream fuzz target `fuzz_goose_subscriber` under ASan. The regression input is `tests/fuzz-regress/goose-empty-apdu.bin`. |
+| [0007](patches/0007-goose-receiver-vlan-priority-and-id.patch) | `parseGooseMessage()` decodes the 802.1Q VLAN priority and VLAN ID wrongly. `buffer[bufPos + 2] & 0xF8 >> 5` is `& 7` by C operator precedence, so frames sent with priority 4 were reported as 0, and the VLAN ID mask dropped bit 11. The bug is still present on upstream's development branch (checked 13 December 2026). | Reading the receive code to check whether upstream issue #603 applies to v1.6.2.1. |
+| [0008](patches/0008-goose-receiver-reject-empty-apdu.patch) | In the v1.6.2.1 release, a GOOSE frame whose Length field is 8 (empty APDU) passes the size check, and `parseGoosePayload()` reads one byte past the end of the frame. Upstream had already fixed it on its development branch (commit fefa708, 27 July 2026), but the fix is not in the release. | Fuzzing here: the upstream fuzz target `fuzz_goose_subscriber` under ASan. The regression input is `tests/fuzz-regress/goose-empty-apdu.bin`. |
 
 After patch 0007 the library reports the priority that is on the wire
 ([`goose-1guest.txt`](evidence/goose-1guest.txt): `vlanPrio: 4`). After patch 0008 the five

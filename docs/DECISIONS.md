@@ -79,10 +79,12 @@ The full table is in [`patches/README.md`](https://github.com/ayaanabbasraza5/qn
   is `& 7` by C precedence, and the VLAN ID mask dropped bit 11. goose_observer had shown VLAN
   priority 0 for frames sent with 4. Found while checking whether upstream issue #603 applies to
   v1.6.2.1. It does not: #603 is about v1.6.2 refusing frames of exactly their declared size, and
-  v1.6.2.1 has the right comparison again.
-- **0008** makes `parseGooseMessage()` refuse a GOOSE Length of 8 (empty APDU). Such a frame passed
-  the size check and `parseGoosePayload()` read one byte past its end. Found by the upstream fuzz
-  target under ASan; the fix keeps frames of exactly their declared size. Regression input:
+  v1.6.2.1 has the right comparison again. The bug is still present on upstream's development
+  branch (checked 13 December 2026).
+- **0008** makes `parseGooseMessage()` refuse a GOOSE Length of 8 (empty APDU). In the v1.6.2.1
+  release such a frame passed the size check and `parseGoosePayload()` read one byte past its end.
+  Fuzzing found it here, with the upstream fuzz target under ASan; upstream had already fixed it on its development branch (commit fefa708, 27 July 2026), but the fix is not in the release. The fix keeps
+  frames of exactly their declared size. Regression input:
   [`tests/fuzz-regress/goose-empty-apdu.bin`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/tests/fuzz-regress/goose-empty-apdu.bin).
 - Patches 0002, 0004, 0005, 0006, 0007 and 0008 fix upstream bugs.
 
@@ -289,7 +291,7 @@ The full table is in [`patches/README.md`](https://github.com/ayaanabbasraza5/qn
   ships no build files for them, so the script builds them in a copy and adds the missing
   `return 0` to `fuzz_goose_subscriber`. UBSan's `function` check is off: the library calls
   destructors through a cast to `void (*)(void*)`, which is undefined behaviour in C and stops every
-  target at its first call. Fuzzing found the over-read fixed by patch 0008.
+  target at its first call. Fuzzing found the over-read in v1.6.2.1 that patch 0008 fixes (section 4).
 - Static analysis ([`scripts/static-check.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/static-check.sh)): cppcheck over the project's code and the library files its
   patches touch, gcc `-fanalyzer` on the host and qcc's `-fanalyzer` on every program file; a
   compile error fails the step. Hardening ([`scripts/hardening-check.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/hardening-check.sh)): qchecksec and the
