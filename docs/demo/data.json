@@ -31,7 +31,14 @@
      "actor": "net",
      "text": "On the wire: stNum goes from 1 to 2, sqNum starts again at 0, the trip value is True.",
      "file": "evidence/relay-run-tshark.txt",
-     "line": "5 2 0 True 2000"
+     "line": "5 2 0 True 2000",
+     "cols": [
+      "frame.number",
+      "goose.stNum",
+      "goose.sqNum",
+      "goose.boolean",
+      "goose.timeAllowedtoLive"
+     ]
     },
     {
      "actor": "breaker",
@@ -57,7 +64,7 @@
    "steps": [
     {
      "actor": "host",
-     "text": "Before our fix: the replayed frame (stNum 2, the breaker had seen 3) opened the breaker.",
+     "text": "Before the fix: the replayed frame (stNum 2, the breaker had seen 3) opened the breaker.",
      "file": "evidence/replay-before.txt",
      "line": "PASS replayed trip frame (stNum 2 < 3) OPENED the breaker: the vulnerability is real",
      "breaker": "open"

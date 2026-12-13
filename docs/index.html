@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IEC 61850 GOOSE and MMS on QNX 8.0</title>
+<meta name="description" content="A port of the open-source libiec61850 library to QNX 8.0, with a protection relay and circuit breaker demo on two QNX guests in QEMU.">
+<style>
+  :root {
+    --ink: #1a202c; --muted: #4a5568; --line: #cbd5e0; --bg: #ffffff; --panel: #f4f6fa;
+    --blue: #1f3b73; --blue-soft: #e8eef9; --hl: #f6c443;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.45; }
+  header, main, footer { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  header { padding-top: 20px; }
+  h1 { font-size: 1.5rem; margin: 0 0 6px; }
+  h2 { font-size: 1rem; margin: 26px 0 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  h3 { font-size: 1.05rem; margin: 0 0 6px; }
+  p { margin: 0 0 10px; }
+  a { color: var(--blue); }
+  code { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: .9em; }
+  .notice { background: var(--panel); border-left: 4px solid var(--blue); padding: 10px 14px; margin: 12px 0; }
+  .notice p { margin: 4px 0; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 760px) { .cards { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; }
+  .card p { flex: 1; }
+  .btn { display: inline-block; align-self: flex-start; padding: 8px 14px; font-size: .95rem; border-radius: 6px; border: 1px solid var(--blue); background: var(--blue); color: #fff; text-decoration: none; }
+  .btn.secondary { background: #fff; color: var(--blue); }
+  .btn:focus-visible, a:focus-visible { outline: 3px solid var(--hl); outline-offset: 1px; }
+  ul.points { list-style: none; padding: 0; margin: 0; }
+  ul.points li { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  footer { margin: 28px auto 24px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>IEC 61850 GOOSE and MMS on QNX 8.0</h1>
+  <div class="notice">
+    <p>This project ports the open-source libiec61850 library to QNX 8.0 and runs a protection relay and circuit
+      breaker demo on two QNX guests in QEMU.</p>
+    <p>IEC 61850 is the standard that substations use to protect their equipment: a relay sees a fault, sends a GOOSE
+      trip message over Ethernet, and the breaker opens. I built the demo so that QNX's own tools keep raw Ethernet
+      access inside one small, supervised program.</p>
+  </div>
+</header>
+
+<main>
+  <h2>See it working</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>Web demo</h3>
+      <p>Choose a scenario, such as a fault, a replayed trip, a forged trip or a hung guard, and step through what
+        the two QNX guests did. Every step quotes a line from the evidence files.</p>
+      <a class="btn" href="demo/">Open the web demo</a>
+    </div>
+    <div class="card">
+      <h3>Codelab</h3>
+      <p>Build a small guard for raw Ethernet on QNX 8.0, step by step, with a resource manager and a security
+        policy. Every command and its expected output is on the page.</p>
+      <a class="btn" href="codelab/">Open the codelab</a>
+    </div>
+    <div class="card">
+      <h3>Two-minute check</h3>
+      <p>Clone the repository and decode the captured GOOSE trip with tshark. You see the relay's trip frame as it
+        crossed the network between the two guests. No QNX licence is needed.</p>
+      <a class="btn" href="https://github.com/ayaanabbasraza5/qnx-iec61850#verify-in-two-minutes">Open the quick check</a>
+    </div>
+  </div>
+
+  <h2>Highlights</h2>
+  <ul class="points">
+    <li><strong>The QNX port.</strong> libiec61850 v1.6.2.1 builds for QNX 8.0 x86_64 and aarch64le with eight
+      patches, and its self-test passes 25 of 25 on both.
+      <a href="https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/patches/README.md">The patches</a></li>
+    <li><strong>Two upstream bugs found and fixed.</strong> Patch 0007 corrects the VLAN priority decoding in the
+      GOOSE receiver. Patch 0008 stops a one-byte read past the end of a frame, found by fuzzing.
+      <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#bugs-found-in-the-library">Both bugs</a></li>
+    <li><strong>Security.</strong> Of the demo's programs, only <code>goose_guard</code>, a QNX resource manager, may
+      open raw Ethernet, and a QNX security policy enforces it. The guard adds replay protection and optional GOOSE
+      authentication that follows the idea of IEC 62351-6.
+      <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#security">Security features</a></li>
+    <li><strong>Tests and fuzzing.</strong> The last two full runs passed 27 of 27 and 28 of 28 steps. Five fuzz
+      targets run under ASan and UBSan, and a 2-hour soak test passed 120 of 120 trip cycles.
+      <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#evidence">The results</a></li>
+    <li><strong>Evidence for every result.</strong> Each result in the README points to a file in
+      <code>evidence/</code>, including the network captures.
+      <a href="https://github.com/ayaanabbasraza5/qnx-iec61850/tree/main/evidence">The evidence files</a></li>
+  </ul>
+
+  <h2>Documents</h2>
+  <div class="links">
+    <a class="btn secondary" href="THREAT_MODEL.html">Threat model</a>
+    <a class="btn secondary" href="GOOSE_AUTH.html">GOOSE message authentication</a>
+    <a class="btn secondary" href="DECISIONS.html">Decision log</a>
+    <a class="btn secondary" href="https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/SECURITY.md">Security policy</a>
+    <a class="btn secondary" href="https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+  </div>
+
+  <h2>Source</h2>
+  <p>Code, evidence files and build instructions:
+    <a href="https://github.com/ayaanabbasraza5/qnx-iec61850">github.com/ayaanabbasraza5/qnx-iec61850</a>.</p>
+</main>
+
+<footer>
+  <p>IEC 61850 GOOSE and MMS on QNX 8.0. No tracking, no external libraries, no server.</p>
+</footer>
+</body>
+</html>

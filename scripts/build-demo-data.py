@@ -54,7 +54,7 @@ SCENARIOS = [
         "intro": "An attacker on the GOOSE network captures the trip frame and sends it again later, "
                  "after the trip has been cleared. The library on its own accepted it.",
         "steps": [
-            ("host", "Before our fix: the replayed frame (stNum 2, the breaker had seen 3) opened the breaker.",
+            ("host", "Before the fix: the replayed frame (stNum 2, the breaker had seen 3) opened the breaker.",
              "evidence/replay-before.txt", "replayed trip frame (stNum 2 < 3) OPENED the breaker", "open"),
             ("host", "Now: the breaker is closed and has seen stNum 3. The same frame is sent again.",
              "evidence/replay-after.txt", "breaker has seen stNum 3", "closed"),
@@ -215,13 +215,30 @@ SCENARIOS = [
 
 
 def find_line(path, needle, cache={}):
+    """The quoted line, and the column names if it is a row of a tshark table."""
     if path not in cache:
         with open(os.path.join(ROOT, path), encoding="utf-8") as f:
             cache[path] = f.read().splitlines()
-    for line in cache[path]:
+    lines = cache[path]
+    for i, line in enumerate(lines):
         if needle in line:
-            return " ".join(line.split())   # tabs and column padding become single spaces
+            return " ".join(line.split()), columns(lines, i)   # tabs and padding become single spaces
     raise SystemExit(f"build-demo-data: '{needle}' not found in {path}")
+
+
+def columns(lines, i):
+    """Column names for a tab-separated row of bare values: the nearest line
+    above it that starts with "frame.number" and has the same number of
+    tab-separated fields. None for any other line, so labels are shown only
+    where the evidence file itself names the columns."""
+    row = lines[i].split("\t")
+    if len(row) < 2 or not row[0].isdigit():
+        return None
+    for head in reversed(lines[:i]):
+        cols = head.split("\t")
+        if cols[0] == "frame.number":
+            return cols if len(cols) == len(row) else None
+    return None
 
 
 def sha256(path):
@@ -241,7 +258,10 @@ def build():
         steps = []
         for actor, text, path, needle, breaker in sc["steps"]:
             files.add(path)
-            step = {"actor": actor, "text": text, "file": path, "line": find_line(path, needle)}
+            line, cols = find_line(path, needle)
+            step = {"actor": actor, "text": text, "file": path, "line": line}
+            if cols:
+                step["cols"] = cols
             if breaker:
                 step["breaker"] = breaker
             steps.append(step)

@@ -45,6 +45,7 @@
   ol.steps li.current { border-color: #b7791f; box-shadow: 0 0 0 2px #fbe3a1; }
   .who { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .quote { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: .82rem; background: var(--panel); border-radius: 4px; padding: 6px 8px; margin: 6px 0 4px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .cols { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: .72rem; color: var(--muted); margin: 6px 0 -2px; overflow-wrap: anywhere; }
   .src { font-size: .82rem; }
   footer { margin: 28px auto 24px; color: var(--muted); font-size: .85rem; }
   .err { color: var(--open); }
@@ -54,11 +55,11 @@
 <header>
   <h1>IEC 61850 GOOSE on QNX 8.0: demo</h1>
   <div class="notice">
-    <p>This page replays our test runs on QNX 8.0 in QEMU. It does not run QNX. To run the tests yourself, see the
+    <p>Step through recorded test runs of the relay and breaker on two QNX 8.0 guests in QEMU. Every step quotes a
+      line from the project's evidence files. To run the tests yourself, see the
       <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#readme">README</a>.</p>
     <p class="disclaimer">Demonstration project, not certified for use in a real substation or any safety-related system.</p>
-    <p>Each step quotes one line from a file in the repository's <code>evidence/</code> folder. The page shows the
-      order of events only. The playback pace is fixed by this page and says nothing about real timing.</p>
+    <p>The page shows the order of events only. Playback speed is set by this page, not by the real system.</p>
   </div>
 </header>
 
@@ -83,7 +84,7 @@
 
         <g class="box" id="b-slm"><rect x="348" y="34" width="130" height="40" rx="5"/><text x="358" y="52">slm</text><text class="sub" x="358" y="67">starts, restarts</text></g>
         <g class="box" id="b-smon"><rect x="492" y="34" width="132" height="40" rx="5"/><text x="502" y="52">server-monitor</text><text class="sub" x="502" y="67">kills a hung guard</text></g>
-        <g class="box" id="b-breaker"><rect x="348" y="86" width="276" height="44" rx="5"/><text x="358" y="104">breaker</text><text class="sub" x="358" y="120">position: <tspan class="breaker-state" id="bpos">not shown</tspan></text></g>
+        <g class="box" id="b-breaker"><rect x="348" y="86" width="276" height="44" rx="5"/><text x="358" y="104">breaker</text><text class="sub" x="358" y="120">position: <tspan class="breaker-state" id="bpos">-</tspan></text></g>
         <g class="box guard" id="b-guardB"><rect x="348" y="150" width="276" height="54" rx="5"/><text x="358" y="170">goose_guard</text><text class="sub" x="358" y="186">serves /dev/goose, opens /dev/bpf</text></g>
 
         <line x1="154" y1="130" x2="154" y2="150" stroke="#1f3b73" stroke-width="2"/>
@@ -147,13 +148,14 @@
     list.textContent = "";
     var boxes = document.querySelectorAll(".box");
     for (var i = 0; i < boxes.length; i++) boxes[i].classList.remove("active");
-    var pos = "not shown";
+    var pos = "-";
     for (var n = 0; n < shown; n++) {
       var st = sc.steps[n];
       if (st.breaker) pos = st.breaker;
       var li = el("li", n === shown - 1 ? "current" : "");
       li.appendChild(el("div", "who", NAMES[st.actor] || st.actor));
       li.appendChild(el("div", "", st.text));
+      if (st.cols) li.appendChild(el("div", "cols", "Columns: " + st.cols.join(" | ")));
       li.appendChild(el("div", "quote", st.line));
       var src = el("div", "src", "Evidence: ");
       var a = el("a", "", st.file);
