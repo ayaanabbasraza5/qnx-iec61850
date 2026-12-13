@@ -2,17 +2,16 @@
 
 Demonstration project, not certified for use in a real substation or any safety-related system.
 
-This repository is a port and a demo. It has no security support process: no supported
-versions and no response times. The threat model in `docs/THREAT_MODEL.md` lists what the
-design stops and what is still open.
+This is a demonstration project without a formal support process. The threat model in
+`docs/THREAT_MODEL.md` lists what the design stops and what is still open.
 
 Known gaps:
-- GOOSE authentication is optional. It is on by default in the production images and off by
-  default on the development image. With it off, a forged frame with higher counters is
+- GOOSE authentication is optional. It is on by default in the hardened images (called prod
+  in the scripts) and off by default on the development image. With it off, a forged frame with higher counters is
   accepted (`evidence/auth-test.txt`). With it on, both guards share one pre-shared key and
   there is no key rotation.
 - MMS runs without TLS (no IEC 62351-4): the ACSE password crosses the network in clear text.
-- The development image allows root login over ssh with a key. The production images have no
+- The development image allows root login over ssh with a key. The hardened images have no
   login.
 
 ## Reporting a problem

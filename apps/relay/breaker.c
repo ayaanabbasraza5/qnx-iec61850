@@ -22,10 +22,12 @@
  *                                               reference or member mismatch
  *     QNXBreakerB/LGOS1.SimSt.stVal       [ST]  true if the last message had the simulation flag
  *     QNXBreakerB/LGOS1.ConfRevNum.stVal  [ST]  confRev of the last message received (configured: 1)
- *     QNXBreakerB/LGOS1.LastStNum.stVal   [ST]  stNum of the last valid message (my name)
- *     QNXBreakerB/LGOS1.AlmCnt.stVal      [ST]  number of lost-message alarms (my name)
- *   NdsCom, SimSt and ConfRevNum are LGOS names that I
- *   could not check against the text of IEC 61850-7-4.
+ *     QNXBreakerB/LGOS1.LastStNum.stVal   [ST]  stNum of the last valid message
+ *                                               (project-specific name, not from IEC 61850-7-4)
+ *     QNXBreakerB/LGOS1.AlmCnt.stVal      [ST]  number of lost-message alarms
+ *                                               (project-specific name, not from IEC 61850-7-4)
+ *   NdsCom, SimSt and ConfRevNum are LGOS names; the text of IEC 61850-7-4
+ *   was not available, so they were not checked against it.
  * - GOOSE input checks (each refuses the message and logs it): confRev not 1,
  *   data set reference not QNXRelayA/LLN0$dsTrip, simulation flag set while
  *   the breaker is not in test mode (-T), ndsCom set (also raises the alarm

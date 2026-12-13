@@ -1,3 +1,5 @@
+[Project page](https://ayaanabbasraza5.github.io/qnx-iec61850/) | [Source on GitHub](https://github.com/ayaanabbasraza5/qnx-iec61850)
+
 # GOOSE message authentication in goose_guard
 
 This document describes the optional GOOSE message authentication that
@@ -29,7 +31,7 @@ are in section 7.
   is already in the images.
 - tshark 4.6.9 still decodes the GOOSE PDU of a signed frame completely and
   shows the extension as a trailer (section 4).
-- The production images are built with authentication on; the development
+- The hardened images (called prod in the scripts) are built with authentication on; the development
   image and its tests have it off unless `GOOSE_AUTH=1` (section 5.8).
 
 ## 1. Frame layout
@@ -74,33 +76,36 @@ back to 0 (high byte kept), Reserved2 set back to 0. For a frame the library
 built this is the frame the relay wrote, except the source MAC, which the guard
 always sets.
 
-### 1.3 What was verified, and what is my own choice
+### 1.3 Where each item comes from
 
-I have not read IEC 62351-6 or IEC 61850-8-1; both are sold, not public.
-"Public source" below means papers, open code and the Wireshark source (1.4).
-"Checked here" means I ran a tool or read the pinned library source.
+The layout follows public sources: papers, open code and the Wireshark
+dissector (1.4). The texts of IEC 62351-6 and IEC 61850-8-1 were not
+available, so each row says where an item comes from and whether it was
+checked here. "Source" names the public sources, "Checked here" means a tool
+was run or the pinned library source was read, and "Project choice" marks a
+decision of this project where the sources give no answer or disagree.
 
-| Item | Status |
+| Item | Source, check or choice |
 |---|---|
-| Reserved1 and Reserved2 are two 16-bit fields after Length; the top bit of Reserved1 is the simulation bit | Public source [A], [W]. Checked here: tshark 4.6.9 has `goose.reserve1`, `goose.reserve1.s_bit`, `goose.reserve2` and warns when the bit and the PDU's simulation flag differ (`evidence/goose-auth-tshark.txt`, frame 5) |
-| The second byte of Reserved1 is the length of the extension in bytes; 0 means no extension | Public source [A], [D]. In [A]'s capture the value (56) is the length of the whole extension, wrappers included |
-| Reserved2 is a 16-bit CRC over the first 8 bytes of the EtherType PDU (EtherType, APPID, Length, Reserved1) | Public source [B], [C]. [A] words it differently ("first 8 bytes of the Extension field"), but its own two captures do not fit that wording |
-| The CRC is "as per ISO/IEC 13239" | Public source [C], name only |
-| The CRC parameters: polynomial 0x1021 reflected, initial value 0xFFFF, final XOR 0xFFFF, stored high byte first (the X.25 frame check sequence; check value 0x906E for "123456789") | My own reading of that name. No public source gives the parameters or a usable test vector: the two CRC values in [A]'s captures match none of the common CRC-16 variants, and the open implementation [C-code] sends zero |
-| The extension sits directly after the APDU | Public source [A] (capture), [C-code] |
-| `Length` does not count the extension | Public sources disagree: [A]'s capture does not count it, [C-code] counts it. The standard's rule was not found. My choice, for two reasons checked here: tshark decodes this variant with no message (section 4; its source [W] cuts the frame at `Length`), and libiec61850 ignores bytes after `Length` |
-| The extension is a SEQUENCE (`30`) holding `a4` with version, TimeOfCurrentKey, TimeToNextKey, an optional initialisation vector (GMAC only), KeyID and the MAC value, in that order | Public source [A] (capture) and [C-code] agree on the two wrappers and the order |
-| The inner tag numbers `80` version, `81` TimeOfCurrentKey, `82` TimeToNextKey, `84` KeyID, `85` MAC value | From [A]'s capture only. [C-code] uses other numbers (`8b` to `8f`). Not checked against the standard; the numbers used here are the project's choice |
-| Field values: version 1; TimeOfCurrentKey 0 in 4 bytes; TimeToNextKey 0 in 1 byte; KeyID 1 in 4 bytes | Sizes as in [A]'s capture. The values are my own: there is no key server, so the key times mean nothing here and there is only one key |
-| HMAC-SHA256 with a 32-byte value | Public source [B] lists HMAC-SHA256-80, -128, -256 and AES-GMAC-64, -128 for IEC 61850-90-5, and [A] says these were proposed for GOOSE. [A]'s capture carries a 32-byte value. Which of them IEC 62351-6:2020 requires was not found. No algorithm number is on the wire in either public implementation, so the guard sends none |
-| MAC input starts at the EtherType and leaves out the MAC addresses, the 802.1Q tag and the MAC value | Public source [C], [C-code], [D] ([B] says the same of the older signature) |
-| MAC input ends after the tag and length bytes of the MAC value, and Reserved2 already holds the CRC | My own choice. [C-code] stops one field earlier (after the KeyID) and has Reserved2 at zero; [A]'s pseudo-code signs the APDU only |
-| One pre-shared key from a file | My own choice; the public implementations [A], [C], [E] do the same. The standard expects a key server (group keys through GDOI, IEC 62351-9) [B] |
-| Wireshark does not decode a layer-2 GOOSE security extension in any 4.x version looked at | Public source [W]; checked here with tshark 4.6.9 |
+| Reserved1 and Reserved2 are two 16-bit fields after Length; the top bit of Reserved1 is the simulation bit | Source: [A], [W]. Checked here: tshark 4.6.9 has `goose.reserve1`, `goose.reserve1.s_bit`, `goose.reserve2` and warns when the bit and the PDU's simulation flag differ ([`evidence/goose-auth-tshark.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/goose-auth-tshark.txt), frame 5) |
+| The second byte of Reserved1 is the length of the extension in bytes; 0 means no extension | Source: [A], [D]. In [A]'s capture the value (56) is the length of the whole extension, wrappers included |
+| Reserved2 is a 16-bit CRC over the first 8 bytes of the EtherType PDU (EtherType, APPID, Length, Reserved1) | Source: [B], [C]. [A] words it differently ("first 8 bytes of the Extension field"), but its own two captures do not fit that wording |
+| The CRC is "as per ISO/IEC 13239" | Source: [C], name only |
+| The CRC parameters: polynomial 0x1021 reflected, initial value 0xFFFF, final XOR 0xFFFF, stored high byte first (the X.25 frame check sequence; check value 0x906E for "123456789") | Project choice: one reading of that name. No public source gives the parameters or a usable test vector: the two CRC values in [A]'s captures match none of the common CRC-16 variants, and the open implementation [C-code] sends zero |
+| The extension sits directly after the APDU | Source: [A] (capture), [C-code] |
+| `Length` does not count the extension | Source: the sources disagree; [A]'s capture does not count it, [C-code] counts it. The standard's rule was not found. Project choice, for two reasons checked here: tshark decodes this variant with no message (section 4; its source [W] cuts the frame at `Length`), and libiec61850 ignores bytes after `Length` |
+| The extension is a SEQUENCE (`30`) holding `a4` with version, TimeOfCurrentKey, TimeToNextKey, an optional initialisation vector (GMAC only), KeyID and the MAC value, in that order | Source: [A] (capture) and [C-code] agree on the two wrappers and the order |
+| The inner tag numbers `80` version, `81` TimeOfCurrentKey, `82` TimeToNextKey, `84` KeyID, `85` MAC value | Source: [A]'s capture only. [C-code] uses other numbers (`8b` to `8f`). Project choice: the numbers of [A] |
+| Field values: version 1; TimeOfCurrentKey 0 in 4 bytes; TimeToNextKey 0 in 1 byte; KeyID 1 in 4 bytes | Source: sizes as in [A]'s capture. Project choice: the values, because there is no key server, so the key times mean nothing here and there is only one key |
+| HMAC-SHA256 with a 32-byte value | Source: [B] lists HMAC-SHA256-80, -128, -256 and AES-GMAC-64, -128 for IEC 61850-90-5, and [A] says these were proposed for GOOSE. [A]'s capture carries a 32-byte value. Which of them IEC 62351-6:2020 requires was not found. Project choice: the full 32-byte value. No algorithm number is on the wire in either public implementation, so the guard sends none |
+| MAC input starts at the EtherType and leaves out the MAC addresses, the 802.1Q tag and the MAC value | Source: [C], [C-code], [D] ([B] says the same of the older signature) |
+| MAC input ends after the tag and length bytes of the MAC value, and Reserved2 already holds the CRC | Project choice. [C-code] stops one field earlier (after the KeyID) and has Reserved2 at zero; [A]'s pseudo-code signs the APDU only |
+| One pre-shared key from a file | Project choice; the public implementations [A], [C], [E] do the same. The standard expects a key server (group keys through GDOI, IEC 62351-9) [B] |
+| Wireshark does not decode a layer-2 GOOSE security extension in any 4.x version looked at | Source: [W]. Checked here: tshark 4.6.9 |
 
-Because the tag numbers, the CRC parameters and the exact MAC input are not
-confirmed, a frame from this implementation must be expected to fail against a
-device that implements the standard, and the other way round.
+The tag numbers, the CRC parameters and the exact MAC input are not
+confirmed, so interoperability with a device that implements the standard is
+not expected in either direction.
 
 ### 1.4 Public sources
 
@@ -114,7 +119,7 @@ Read on 2026-12-12. None of them is the standard's own text.
   draft). https://vuir.vu.edu.au/41538/1/Taha_trans_jour.pdf
 - [C] Makrakis: arXiv 2612.06511 (cites IEC 62351-6:2020).
   https://arxiv.org/html/2612.06511
-- [C-code] The libiec61850 fork that belongs to [C], `goose_publisher.c`.
+- [C-code] A modified copy of libiec61850 that belongs to [C], `goose_publisher.c`.
   https://github.com/georgemakrakis/GOOSE_Security
 - [D] Elbez and others, KIT.
   https://publikationen.bibliothek.kit.edu/1000120400/79716470
@@ -145,7 +150,7 @@ Read on 2026-12-12. None of them is the standard's own text.
   MAC (the guard replaces it), the 802.1Q tag (a switch may add, remove or
   rewrite it), padding after the extension. Because Reserved1 is signed, a
   frame whose simulation bit was flipped is refused even when the CRC is
-  recomputed (`tests/test_goose_auth.c`, `scripts/auth-test.sh`).
+  recomputed ([`tests/test_goose_auth.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/tests/test_goose_auth.c), [`scripts/auth-test.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/auth-test.sh)).
 - **Comparison.** `CRYPTO_memcmp()` from libcrypto over all 32 bytes. No
   early exit, no log line that says which byte differed.
 - **Receive order.** With `-k` the guard checks, in this order:
@@ -164,7 +169,7 @@ Read on 2026-12-12. None of them is the standard's own text.
   come before the rate limit. The replay state (per APPID: stNum, sqNum, t)
   and the APPID table are only touched by frames that passed the HMAC, so a
   forged frame without the key can no longer move the state forward and lock
-  out the real relay (the gap shown in `evidence/replay-after.txt` without
+  out the real relay (the gap shown in [`evidence/replay-after.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/replay-after.txt) without
   authentication).
 - **What the replay check still does.** A captured signed frame has a valid
   MAC for ever, because the key does not change. Sent again it passes the MAC
@@ -178,7 +183,7 @@ Read on 2026-12-12. None of them is the standard's own text.
   it was itself restarting. There is no time window on t, because t is the
   time of the last state change and does not move during heartbeats. The
   rule is the plain C function `goose_replay_is_new()` in `goose_hdr.c`
-  (17 cases in `tests/test_goose_hdr.c`). Without `-k` the guard keeps the
+  (17 cases in [`tests/test_goose_hdr.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/tests/test_goose_hdr.c)). Without `-k` the guard keeps the
   rule it always had: a frame must move forward (higher stNum, or the same
   stNum and a higher sqNum), with the publisher-restart exception (stNum 1,
   sqNum 0, newer t).
@@ -202,21 +207,21 @@ Read on 2026-12-12. None of them is the standard's own text.
   deprecated in 3.0, unlike the `HMAC_CTX` calls), `EVP_sha256()`,
   `CRYPTO_memcmp()`, `OPENSSL_cleanse()`. Nothing else from OpenSSL.
 - **Already in the images.** `libcrypto.so.3` is in the IFS (`proc/boot`) of
-  the development image and both production images (sshd and others use it),
+  the development image and both hardened images (sshd and others use it),
   so no file is added to an image.
 - **Licence.** OpenSSL 3.x is under the Apache License 2.0 (stated in the
   SDP's own `openssl/hmac.h` and `opensslv.h` headers). The FSF lists Apache
   2.0 as compatible with GPLv3 (not with GPLv2), so a GPLv3 program may link
   to it. No OpenSSL source and no SDP file is copied into the repository; the
   guard links dynamically to the library that is on the target. Recorded in
-  `THIRD_PARTY_NOTICES.md` (name, version, licence, "linked from the QNX SDP,
+  [`THIRD_PARTY_NOTICES.md`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/THIRD_PARTY_NOTICES.md) (name, version, licence, "linked from the QNX SDP,
   not distributed by this repository").
-- **Checked on the target** (`evidence/goose-auth-libcrypto.txt`): a small test
+- **Checked on the target** ([`evidence/goose-auth-libcrypto.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/goose-auth-libcrypto.txt)): a small test
   program linked to the SDP libcrypto ran on the development image under the
   guard's type and uid (`goose_guard_t`, 1101:1100) with the security policy
   unchanged. `HMAC()` gave the RFC 4231 answer and no security-policy denial
   was logged. No new ability is needed for libcrypto.
-- **Host builds.** The unit tests (`scripts/host-tests.sh`) run on the Linux
+- **Host builds.** The unit tests ([`scripts/host-tests.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/host-tests.sh)) run on the Linux
   host and link to the system's `libcrypto.so.3` (`-l:libcrypto.so.3`). A host
   can have that runtime library without the OpenSSL headers, so
   `goose_mac_openssl.c` tests `__has_include(<openssl/hmac.h>)` and, when the
@@ -227,9 +232,9 @@ Read on 2026-12-12. None of them is the standard's own text.
 
 ## 4. tshark
 
-Tool: `scripts/inject/goose_auth_sample.py` builds seven frames by hand on the
-host and writes `evidence/goose-auth-sample.pcap`; it sends nothing. Result:
-`evidence/goose-auth-tshark.txt` (tshark 4.6.9).
+Tool: [`scripts/inject/goose_auth_sample.py`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/inject/goose_auth_sample.py) builds seven frames by hand on the
+host and writes [`evidence/goose-auth-sample.pcap`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/goose-auth-sample.pcap); it sends nothing. Result:
+[`evidence/goose-auth-tshark.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/goose-auth-tshark.txt) (tshark 4.6.9).
 
 | Frame | Layout | tshark 4.6.9 |
 |---|---|---|
@@ -258,12 +263,12 @@ Two points on reading captures:
 
 ### 5.1 Frame functions
 
-`apps/goose-guard/goose_mac.h`, `goose_mac_openssl.c`: `goose_mac()`
+[`apps/goose-guard/goose_mac.h`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/apps/goose-guard/goose_mac.h), `goose_mac_openssl.c`: `goose_mac()`
 (HMAC-SHA256 with a 32-byte key), `goose_mac_equal()` (CRYPTO_memcmp),
 `goose_mac_selftest()` (RFC 4231 test case 2) and `goose_mac_wipe()`
 (OPENSSL_cleanse). Header fallback as in section 3.
 
-`apps/goose-guard/goose_auth.h`, `goose_auth.c` (plain C, no QNX calls, built
+[`apps/goose-guard/goose_auth.h`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/apps/goose-guard/goose_auth.h), `goose_auth.c` (plain C, no QNX calls, built
 on the host too, like `goose_hdr.c`):
 
 - `goose_auth_seal()` adds the extension to a plain frame. Bytes after the
@@ -282,8 +287,8 @@ on the host too, like `goose_hdr.c`):
   any result other than OK the frame is left as it was.
 - `goose_auth_key_id()` gives the 4-byte key id of section 2.
 
-`scripts/inject/goose_auth_sample.py` (`seal`, `verify`, `crc16`) is the
-reference in Python; `tests/test_goose_auth.c` checks that the C code gives
+[`scripts/inject/goose_auth_sample.py`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/inject/goose_auth_sample.py) (`seal`, `verify`, `crc16`) is the
+reference in Python; [`tests/test_goose_auth.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/tests/test_goose_auth.c) checks that the C code gives
 the same bytes.
 
 ### 5.2 Counters
@@ -320,7 +325,7 @@ is 1462 bytes.
 
 - 32 random bytes, raw, made at test or build time in
   `$QNX_WORK/goose-auth/goose.key` (umask 077). Never in the repository,
-  never printed, never in evidence; `.gitignore` lists `*.key`.
+  never printed, never in evidence; [`.gitignore`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/.gitignore) lists `*.key`.
 - On a guest: `/data/demo/goose.key`, owner uid 1101 (the guard), group 0,
   mode 400. Not group 1100: the relay and breaker are in that group.
 - Loading: `open(O_RDONLY | O_NOFOLLOW)`, then `fstat`: a regular file, owner
@@ -348,10 +353,10 @@ is 1462 bytes.
   guard logs one warning and keeps the state in the process. No security
   policy change was needed.
 - **State file (`-s`).** stNum, sqNum and t per APPID in a 620-byte file
-  (`goose_state.c`, host test `tests/test_goose_state.c`): magic, version,
+  (`goose_state.c`, host test [`tests/test_goose_state.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/tests/test_goose_state.c)): magic, version,
   count, 32 fixed entries, then an HMAC-SHA256 with the guard's key over the
   rest. Default path `/data/demo/guard/replay.state`, in a directory owned by
-  uid 1101 with mode 700 (`install_apps` and `scripts/build-image.sh` make it).
+  uid 1101 with mode 700 (`install_apps` and [`scripts/build-image.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/build-image.sh) make it).
   - Saved only when stNum or t of an APPID changes (not on heartbeats), by a
     writer thread at priority 10: temporary file, fsync, rename. The receive
     path only copies the table under a mutex and does no file I/O.
@@ -372,18 +377,18 @@ is 1462 bytes.
 ### 5.6 Security policy
 
 - No new ability and no new type. On the development image
-  (`evidence/goose-auth-libcrypto.txt`) `goose_guard_t` with uid 1101 loads
+  ([`evidence/goose-auth-libcrypto.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/goose-auth-libcrypto.txt)) `goose_guard_t` with uid 1101 loads
   libcrypto and reads the key; uid 1102 (`relay_t`) and uid 1103
-  (`breaker_t`) get "Permission denied" on the key file. The production
+  (`breaker_t`) get "Permission denied" on the key file. The hardened
   images start the guard with `-k` under slm at boot with the same policy.
 - The key, the shared memory object and the state file are protected by owner
   and mode. The QNX security policy has no rule that limits one file on a
   file system to one type: `relay_t` and `breaker_t` also hold
   `channel_connect:devb_t` (they write log files there).
 - The root login of the development image can read the key (root passes the
-  file mode). The production images have no login.
+  file mode). The hardened images have no login.
 
-### 5.7 Injector (`scripts/inject/goose_inject.py`)
+### 5.7 Injector ([`scripts/inject/goose_inject.py`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/inject/goose_inject.py))
 
 Limited to the project's own QEMU socket network. `--key KEYFILE` seals every frame a
 command builds. Commands for the authentication test: `auth-tamper` (one APDU
@@ -395,23 +400,23 @@ byte changed after sealing), `auth-badcrc` (Reserved2 changed), `auth-short`
 
 ### 5.8 Build and mode switch
 
-- `apps/CMakeLists.txt`: `goose_guard` links `crypto` (QNX x86_64 and
+- [`apps/CMakeLists.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/apps/CMakeLists.txt): `goose_guard` links `crypto` (QNX x86_64 and
   aarch64le). The guard binary needs `libcrypto.so.3` to load even without
   `-k`; it is in the IFS of all three images.
-- `GOOSE_AUTH=1` in `scripts/lib-guests.sh` adds `-k /data/demo/goose.key -A
+- `GOOSE_AUTH=1` in [`scripts/lib-guests.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/lib-guests.sh) adds `-k /data/demo/goose.key -A
   0x3001:01:0c:cd:01:00:30` (and `-s`) to the guard's arguments, also in any
   `slm-a.xml` or `slm-b.xml` being copied, and installs the key. The test
-  scripts, `scripts/test-all.sh` and `scripts/demo.sh` take the same switch;
-  `scripts/auth-test.sh` always runs both modes itself.
-- Production images (`scripts/build-image.sh prod-a|prod-b`,
-  `scripts/prod-test.sh`) are built with authentication on by default;
+  scripts, [`scripts/test-all.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/test-all.sh) and [`scripts/demo.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/demo.sh) take the same switch;
+  [`scripts/auth-test.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/auth-test.sh) always runs both modes itself.
+- Hardened images (`scripts/build-image.sh prod-a|prod-b`,
+  [`scripts/prod-test.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/prod-test.sh)) are built with authentication on by default;
   `GOOSE_AUTH=0` builds them without it. The development image never holds
   the key, and its tests run without authentication unless `GOOSE_AUTH=1`.
-- `scripts/test-all.sh` with `GOOSE_AUTH=1` writes its evidence to
-  `evidence/auth-on/`, so `evidence/` stays the run with authentication off.
+- [`scripts/test-all.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/test-all.sh) with `GOOSE_AUTH=1` writes its evidence to
+  [`evidence/auth-on/`](https://github.com/ayaanabbasraza5/qnx-iec61850/tree/main/evidence/auth-on), so [`evidence/`](https://github.com/ayaanabbasraza5/qnx-iec61850/tree/main/evidence) stays the run with authentication off.
 - Images built with `GOOSE_AUTH=0` have the same build files and IFS file
   list as images built before authentication was added
-  (`evidence/goose-auth-off-compare.txt`).
+  ([`evidence/goose-auth-off-compare.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/goose-auth-off-compare.txt)).
 
 ## 6. Tests
 
@@ -419,25 +424,25 @@ The tests print no measured times; every result is pass or fail.
 
 ### 6.1 Host unit tests
 
-`scripts/host-tests.sh` (gcc and clang, ASan and UBSan; also in CI):
+[`scripts/host-tests.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/host-tests.sh) (gcc and clang, ASan and UBSan; also in CI):
 
-- `tests/test_goose_auth.c`: the RFC 4231 self-test; CRC check value 0x906E;
+- [`tests/test_goose_auth.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/tests/test_goose_auth.c): the RFC 4231 self-test; CRC check value 0x906E;
   seal then open returns the plain frame; each result code reached; a tagged
   and an untagged frame; the largest frame that still fits and one byte more;
   every single-bit change of a sealed frame from the EtherType to its end is
   refused; the simulation bit flipped (the CRC catches it) and flipped with
   the CRC recomputed (BAD_MAC); and the same sealed bytes as the Python
   reference for a random key.
-- `tests/test_goose_hdr.c`: 17 cases of the replay rule `goose_replay_is_new()`
+- [`tests/test_goose_hdr.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/tests/test_goose_hdr.c): 17 cases of the replay rule `goose_replay_is_new()`
   with and without authentication.
-- `tests/test_goose_state.c`: the state file format (620 bytes, header,
+- [`tests/test_goose_state.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/tests/test_goose_state.c): the state file format (620 bytes, header,
   entries), encoding and decoding of 0 to 32 entries, another key, a file one
   byte short or long, and every single-bit change of the file refused.
 
-### 6.2 `scripts/auth-test.sh` (development image, both guests)
+### 6.2 [`scripts/auth-test.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/auth-test.sh) (development image, both guests)
 
-Evidence: `evidence/auth-test.txt` (90 of 90), `evidence/auth-test.pcap`
-(guest B's NIC), `evidence/auth-test-tshark.txt`. Counters are read with
+Evidence: [`evidence/auth-test.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/auth-test.txt) (90 of 90), [`evidence/auth-test.pcap`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/auth-test.pcap)
+(guest B's NIC), [`evidence/auth-test-tshark.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/auth-test-tshark.txt). Counters are read with
 `net_probe -s` and `goose_top` on guest B.
 
 Part 1, authentication off:
@@ -491,25 +496,25 @@ tshark decodes every GOOSE PDU with no malformed mark and no expert message.
 The trailer count runs with tshark's PRP decoder off, because its trailer
 heuristic can take the random last bytes of a MAC value for a PRP trailer.
 
-### 6.3 Production images
+### 6.3 Hardened images
 
-`scripts/prod-test.sh` (authentication on by default), from outside the
-guests only: 33 of 33 (`evidence/prod-test.txt`). Both consoles show the same
+[`scripts/prod-test.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/prod-test.sh) (authentication on by default), from outside the
+guests only: 33 of 33 ([`evidence/prod-test.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/prod-test.txt)). Both consoles show the same
 key id as the host's copy; every relay frame in the capture carries the
 extension and the Python check accepts it; a forged unsigned trip does not
 open the breaker and a real trip afterwards does; after the trips guest B is
 rebooted with the same disk, and its console shows "replay state file
 /data/demo/guard/replay.state: 1 APPID(s) loaded", no failed save, the relay
-accepted and a new trip working (`evidence/prod-console-b-reboot.txt`). The
+accepted and a new trip working ([`evidence/prod-console-b-reboot.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/prod-console-b-reboot.txt)). The
 replay of an old signed trip after a reboot is tested on the development image
 only (6.2, part 3).
 
 ### 6.4 Full runs
 
 `scripts/test-all.sh 3` with authentication off: 27 of 27
-(`evidence/test-all.txt`). `GOOSE_AUTH=1 scripts/test-all.sh 3`: 28 of 28
-(`evidence/auth-on/test-all.txt`), including `scripts/auth-test.sh`, the
-production images and `scripts/demo.sh` 17 of 17. Both include the static
+([`evidence/test-all.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/test-all.txt)). `GOOSE_AUTH=1 scripts/test-all.sh 3`: 28 of 28
+([`evidence/auth-on/test-all.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/auth-on/test-all.txt)), including [`scripts/auth-test.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/auth-test.sh), the
+hardened images and [`scripts/demo.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/demo.sh) 17 of 17. Both include the static
 check, the hardening check, the secret scan and the re-decode of the
 committed captures.
 
@@ -543,7 +548,7 @@ More detail:
 - **Extension layout not confirmed.** The position after the APDU, the use
   of the two Reserved fields and the order of the fields follow public
   descriptions (1.3). The tag numbers come from one published capture, and
-  the CRC parameters and the exact MAC input are my own reading.
+  the CRC parameters and the exact MAC input are project choices.
 - **Interoperability not tested** with any other implementation, and none is
   claimed.
 - **Not covered by the MAC:** destination and source MAC and the 802.1Q tag.
@@ -574,8 +579,8 @@ More detail:
   can use up the relay's receive tokens of the rate limit.
 - **Work per frame.** Every received frame that passes the cheap checks costs
   one HMAC at the trip priority. `HMAC()` allocates inside libcrypto on each
-  call; its worst case was not examined. No times were measured (QNX licence,
-  see DECISIONS).
+  call; its worst case was not examined. No times were measured (DECISIONS,
+  section 14).
 - **Larger frames.** 56 more bytes per frame; a plain frame above 1462 bytes
   is refused with authentication on. The trip frame is far below that.
 - **No status over MMS.** The relay and breaker do not know whether
@@ -594,6 +599,6 @@ Recovery on the subscriber: stop the guard, remove
 `/dev/shmem/goose_guard.replay` and the state file
 `/data/demo/guard/replay.state`, start the guard again (slm does this when
 the guard is killed), then restart the breaker so it forgets its own state
-too. `scripts/auth-test.sh` (`reset_b`) does exactly this. To recover from an
+too. [`scripts/auth-test.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/auth-test.sh) (`reset_b`) does exactly this. To recover from an
 accepted forgery it restarts guard B and the breaker, not the relay, because
 a restarted relay whose guest clock lags the host would be refused.
