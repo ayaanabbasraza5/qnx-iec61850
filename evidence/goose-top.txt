@@ -1,4 +1,4 @@
-# 2026-12-11 goose_top on guest B (uid 1103, type breaker_t), one screen per check
+# 2026-12-13 goose_top on guest B (uid 1103, type breaker_t), one screen per check
 
 ## relay running
 goose_top: /dev/goose on vtnet1   (Demonstration only. Not for use in a real substation.)
