@@ -4,7 +4,7 @@
 #            restarts it when it dies (scripts/guest/relay-slm.xml).
 #   guest B: breaker, supervises the GOOSE stream against its TAL.
 # The relay is killed with SIGKILL $KILLS times, $SPACING s apart.
-# Pass/fail only, no measured times (licence, see docs/DECISIONS.md):
+# Pass/fail only, no measured times (docs/DECISIONS.md, section 14):
 #   slm saw each death, the relay came back each time, the breaker accepted
 #   each restarted publisher, and the breaker raised no lost-GOOSE alarm, which
 #   means each restart finished within the TAL of the last message (2000 ms).

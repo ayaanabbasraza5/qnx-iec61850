@@ -65,8 +65,8 @@ rt_log(uint8_t severity, const char* fmt, ...)
     vsnprintf(text, sizeof(text), fmt, ap);
     va_end(ap);
 
-    /* No time stamp: evidence must not carry measured times (licence, see
-     * docs/DECISIONS.md). slog2 keeps its own time stamps on the target. */
+    /* No time stamp: evidence must not carry measured times (see
+     * docs/DECISIONS.md, section 14). slog2 keeps its own time stamps on the target. */
     pthread_mutex_lock(&logLock);
     printf("%s\n", text);
     fflush(stdout);

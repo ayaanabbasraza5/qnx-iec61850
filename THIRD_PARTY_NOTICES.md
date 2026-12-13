@@ -5,7 +5,9 @@
 - Project: libiec61850, an open-source library for IEC 61850 MMS, GOOSE and SV.
 - Upstream: https://github.com/mz-automation/libiec61850
 - Copyright: Copyright 2014-2025 Michael Zillgith (as stated in the source files).
-- Licence: GNU General Public License version 3 (the COPYING file in the upstream source).
+- Licence: GNU General Public License, version 3 or (at your option) any later version
+  (GPL-3.0-or-later), as the source files state; the licence text is the COPYING file in the
+  upstream source.
 - Version used: release tag `v1.6.2.1`, commit `6e7a603c771d6124cd3cafea7ec38b7e0f2e7aaf`.
 - Source archive: `https://github.com/mz-automation/libiec61850/archive/refs/tags/v1.6.2.1.tar.gz`,
   SHA-256 `a0c970b00ccd8dd1145c2a7f5369a58ea0916cc2dbcbcbfe9ba0975e72afb514`.
@@ -13,9 +15,9 @@
 This repository does not contain the libiec61850 source. `scripts/fetch-upstream.sh`
 downloads the archive above, checks its SHA-256 (or, if the archive changes,
 clones the tag and checks the commit), and applies the patches from `patches/`.
-The patches modify libiec61850 and are distributed under GPLv3 like the library.
-The project's own code in this repository is also GPLv3 (`LICENSE`). Files without their own
-licence line are covered by `LICENSE`.
+The patches modify libiec61850 and are distributed under GPL-3.0-or-later like the library.
+The project's own code in this repository is also GPL-3.0-or-later; the licence text is in
+`LICENSE`. Files without their own licence line are covered by it.
 
 The upstream `third_party/` directory (mbedTLS, WinPcap, CMake modules) is not
 used: the build has no TLS and targets only QNX and Linux.

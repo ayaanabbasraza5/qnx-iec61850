@@ -1,5 +1,5 @@
-# Crash found by the QNX self-test before patch 0004 (cores from /data/var/dumper on the guest)
-# Cause: upstream examples pass NULL to printf("%s"). glibc prints (null); QNX libc dereferences it (SIGSEGV).
+# Undefined behaviour in two upstream example programs, fixed by patch 0004 (core files from /data/var/dumper on the guest)
+# The examples pass NULL to printf("%s"). The C standard leaves that undefined; glibc prints (null), and on QNX the programs stopped with SIGSEGV.
 
 ## server_example_basic_io
 Program terminated with signal SIGSEGV, Segmentation fault.

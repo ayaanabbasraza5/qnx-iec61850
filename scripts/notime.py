@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 # Remove measured times from evidence before it is committed.
 #
-# The QNX non-commercial licence (v7, clause 4.6(i)) forbids publishing the
-# results of any performance or functional evaluation of the QNX software
-# without BlackBerry's written approval. The evidence reports pass/fail against
-# thresholds instead, and this filter removes the clock readings that would let
-# a reader work out timings. See docs/DECISIONS.md (QNX licence).
+# The repository publishes no timing or benchmark figures. The evidence reports
+# pass/fail against configured settings instead, and this filter removes the
+# clock readings that would let a reader work out timings. See
+# docs/DECISIONS.md, section 14.
 #
 #   notime.py text  < in.txt > out.txt   strip clock times from log text
 #   notime.py pcap  in.pcap out.pcap     set frame N's capture time to N-1 s

@@ -10,7 +10,7 @@
 # Writes evidence/relay-trip.txt, evidence/goose-alarm.txt, evidence/relay-run-{relay,breaker}.txt,
 #   evidence/relay-run-slog2.txt, evidence/relay-run.pcap (vtnet1 of guest B), evidence/relay-run-tshark.txt,
 #   evidence/trip-priorities.txt (pidin thread listings on both guests while the trip is active).
-# No measured times are written (licence; scripts/notime.py strips clock times
+# No measured times are written (docs/DECISIONS.md, section 14; scripts/notime.py strips clock times
 # from the logs and sets capture times in the pcap to the frame number).
 # Exit 0 only if every check passes.
 set -euo pipefail

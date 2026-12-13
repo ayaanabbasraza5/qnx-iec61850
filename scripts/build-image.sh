@@ -32,7 +32,7 @@
 #                      removed (awk at build time; no SDP file is kept in git)
 # The dev image uses generate.custom too: system.build from a copy of the SDP
 # template with "KbdInteractiveAuthentication no" added to sshd_config.
-# --build forces a rebuild: mkqnximage does not notice a changed policy file.
+# --build makes mkqnximage rebuild the image, so a changed policy file is always used.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 KIND="${1:-dev}"; [ $# -gt 0 ] && shift

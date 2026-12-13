@@ -1,3 +1,4 @@
-# host: Linux DESKTOP-0OUSECM 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 <time> UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+# The host machine name is redacted in this copy; nothing else is changed.
+# host: Linux <host name redacted> 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 <time> UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
 # guest: uname -a
 QNX qnx-iec61850 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
