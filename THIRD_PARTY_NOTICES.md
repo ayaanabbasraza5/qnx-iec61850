@@ -43,15 +43,6 @@ images and binaries are not published (see `.gitignore` and
   source, header or library is in this repository. The library is already in
   the IFS of the QEMU images that `mkqnximage` builds.
 
-## qnx-ports recipe layout
-
-`upstream/qnx-ports/` follows the recipe layout of the qnx-ports project
-(https://github.com/qnx-ports/build-files), so that the port can be offered there. Its
-top-level `Makefile` is that project's standard recursive Makefile, and `common.mk`, the
-per-target Makefiles, the workflow file and the recipe README follow that project's templates.
-That repository has no licence file of its own (checked 2026-12-13). These files are build
-files for the port only; they are not part of the library or of the programs built here.
-
 ## Tools used, not distributed
 
 QEMU, Wireshark/tshark, clang/LLVM (libFuzzer, sanitizers), cppcheck, gitleaks
