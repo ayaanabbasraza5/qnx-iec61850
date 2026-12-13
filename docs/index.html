@@ -22,6 +22,7 @@
   code { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: .9em; }
   .notice { background: var(--panel); border-left: 4px solid var(--blue); padding: 10px 14px; margin: 12px 0; }
   .notice p { margin: 4px 0; }
+  .disclaimer { font-weight: bold; }
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   @media (max-width: 760px) { .cards { grid-template-columns: 1fr; } }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; }
@@ -46,6 +47,7 @@
       breaker demo on two QNX guests in QEMU.</p>
     <p>In an IEC 61850 substation the trip command is an Ethernet frame, and the base standard puts no signature on
       it. Any program with raw Ethernet access can forge or replay a trip.</p>
+    <p class="disclaimer">Demonstration project, not certified for use in a real substation or any safety-related system.</p>
   </div>
   <img class="arch" src="img/architecture.svg" alt="Architecture: two QNX guests; on each, goose_guard owns /dev/bpf and serves /dev/goose to the relay or the breaker, under slm and server-monitor, with the security policy enforced">
   <p class="caption">The pattern: one supervised QNX resource manager owns <code>/dev/bpf</code>, and the security policy

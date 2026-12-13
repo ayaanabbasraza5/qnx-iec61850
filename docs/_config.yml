@@ -6,3 +6,17 @@ description: IEC 61850 GOOSE and MMS on QNX 8.0 (libiec61850 port)
 # The theme prints a footer with an edit link when this value is set; these pages have none.
 github:
   license: false
+# Tab titles of the theme pages (their first line is a link bar, not a heading).
+defaults:
+  - scope:
+      path: "THREAT_MODEL.md"
+    values:
+      title: "Threat model"
+  - scope:
+      path: "GOOSE_AUTH.md"
+    values:
+      title: "GOOSE message authentication"
+  - scope:
+      path: "DECISIONS.md"
+    values:
+      title: "Decision log"
