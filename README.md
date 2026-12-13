@@ -1,9 +1,9 @@
 # IEC 61850 GOOSE and MMS on QNX 8.0
 
 This repository ports the open-source libiec61850 library (IEC 61850 GOOSE and MMS) to QNX 8.0
-and runs a protection relay and circuit breaker demo on two QNX guests in QEMU. Raw Ethernet
-access is held by one dedicated QNX resource manager, goose_guard, and the relay and the breaker
-go through it.
+and runs a protection relay and circuit breaker demo on two QNX guests in QEMU. Of the demo's
+programs only goose_guard, a dedicated QNX resource manager, may open `/dev/bpf`; the relay and
+the breaker go through it.
 
 Demonstration project, not certified for use in a real substation or any safety-related system.
 

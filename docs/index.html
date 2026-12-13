@@ -84,7 +84,7 @@
       GOOSE receiver. Patch 0008 stops a one-byte read past the end of a frame, found by fuzzing.
       <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#bugs-found-in-the-library">Both bugs</a></li>
     <li><strong>Security.</strong> Of the demo's programs, only <code>goose_guard</code>, a QNX resource manager, may
-      open raw Ethernet, and a QNX security policy enforces it. The guard adds replay protection and optional GOOSE
+      open <code>/dev/bpf</code>, and a QNX security policy enforces it. The guard adds replay protection and optional GOOSE
       authentication that follows the idea of IEC 62351-6.
       <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#security">Security features</a></li>
     <li><strong>Tests and fuzzing.</strong> The last two full runs passed 27 of 27 and 28 of 28 steps. Five of the

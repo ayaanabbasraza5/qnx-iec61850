@@ -15,7 +15,7 @@
   <text x="36" y="44" font-size="16" font-weight="bold" fill="#1a202c">Guest A: QNX 8.0 x86_64 (QEMU)</text>
   <text x="36" y="62" fill="#4a5568">secpol enforced: ~/codelab/secpol.txt</text>
 
-  <rect x="40" y="80" width="240" height="56" rx="5" fill="#fff" stroke="#1f3b73" stroke-width="1.5"/>
+  <rect x="40" y="80" width="260" height="56" rx="5" fill="#fff" stroke="#1f3b73" stroke-width="1.5"/>
   <text x="52" y="101" font-weight="bold">ethprobe as the sender</text>
   <text x="52" y="120" font-size="11" fill="#333">uid 1202, type sender_t</text>
 
@@ -24,11 +24,12 @@
   <text x="432" y="120" font-size="11" fill="#333">uid 0, type intruder_t</text>
 
   <line x1="160" y1="136" x2="160" y2="196" stroke="#1f3b73" stroke-width="2" marker-end="url(#arr)"/>
-  <text x="170" y="171" font-size="12" fill="#1f3b73">write() to /dev/ethguard</text>
+  <text x="170" y="163" font-size="12" fill="#1f3b73">write() to</text>
+  <text x="170" y="179" font-size="12" fill="#1f3b73">/dev/ethguard</text>
 
-  <line x1="262" y1="136" x2="330" y2="302" stroke="#b42318" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrr)"/>
-  <text x="318" y="214" font-size="11" fill="#b42318">open /dev/bpf: refused</text>
-  <text x="318" y="229" font-size="11" fill="#b42318">(uid 1202 not in its ACL)</text>
+  <line x1="300" y1="120" x2="360" y2="302" stroke="#b42318" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrr)"/>
+  <text x="345" y="214" font-size="11" fill="#b42318">open /dev/bpf: refused</text>
+  <text x="345" y="229" font-size="11" fill="#b42318">(uid 1202 not in its ACL)</text>
 
   <line x1="500" y1="136" x2="500" y2="302" stroke="#b42318" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrr)"/>
   <text x="510" y="196" font-size="11" fill="#b42318">open /dev/bpf: refused</text>
@@ -36,7 +37,7 @@
   <text x="510" y="226" font-size="11" fill="#b42318">(no channel to io-sock</text>
   <text x="510" y="241" font-size="11" fill="#b42318">or to ethguard)</text>
 
-  <rect x="40" y="198" width="240" height="72" rx="5" fill="#e8eef9" stroke="#1f3b73" stroke-width="1.5"/>
+  <rect x="40" y="198" width="260" height="72" rx="5" fill="#e8eef9" stroke="#1f3b73" stroke-width="1.5"/>
   <text x="52" y="219" font-weight="bold">ethguard</text>
   <text x="128" y="219" font-size="11" fill="#333">uid 1201, type ethguard_t</text>
   <text x="52" y="237" font-size="11" fill="#333">resource manager: serves /dev/ethguard</text>
