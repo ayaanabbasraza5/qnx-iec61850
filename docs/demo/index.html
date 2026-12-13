@@ -38,6 +38,9 @@
   .controls button.secondary { background: #fff; color: var(--blue); }
   .controls button:disabled { opacity: .45; cursor: default; }
   .progress { color: var(--muted); font-size: .9rem; }
+  .pick { color: var(--muted); font-size: .9rem; margin: -4px 0 12px; }
+  .pick .narrow { display: none; }
+  @media (max-width: 760px) { .pick .wide { display: none; } .pick .narrow { display: inline; } }
   .intro { margin: 6px 0 10px; }
   ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
   ol.steps li { counter-increment: s; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px 10px 44px; margin-bottom: 8px; position: relative; background: #fff; }
@@ -104,6 +107,7 @@
         <button id="reset" class="secondary" disabled>Start again</button>
         <span class="progress" id="progress"></span>
       </div>
+      <p class="pick">Or pick another scenario <span class="wide">on the left</span><span class="narrow">above</span>.</p>
       <ol class="steps" id="steps"></ol>
     </section>
   </div>
@@ -211,6 +215,7 @@
       b.addEventListener("click", function () { choose(s.id); });
       box.appendChild(b);
     });
+    if (d.scenarios.length) choose(d.scenarios[0].id);
   }).catch(function (e) {
     var p = el("p", "err", "Could not load data.json (" + e.message + "). Open this page through a web server or GitHub Pages, not as a local file.");
     $("scenarios").appendChild(p);
