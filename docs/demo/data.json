@@ -327,20 +327,20 @@
    "intro": "The security policy gives every program its own type. Of the demo's programs only the guard may open /dev/bpf, and a root process confined to another type is refused.",
    "steps": [
     {
-     "actor": "guardA",
-     "text": "Root with the intruder_t type cannot open /dev/bpf.",
+     "actor": "policy",
+     "text": "The security policy refuses the open: a root process of type intruder_t has no channel to io-sock, so it cannot open /dev/bpf.",
      "file": "evidence/secpol-test.txt",
      "line": "PASS intruder_t as root: /dev/bpf refused"
     },
     {
-     "actor": "guardA",
-     "text": "Nor /dev/goose.",
+     "actor": "policy",
+     "text": "The security policy refuses /dev/goose too: intruder_t has no channel to the guard.",
      "file": "evidence/secpol-test.txt",
      "line": "PASS intruder_t as root: /dev/goose refused"
     },
     {
      "actor": "relay",
-     "text": "The relay's own uid cannot open /dev/bpf either.",
+     "text": "The relay's own uid cannot open /dev/bpf either: the policy's access list for /dev/bpf does not name it.",
      "file": "evidence/secpol-test.txt",
      "line": "PASS relay uid/type: /dev/bpf refused"
     },
@@ -385,7 +385,7 @@
     },
     {
      "actor": "guardB",
-     "text": "Production image (no login, everything started at boot): the console shows the state file loaded.",
+     "text": "Hardened image, called prod in the scripts (no login, everything started at boot): the console shows the state file loaded.",
      "file": "evidence/prod-console-b-reboot.txt",
      "line": "goose_guard: replay state file /data/demo/guard/replay.state: 1 APPID(s) loaded"
     },

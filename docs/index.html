@@ -32,7 +32,10 @@
   ul.points { list-style: none; padding: 0; margin: 0; }
   ul.points li { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
   .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .arch { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; margin: 4px 0 6px; }
+  .caption { color: var(--muted); font-size: .9rem; }
   footer { margin: 28px auto 24px; color: var(--muted); font-size: .85rem; }
+  footer p { margin: 0 0 4px; }
 </style>
 </head>
 <body>
@@ -41,10 +44,12 @@
   <div class="notice">
     <p>This project ports the open-source libiec61850 library to QNX 8.0 and runs a protection relay and circuit
       breaker demo on two QNX guests in QEMU.</p>
-    <p>IEC 61850 is the standard that substations use to protect their equipment: a relay sees a fault, sends a GOOSE
-      trip message over Ethernet, and the breaker opens. I built the demo so that QNX's own tools keep raw Ethernet
-      access inside one small, supervised program.</p>
+    <p>In an IEC 61850 substation the trip command is an Ethernet frame, and the base standard puts no signature on
+      it. Any program with raw Ethernet access can forge or replay a trip.</p>
   </div>
+  <img class="arch" src="img/architecture.svg" alt="Architecture: two QNX guests; on each, goose_guard owns /dev/bpf and serves /dev/goose to the relay or the breaker, under slm and server-monitor, with the security policy enforced">
+  <p class="caption">The pattern: one supervised QNX resource manager owns <code>/dev/bpf</code>, and the security policy
+    enforces it.</p>
 </header>
 
 <main>
@@ -73,7 +78,7 @@
   <h2>Highlights</h2>
   <ul class="points">
     <li><strong>The QNX port.</strong> libiec61850 v1.6.2.1 builds for QNX 8.0 x86_64 and aarch64le with eight
-      patches, and its self-test passes 25 of 25 on both.
+      patches, and its 25-check example test (upstream MMS examples, client against server) passes 25 of 25 on both.
       <a href="https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/patches/README.md">The patches</a></li>
     <li><strong>Two upstream bugs found and fixed.</strong> Patch 0007 corrects the VLAN priority decoding in the
       GOOSE receiver. Patch 0008 stops a one-byte read past the end of a frame, found by fuzzing.
@@ -82,8 +87,8 @@
       open raw Ethernet, and a QNX security policy enforces it. The guard adds replay protection and optional GOOSE
       authentication that follows the idea of IEC 62351-6.
       <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#security">Security features</a></li>
-    <li><strong>Tests and fuzzing.</strong> The last two full runs passed 27 of 27 and 28 of 28 steps. Five fuzz
-      targets run under ASan and UBSan, and a 2-hour soak test passed 120 of 120 trip cycles.
+    <li><strong>Tests and fuzzing.</strong> The last two full runs passed 27 of 27 and 28 of 28 steps. Five of the
+      seven upstream fuzz targets ran under ASan and UBSan, and a 2-hour soak test passed 120 of 120 trip cycles.
       <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#evidence">The results</a></li>
     <li><strong>Evidence for every result.</strong> Each result in the README points to a file in
       <code>evidence/</code>, including the network captures.
@@ -92,6 +97,7 @@
 
   <h2>Documents</h2>
   <div class="links">
+    <a class="btn secondary" href="https://github.com/ayaanabbasraza5/qnx-iec61850#where-qnx-is-used">QNX 8.0 technologies used</a>
     <a class="btn secondary" href="THREAT_MODEL.html">Threat model</a>
     <a class="btn secondary" href="GOOSE_AUTH.html">GOOSE message authentication</a>
     <a class="btn secondary" href="DECISIONS.html">Decision log</a>
@@ -106,6 +112,8 @@
 
 <footer>
   <p>IEC 61850 GOOSE and MMS on QNX 8.0. No tracking, no external libraries, no server.</p>
+  <p>QNX and BlackBerry are trademarks of BlackBerry Limited. Independent project, not affiliated with or endorsed by
+    BlackBerry.</p>
 </footer>
 </body>
 </html>

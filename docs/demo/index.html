@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>qnx-iec61850: demo</title>
+<title>IEC 61850 GOOSE and MMS on QNX 8.0: web demo</title>
 <style>
   :root {
     --ink: #1a202c; --muted: #4a5568; --line: #cbd5e0; --bg: #ffffff; --panel: #f4f6fa;
@@ -17,6 +17,7 @@
   .notice { background: var(--panel); border-left: 4px solid var(--blue); padding: 10px 14px; margin: 12px 0; }
   .notice p { margin: 4px 0; }
   .disclaimer { font-weight: bold; }
+  .crumb { margin: 0 0 4px; font-size: .9rem; }
   a { color: var(--blue); }
   .layout { display: grid; grid-template-columns: 260px 1fr; gap: 20px; margin-top: 12px; }
   @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
@@ -56,7 +57,8 @@
 </head>
 <body>
 <header>
-  <h1>IEC 61850 GOOSE on QNX 8.0: demo</h1>
+  <p class="crumb"><a href="../">Project page</a></p>
+  <h1>IEC 61850 GOOSE and MMS on QNX 8.0: web demo</h1>
   <div class="notice">
     <p>Step through recorded test runs of the relay and breaker on two QNX 8.0 guests in QEMU. Every step quotes a
       line from the project's evidence files. To run the tests yourself, see the
@@ -123,9 +125,10 @@
 (function () {
   "use strict";
   var ACTORS = { host: "d-host", relay: "a-relay", guardA: "a-guardA", net: "c-net",
-                 guardB: "b-guardB", breaker: "b-breaker", slm: null, smon: null };
+                 guardB: "b-guardB", breaker: "b-breaker", slm: null, smon: null, policy: null };
   var NAMES = { host: "Host", relay: "Relay (guest A)", guardA: "goose_guard (guest A)", net: "GOOSE network",
-                guardB: "goose_guard (guest B)", breaker: "Breaker (guest B)", slm: "slm", smon: "server-monitor" };
+                guardB: "goose_guard (guest B)", breaker: "Breaker (guest B)", slm: "slm", smon: "server-monitor",
+                policy: "Security policy (guest A)" };
   var data = null, sc = null, shown = 0, timer = null;
   var $ = function (id) { return document.getElementById(id); };
 

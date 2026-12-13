@@ -20,7 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "demo", "data.json")
 REPO = "https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/"
 
-# Actors on the page's diagram: host, relay, guardA, net, guardB, breaker, slm, smon.
+# Actors on the page's diagram: host, relay, guardA, net, guardB, breaker, slm, smon, and policy
+# (the security policy, enforced by the kernel and io-sock; it has no box of its own).
 # Each step: (actor, what happened in plain words, evidence file, text the quoted line contains,
 #             breaker position after the step or None if unchanged).
 SCENARIOS = [
@@ -180,11 +181,13 @@ SCENARIOS = [
         "intro": "The security policy gives every program its own type. Of the demo's programs only the "
                  "guard may open /dev/bpf, and a root process confined to another type is refused.",
         "steps": [
-            ("guardA", "Root with the intruder_t type cannot open /dev/bpf.",
+            ("policy", "The security policy refuses the open: a root process of type intruder_t has no channel "
+             "to io-sock, so it cannot open /dev/bpf.",
              "evidence/secpol-test.txt", "intruder_t as root: /dev/bpf refused", None),
-            ("guardA", "Nor /dev/goose.",
+            ("policy", "The security policy refuses /dev/goose too: intruder_t has no channel to the guard.",
              "evidence/secpol-test.txt", "intruder_t as root: /dev/goose refused", None),
-            ("relay", "The relay's own uid cannot open /dev/bpf either.",
+            ("relay", "The relay's own uid cannot open /dev/bpf either: the policy's access list for /dev/bpf "
+             "does not name it.",
              "evidence/secpol-test.txt", "relay uid/type: /dev/bpf refused", None),
             ("guardA", "The guard refuses a frame that is not GOOSE.",
              "evidence/secpol-test.txt", "relay uid/type: non-GOOSE frame refused by guard", None),
@@ -205,7 +208,8 @@ SCENARIOS = [
              "evidence/auth-test.txt", "B rebooted, relay kept running", "closed"),
             ("guardB", "Both guests rebooted: the restarted relay is accepted.",
              "evidence/auth-test.txt", "both rebooted: the relay's restart (stNum 1, sqNum 0, newer t) accepted", None),
-            ("guardB", "Production image (no login, everything started at boot): the console shows the state file loaded.",
+            ("guardB", "Hardened image, called prod in the scripts (no login, everything started at boot): the console shows the "
+             "state file loaded.",
              "evidence/prod-console-b-reboot.txt", "replay state file /data/demo/guard/replay.state: 1 APPID(s) loaded", None),
             ("breaker", "A real trip still opens the breaker after the reboot.",
              "evidence/prod-test.txt", "after the reboot a real trip still opens the breaker", "open"),
