@@ -145,7 +145,7 @@ trip_cycle "after the drop and delay tests"
 CHF=$(gssh a 'pidin -p goose_guard channels' | awk '/flags/ {print $3; exit}')
 ok "guest A: the guard's channel has _NTO_CHF_UNBLOCK (flags 0x$CHF, bit 0x2)" \
    "$(c '[ -n "$CHF" ] && [ $(( 0x$CHF & 0x2 )) -ne 0 ]')"
-# A guard started without -H (as on the production image) refuses the test
+# A guard started without -H (as on the hardened image) refuses the test
 # devctl. It is started as a second guard on /dev/goose (the only path the
 # policy lets the guard attach); new opens reach the newest attach, while the
 # relay keeps its connection to slm's guard. Then it is stopped again.

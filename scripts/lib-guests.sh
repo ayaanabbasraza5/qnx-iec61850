@@ -83,7 +83,7 @@ RUN_SLM="on -T slm_t /data/demo/slm -R 20/min"   # + /data/demo/slm-a.xml or slm
 SERVMON="$QNX_TARGET/x86_64/sbin/server-monitor"
 # slm_test_config a|b <out>: slm-a|b.xml with the guard's test hook on (-H:
 # accepts DCMD_GOOSE_TEST_HANG, apps/goose-guard/goose_hang.c). Development
-# image tests only; the production images use slm-a|b.xml unchanged.
+# image tests only; the hardened images use slm-a|b.xml unchanged.
 slm_test_config() {
     sed 's#<SLM:args>-i vtnet1#<SLM:args>-H -i vtnet1#' "scripts/guest/slm-$1.xml" > "$2"
     grep -q -- '<SLM:args>-H -i vtnet1' "$2"

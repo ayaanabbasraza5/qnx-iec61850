@@ -7,7 +7,7 @@
      slm restarts processes that exit or die; it does not detect a process that
      hangs. For goose_guard, server-monitor (first component) turns a hang
      into a death. Nothing restarts slm itself.
-     Used on the development image (started from ssh) and the production image
+     Used on the development image (started from ssh) and the hardened image
      (started at boot by scripts/image/post_start.custom).
      Start: on -T slm_t /data/demo/slm -R 20/min /data/demo/slm-a.xml -->
 <SLM:system>

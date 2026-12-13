@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Production image test, from outside the guests only.
-#   Builds the production images (scripts/build-image.sh prod-a, prod-b): no
+# Hardened image test, from outside the guests only.
+#   Builds the hardened images (scripts/build-image.sh prod-a, prod-b): no
 #   sshd; at boot slm starts goose_guard, waits for /dev/goose, then the relay
 #   (A) or the breaker (B). The host then uses only what an outside observer
 #   has: the serial console log, MMS on the forwarded port, and a capture of
@@ -9,7 +9,7 @@
 # MMS, trip out on the wire, breaker opens over MMS, close over MMS.
 # Writes evidence/prod-test.txt, evidence/prod-console-{a,b}.txt,
 # evidence/prod.pcap and evidence/prod-tshark.txt. Pass/fail only.
-# GOOSE authentication is on by default in the production images
+# GOOSE authentication is on by default in the hardened images
 # (scripts/build-image.sh); GOOSE_AUTH=0 builds and tests them without it.
 # With it on there are more checks: both consoles show the guard's
 # authentication line with the host key's id; every relay frame in the
@@ -24,7 +24,7 @@ cd "$(dirname "$0")/.."
 source scripts/env.sh >/dev/null
 source scripts/lib-guests.sh
 EV=evidence
-AUTH="${GOOSE_AUTH:-1}"   # production default: on
+AUTH="${GOOSE_AUTH:-1}"   # hardened image default: on
 export GOOSE_AUTH="$AUTH"  # build-image.sh builds the same
 GOOSE_KEY_FILE="${GOOSE_KEY_FILE:-$WORK/goose-auth/goose.key}"
 INJ=scripts/inject/goose_inject.py

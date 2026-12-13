@@ -5,7 +5,7 @@ VM_DIR="$WORK/vm"                 # mkqnximage output (not in git)
 SSH_KEY="$WORK/ssh/id_ed25519"    # dedicated key for the guest (not in git)
 # GUEST=a (default) is the main guest (mkqnximage output); GUEST=b is a second guest
 # that boots the same kernel image from its own copy of the disk ($WORK/vm-b).
-# IMAGE=prod boots the production images instead ($WORK/vm-prod-a, $WORK/vm-prod-b,
+# IMAGE=prod boots the hardened images instead ($WORK/vm-prod-a, $WORK/vm-prod-b,
 # built by scripts/build-image.sh prod-a|prod-b): no sshd, slm starts the programs at boot.
 GUEST="${GUEST:-a}"
 IMAGE="${IMAGE:-dev}"

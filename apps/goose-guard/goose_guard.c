@@ -77,7 +77,7 @@
  *       mac (01:0c:cd:01:00:30); repeat for more rules (at most 8)
  *   -r  per-writer rate limit in frames per second (default 200)
  *   -R  do not drop received frames that go backwards (testing only)
- *   -H  accept DCMD_GOOSE_TEST_HANG (testing only; never on the production image)
+ *   -H  accept DCMD_GOOSE_TEST_HANG (testing only; never on the hardened image)
  *   -k  turn GOOSE authentication on with the 32-byte key in keyfile (not with -U)
  *   -A  with -k: accept received frames only for this APPID and destination MAC
  *       (repeat for more, at most 8); without -A every APPID is accepted

@@ -12,7 +12,7 @@
 #   4. the root ssh login (user_root_t)           -> recorded, not a pass criterion: it can
 #                                                    open /dev/bpf (see policy/secpol.txt)
 #   5. ssh with a password or keyboard-interactive login (no key) -> refused
-#      (development image: key-only ssh; the production image has no sshd)
+#      (development image: key-only ssh; the hardened image has no sshd)
 # Then a fault is injected over MMS: the trip must still reach the breaker.
 # Writes evidence/secpol-test.txt. Exit 0 only if every check passes.
 set -euo pipefail

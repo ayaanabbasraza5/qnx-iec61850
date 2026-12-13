@@ -1,4 +1,4 @@
-# post_start.custom for the production image (copied into local/snippets by
+# post_start.custom for the hardened image (copied into local/snippets by
 # scripts/build-image.sh). Runs as root at the end of the boot script.
 # Output goes to the serial console, which QEMU writes to console.log on the host.
 echo "---> qnx-iec61850: Demonstration only. Not for use in a real substation or any safety-related system."

@@ -4,15 +4,15 @@
 #   scripts/build-image.sh [dev]      development image ($WORK/vm), used by the test scripts:
 #                                     sshd with key-only root login (the key in $WORK/ssh),
 #                                     root has a random password nobody knows, no other users
-#   scripts/build-image.sh prod-a     production image for guest A ($WORK/vm-prod-a)
-#   scripts/build-image.sh prod-b     production image for guest B ($WORK/vm-prod-b)
+#   scripts/build-image.sh prod-a     hardened image for guest A  ($WORK/vm-prod-a)
+#   scripts/build-image.sh prod-b     hardened image for guest B  ($WORK/vm-prod-b)
 #                                     no sshd, no qconn, no console shell; at boot slm starts
 #                                     server-monitor and goose_guard, waits for /dev/goose, then
 #                                     starts the relay (A) or the breaker (B), and restarts them
 #                                     if they die; server-monitor kills a hung guard
 # Extra arguments go to mkqnximage. Both kinds enforce policy/secpol.txt.
 # GOOSE authentication (docs/GOOSE_AUTH.md) is ON by default in the
-# production images; GOOSE_AUTH=0 turns it off. With it on, the guard gets
+# hardened images; GOOSE_AUTH=0 turns it off. With it on, the guard gets
 # -k /data/demo/goose.key, the receive allowlist and -s (replay state file)
 # in slm.xml; the key from $GOOSE_KEY_FILE (default $WORK/goose-auth/goose.key,
 # 32 random bytes made here if missing, never in the repository) goes into
@@ -22,7 +22,7 @@
 # as without this feature. The development image never has the key; its tests
 # turn authentication on themselves (GOOSE_AUTH=1, scripts/lib-guests.sh).
 #
-# How the production image is made (mkqnximage's documented hooks, files in
+# How the hardened image is made (mkqnximage's documented hooks, files in
 # $VM_DIR/local/snippets):
 #   data_files.custom  the demo programs, slm, server-monitor and the slm configuration under /data/demo
 #   post_start.custom  brings up vtnet1 and starts slm (scripts/image/post_start.custom)
@@ -82,10 +82,10 @@ else
     cp "$QNX_TARGET/x86_64/usr/sbin/slm" "$ST/slm"
     cp "$QNX_TARGET/x86_64/sbin/server-monitor" "$ST/server-monitor"
     cp "scripts/guest/slm-$ROLE.xml" "$ST/slm.xml"
-    # The production guard never gets the test hook (-H, DCMD_GOOSE_TEST_HANG).
+    # The hardened image's guard never gets the test hook (-H, DCMD_GOOSE_TEST_HANG).
     grep -q '<SLM:args>-H' "$ST/slm.xml" && { echo "ERROR: test hook -H in slm.xml"; exit 1; }
     KEYLINE=""
-    if [ "${GOOSE_AUTH:-1}" = 1 ]; then   # production default: on
+    if [ "${GOOSE_AUTH:-1}" = 1 ]; then   # hardened image default: on
         GOOSE_KEY_FILE="${GOOSE_KEY_FILE:-$WORK/goose-auth/goose.key}"
         if [ ! -f "$GOOSE_KEY_FILE" ]; then
             mkdir -p "$(dirname "$GOOSE_KEY_FILE")"
@@ -100,9 +100,9 @@ else
     fi
     # startup.sh without the remote-access services (sshd, qconn, gdbserver)
     # and without the root shells on the serial consoles.
-    awk '/^echo "---> Starting sshd"/ {skip=1; print "# sshd, qconn and gdbserver removed for the production image (scripts/build-image.sh)"}
+    awk '/^echo "---> Starting sshd"/ {skip=1; print "# sshd, qconn and gdbserver removed for the hardened image (scripts/build-image.sh)"}
          /^echo "---> Starting misc"/ {skip=0}
-         /ksh -l/ {print "# console shell removed for the production image (scripts/build-image.sh)"; next}
+         /ksh -l/ {print "# console shell removed for the hardened image (scripts/build-image.sh)"; next}
          !skip' "$TOOL_DIR/inputs/startup.sh" > "$DIR/local/startup-prod.sh"
     grep -q 'bin/sshd' "$DIR/local/startup-prod.sh" && { echo "sshd still in startup-prod.sh"; exit 1; }
     cat > "$DIR/local/snippets/generate.custom" <<EOF
@@ -110,7 +110,7 @@ else
 generate_file $DIR/local/startup-prod.sh output/build/startup.sh
 EOF
     cat > "$DIR/local/snippets/data_files.custom" <<EOF
-# Demo programs for the production image (scripts/build-image.sh).
+# Demo programs for the hardened image (scripts/build-image.sh).
 [uid=0 gid=0 dperms=755 type=dir] demo
 [uid=0 gid=1100 dperms=770 type=dir] demo/log
 [uid=0 gid=0 perms=555] demo/goose_guard=$ST/goose_guard
