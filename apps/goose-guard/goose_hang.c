@@ -10,7 +10,7 @@
  * slm then starts a new guard. The devctl returns with an error once the old
  * guard is gone, and this program prints it.
  * A guard started without -H refuses the devctl with EPERM.
- * For tests on our own QEMU guests only.
+ * For tests on the project's own QEMU guests only.
  *
  * Usage: goose_hang [-d /dev/goose] [-t timeout_ms]    (default 100 ms)
  * Exit status: 0 if the guard was gone when the devctl returned, 1 otherwise.

@@ -22,16 +22,16 @@
  *                                               reference or member mismatch
  *     QNXBreakerB/LGOS1.SimSt.stVal       [ST]  true if the last message had the simulation flag
  *     QNXBreakerB/LGOS1.ConfRevNum.stVal  [ST]  confRev of the last message received (configured: 1)
- *     QNXBreakerB/LGOS1.LastStNum.stVal   [ST]  stNum of the last valid message (our name)
- *     QNXBreakerB/LGOS1.AlmCnt.stVal      [ST]  number of lost-message alarms (our name)
- *   NdsCom, SimSt and ConfRevNum are LGOS names that we
+ *     QNXBreakerB/LGOS1.LastStNum.stVal   [ST]  stNum of the last valid message (my name)
+ *     QNXBreakerB/LGOS1.AlmCnt.stVal      [ST]  number of lost-message alarms (my name)
+ *   NdsCom, SimSt and ConfRevNum are LGOS names that I
  *   could not check against the text of IEC 61850-7-4.
  * - GOOSE input checks (each refuses the message and logs it): confRev not 1,
  *   data set reference not QNXRelayA/LLN0$dsTrip, simulation flag set while
  *   the breaker is not in test mode (-T), ndsCom set (also raises the alarm
  *   at once), wrong number or type of data set members. Then the replay rules
  *   in onGoose().
- * - Threads: GOOSE is received in our own SCHED_FIFO thread (the library's
+ * - Threads: GOOSE is received in the breaker's own SCHED_FIFO thread (the library's
  *   threadless receiver mode, GooseReceiver_tick), at the same priority as the
  *   relay's protection thread, so the open decision runs at the trip priority.
  *   The library's own receiver thread is not used. The MMS server threads stay

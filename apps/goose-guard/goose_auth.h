@@ -46,7 +46,7 @@ enum goose_auth_result {
 
 /* CRC-16 of p[0..n): polynomial 0x1021 reflected (0x8408), initial value
  * 0xFFFF, final XOR 0xFFFF (the X.25 frame check sequence of ISO/IEC 13239,
- * our reading; check value 0x906E for "123456789"). */
+ * my reading; check value 0x906E for "123456789"). */
 uint16_t goose_auth_crc16(const uint8_t* p, size_t n);
 
 /* Add the extension to the plain frame f[0..*n); f has room for max bytes.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch libiec61850 at a pinned release, verify SHA-256, unpack and apply our patches.
+# Fetch libiec61850 at a pinned release, verify SHA-256, unpack and apply the patches.
 # Source goes to $QNX_WORK/src (not into this repo).
 # If the release tarball's checksum does not match (GitHub has re-generated
 # archives before), fall back to a shallow git clone of the tag and accept it

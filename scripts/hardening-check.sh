@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Hardening check of our QNX binaries: qchecksec from the
+# Hardening check of the project's QNX binaries: qchecksec from the
 # SDP, plus the fortified libc functions each binary imports.
 # qchecksec reads FORTIFY from a .QNX.command.line section; qcc's
 # -frecord-gcc-switches writes .GCC.command.line, so qchecksec prints
-# "FORTIFY unknown" for our binaries. We record two other signs instead: the
+# "FORTIFY unknown" for these binaries. The script records two other signs instead: the
 # __*_chk functions each binary imports (none before the change; the QNX docs
 # warn that this is not a reliable test on its own) and the -D_FORTIFY_SOURCE=2
 # flag recorded in the binary. (qchecksec's help says --nocolor; the script

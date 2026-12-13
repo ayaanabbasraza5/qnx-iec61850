@@ -42,7 +42,7 @@ brk()   { "$M" 127.0.0.1 10103 "$@" 2>&1 || true; }
 val()   { sed -n 's/.*\] = //p'; }
 pos()   { brk read QNXBreakerB/XCBR1.Pos.stVal ST | val; }
 fail()  { echo "FAIL  $*" >> "$OUT"; FAILS=$((FAILS + 1)); }
-# "pid data" for each of our programs on guest g, one per line: "<name> <pid> <dataK>"
+# "pid data" for each of the demo programs on guest g, one per line: "<name> <pid> <dataK>"
 mem() {
     gssh "$1" 'pidin -F "%a %N %d"' | awk '$2 ~ /^(goose_guard|relay|breaker)$/ {
         n = $2; d = $3; m = 1

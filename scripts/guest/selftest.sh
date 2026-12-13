@@ -30,7 +30,7 @@ start_server() {
     sleep 1
 }
 
-# Fails the test if the server is no longer running (crash) before we stop it.
+# Fails the test if the server is no longer running (crash) before the script stops it.
 stop_server() {
     if kill -0 "$SRV" 2>/dev/null; then
         kill -INT "$SRV" 2>/dev/null; sleep 1; kill -KILL "$SRV" 2>/dev/null; wait "$SRV" 2>/dev/null

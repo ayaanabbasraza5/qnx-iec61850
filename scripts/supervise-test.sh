@@ -11,7 +11,7 @@
 # restarts it, the relay or breaker reopens /dev/goose and a trip still works;
 # stop the relay with SIGSTOP (neither slm nor server-monitor sees a stopped
 # relay); kill slm itself and show that nothing restarts the relay afterwards.
-# Frame drop and delay act only on our own QEMU guests.
+# Frame drop and delay act only on the project's own QEMU guests.
 # Pass/fail only, no measured times. Writes evidence/supervise-test.txt and
 # evidence/supervise-slog2.txt. Exit 0 only if every check passes.
 set -euo pipefail

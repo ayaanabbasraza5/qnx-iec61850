@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Static analysis of our own code.
-#   cppcheck 2.x over apps/ and tests/ (all of our C code), and over the
-#   library files our patches change.
+# Static analysis of the project's own code.
+#   cppcheck 2.x over apps/ and tests/ (all of the project's C code), and over the
+#   library files the patches change.
 #   gcc -fanalyzer: the host-buildable files with the host gcc; with the SDP
 #   (QNX_SDP set or ~/qnx800 present) also every app file with qcc (gcc 12.2).
 # Usage: scripts/static-check.sh       Writes evidence/static-check.txt.

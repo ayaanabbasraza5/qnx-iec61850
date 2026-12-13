@@ -6,7 +6,7 @@ Engineering decisions of this project and the reasons for them, grouped by topic
 
 - Target: QNX SDP 8.0 (8.0.6 packages), x86_64. Guests run in QEMU 8.2 with KVM on a WSL2 host;
   `scripts/preflight.sh` reports the exact SDP baseline and whether KVM or the TCG fallback is used.
-- The image is built with mkqnximage, but QEMU is started by our own script
+- The image is built with mkqnximage, but QEMU is started by the project's own script
   (`scripts/start-qemu.sh`): the stock runimage uses a bridge that needs root.
 - The management NIC uses QEMU user-mode networking with port forwarding (host 2222 to guest 22,
   host 10102 to guest 102), so no root and no bridge are needed.
@@ -32,14 +32,14 @@ Engineering decisions of this project and the reasons for them, grouped by topic
   pinned URL and SHA-256 and applies the patches. If the tarball checksum fails it falls back to a
   shallow clone of the tag and accepts it only at commit 6e7a603c (the clone gives the same patched
   tree).
-- Only our patches, build files, programs, tests, scripts and evidence are committed. No QNX SDP
+- Only the project's patches, build files, programs, tests, scripts and evidence are committed. No QNX SDP
   file, image, binary, licence file or key is in the repository.
 - Licence GPL-3.0, the same as the library. `LICENSE` is byte-identical to the GitHub template so
   GitHub shows GPL-3.0. Third-party components are listed in `THIRD_PARTY_NOTICES.md`.
 
 ## 3. Build
 
-- The library is built with its own CMake files and our toolchain files
+- The library is built with its own CMake files and the project's toolchain files
   (`cmake/qnx800-x86_64.cmake`, `cmake/qnx800-aarch64le.cmake`; qcc with gcc_ntox86_64 or
   gcc_ntoaarch64le).
 - On QNX the HAL uses the upstream BSD sources (sockets, BPF Ethernet, pthreads) and the Linux file
@@ -48,7 +48,7 @@ Engineering decisions of this project and the reasons for them, grouped by topic
   SNTP client. They need mbedTLS or are outside the scope of the demo.
 - The release tarball has no unit tests, so the upstream examples serve as the library test
   (`scripts/guest/selftest.sh`, 25 checks), on QNX and on Linux against the same patched library.
-- Our programs are built for QNX with `-D_FORTIFY_SOURCE=2`, `-Wformat -Werror=format-security`
+- The programs are built for QNX with `-D_FORTIFY_SOURCE=2`, `-Wformat -Werror=format-security`
   and `-frecord-gcc-switches`, on top of the qcc defaults (full RELRO, stack canary, PIE, NX).
 
 ## 4. Patches
@@ -58,7 +58,7 @@ The full table is in `patches/README.md`.
 - **0001** adds QNX as a CMake platform: the BSD HAL, `socket` and `m` instead of `pthread` and
   `rt`. It tests `CMAKE_SYSTEM_NAME STREQUAL "QNX"`: the qnx-ports toolchain sets the CMake variable
   `QNX` to TRUE, so `MATCHES "QNX"` was read as a variable, the test failed and the Linux HAL was
-  picked. With our toolchain the library is byte-identical with either form.
+  picked. With the project's toolchain the library is byte-identical with either form.
 - **0002** replaces `POLL_IN` with `POLLIN` in the BSD socket HAL. `POLL_IN` is a SIGPOLL code that
   equals `POLLIN` only by chance on Linux and FreeBSD and is not defined on QNX.
 - **0003** uses `fstatat(dirfd())` in the file provider, because QNX `struct dirent` has no
@@ -114,7 +114,7 @@ The full table is in `patches/README.md`.
   within the time allowed to live (TAL, 2 x heartbeat, 2000 ms). If not, it raises a lost-GOOSE
   alarm in slog2 and in the LGOS logical node.
 - LGOS1 carries `St`, `LastStNum` and the counter `AlmCnt`, plus `NdsCom`, `SimSt` and
-  `ConfRevNum` for the input checks (section 11). `LastStNum` and `AlmCnt` are our own names; the
+  `ConfRevNum` for the input checks (section 11). `LastStNum` and `AlmCnt` are my own names; the
   other three could not be checked against the text of IEC 61850-7-4, which is not public.
 - A restarted relay starts again at stNum 1, sqNum 0. The library marks such a message invalid when
   the last one also had stNum 1. The breaker accepts it as a publisher restart only if the header
@@ -129,11 +129,11 @@ The full table is in `patches/README.md`.
   both guests.
 - The guard accepts only GOOSE frames to `01:0C:CD:01:xx:xx` and writes its own MAC as the source.
 - Priorities: a server thread that receives a message runs at the sender's priority unless the
-  channel has `_NTO_CHF_FIXED_PRIORITY`, which ours does not set, so the relay's trip `write()` is
+  channel has `_NTO_CHF_FIXED_PRIORITY`, which the guard's channel does not set, so the relay's trip `write()` is
   handled at 40. For BPF input the guard arms io-sock itself with `ionotify()` and a pulse at an
   explicit priority (`-P`, default 40, registered with `MsgRegisterEvent`), because the pulse
   priority of `select_attach()` is not documented. Its thread starts at SCHED_FIFO 40. io-sock's
-  own receive path runs at io-sock's priority, which we do not set.
+  own receive path runs at io-sock's priority, which the project does not set.
 - The `/dev/goose` HAL reopens the device on EBADF, ESRCH, ENXIO, ENODEV, EPIPE, ENOTCONN or
   POLLERR/HUP/NVAL, retries a send once and logs "reopened /dev/goose", so relay and breaker keep
   running through a guard restart.
@@ -169,7 +169,7 @@ The full table is in `patches/README.md`.
 
 ## 9. slm and server-monitor
 
-- Restarts are done by the QNX System Launch Manager (slm) from the SDP. It needs no code of our own
+- Restarts are done by the QNX System Launch Manager (slm) from the SDP. It needs no code of the project's own
   and logs each death and restart to slog2. A custom supervisor based on death notification would
   need code and tests of its own.
 - Making slm start at boot needed four fixes: `slm_t` needed `channel_connect:goose_guard_t` for
@@ -274,7 +274,7 @@ The full table is in `patches/README.md`.
   `return 0` to `fuzz_goose_subscriber`. UBSan's `function` check is off: the library calls
   destructors through a cast to `void (*)(void*)`, which is undefined behaviour in C and stops every
   target at its first call. Fuzzing found the over-read fixed by patch 0008.
-- Static analysis (`scripts/static-check.sh`): cppcheck over our code and the library files our
+- Static analysis (`scripts/static-check.sh`): cppcheck over the project's code and the library files its
   patches touch, gcc `-fanalyzer` on the host and qcc's `-fanalyzer` on every program file; a
   compile error fails the step. Hardening (`scripts/hardening-check.sh`): qchecksec and the
   fortified libc imports of each binary.
@@ -282,7 +282,7 @@ The full table is in `patches/README.md`.
   allowlist has two entries, each for exactly one line form of evidence file hashes that its
   generic rule took for keys.
 - Fault injection: `scripts/inject/goose_inject.py` sends replayed, forged, malformed and flood
-  frames into our own QEMU socket network only. Frame loss and delay are made with the QEMU
+  frames into the project's own QEMU socket network only. Frame loss and delay are made with the QEMU
   monitor (`set_link`, `filter-buffer`).
 - Soak test (`scripts/soak-test.sh`): a trip cycle every minute for two hours, with a planned kill
   of the guard, relay or breaker, or a planned guard hang, every five cycles. A lost-GOOSE alarm in

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Check what this machine can run, and say which test tier is available.
 #
-#   Tier 1, no QNX SDP:  host build of the patched library and our host tools,
+#   Tier 1, no QNX SDP:  host build of the patched library and the host tools,
 #                        host unit tests (ASan/UBSan), fuzzing, re-decoding the
 #                        committed captures with tshark, evidence checks.
 #   Tier 2, SDP only:    tier 1, plus cross-compiling the library and the apps

@@ -2,7 +2,7 @@
 # GOOSE replay and hostile-frame test, development image.
 #
 # SCOPE: the replayed, forged and malformed frames are sent by
-# scripts/inject/goose_inject.py into OUR OWN QEMU socket network only
+# scripts/inject/goose_inject.py into the project's own QEMU socket network only
 # (UDP multicast 230.0.0.1:12345 on 127.0.0.1, TTL 0). No root is needed.
 #
 # Usage: scripts/replay-test.sh before   programs from $WORK/stage/before-fix (before the fix):

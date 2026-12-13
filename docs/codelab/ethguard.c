@@ -76,7 +76,7 @@ openBpf(const char* name)
     memset(&ifr, 0, sizeof(ifr));
     strncpy(ifr.ifr_name, name, sizeof(ifr.ifr_name) - 1);
     u_int one = 1;
-    /* BIOCSHDRCMPLT: we write the whole Ethernet header ourselves. */
+    /* BIOCSHDRCMPLT: the guard writes the whole Ethernet header itself. */
     if (ioctl(fd, BIOCSETIF, &ifr) == -1 || ioctl(fd, BIOCSHDRCMPLT, &one) == -1) {
         perror("ethguard: BPF setup");
         close(fd);
@@ -118,7 +118,7 @@ ioWrite(resmgr_context_t* ctp, io_write_t* msg, RESMGR_OCB_T* ocb)
                 ctp->info.pid);
         return EINVAL;
     }
-    memcpy(frame + 6, ifMac, 6);   /* our source address, whatever the client wrote */
+    memcpy(frame + 6, ifMac, 6);   /* the guard's address, whatever the client wrote */
     if (write(bpfFd, frame, n) != (ssize_t) n)
         return errno ? errno : EIO;
     _IO_SET_WRITE_NBYTES(ctp, (long) n);
@@ -135,7 +135,7 @@ main(int argc, char** argv)
         fprintf(stderr, "ethguard: interface %s not found\n", ifName);
         return 2;
     }
-    bpfFd = openBpf(ifName);   /* the policy lets only our uid and type do this */
+    bpfFd = openBpf(ifName);   /* the policy lets only this uid and type do this */
     if (bpfFd == -1)
         return 2;
 

@@ -1,4 +1,4 @@
-# Our applications, built against an existing libiec61850 build tree.
+# The project's applications, built against an existing libiec61850 build tree.
 #   cmake -S apps -B <dir> -DLIBIEC61850_SRC=<patched source> -DLIBIEC61850_BUILD=<its build dir>
 #   (add -DCMAKE_TOOLCHAIN_FILE=cmake/qnx800-x86_64.cmake for QNX)
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -23,8 +23,8 @@ else()
 endif()
 
 # Hardening. qcc already links with full RELRO, stack
-# canaries, PIE and NX (qchecksec, evidence/hardening.txt). For QNX we add
-# _FORTIFY_SOURCE=2, make format-string misuse an error and record the flags
+# canaries, PIE and NX (qchecksec, evidence/hardening.txt). For QNX the build adds
+# _FORTIFY_SOURCE=2, makes format-string misuse an error and records the flags
 # in the binary (.GCC.command.line). The host build is
 # left alone: Ubuntu's gcc already sets _FORTIFY_SOURCE itself.
 if(CMAKE_SYSTEM_NAME MATCHES "QNX")

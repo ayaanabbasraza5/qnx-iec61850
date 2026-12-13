@@ -3,7 +3,7 @@
 #
 # The QNX non-commercial licence (v7, clause 4.6(i)) forbids publishing the
 # results of any performance or functional evaluation of the QNX software
-# without BlackBerry's written approval. Our evidence reports pass/fail against
+# without BlackBerry's written approval. The evidence reports pass/fail against
 # thresholds instead, and this filter removes the clock readings that would let
 # a reader work out timings. See docs/DECISIONS.md (QNX licence).
 #

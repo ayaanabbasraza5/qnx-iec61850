@@ -37,7 +37,7 @@ MAC_LEN = 32
 # The extension, 56 bytes. Outer SEQUENCE and [4] wrapper, then version,
 # TimeOfCurrentKey, TimeToNextKey, KeyID, and the MAC value. The field order
 # and the two wrappers are as in two public implementations; the inner tag
-# numbers are those of one published capture (docs/GOOSE_AUTH.md 1.4). We have
+# numbers are those of one published capture (docs/GOOSE_AUTH.md 1.4). There is
 # no key management, so both key times are 0 and the KeyID is always 1.
 EXT_HEAD = bytes.fromhex('3036' 'a434' '800101' '810400000000' '820100' '840400000001' '8520')
 EXT_LEN = len(EXT_HEAD) + MAC_LEN   # 24 + 32 = 56 bytes

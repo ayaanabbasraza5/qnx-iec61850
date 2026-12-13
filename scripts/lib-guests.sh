@@ -2,7 +2,7 @@
 #   guest_env a|b          set SSH_PORT, MMS_PORT, STATE_DIR, SSH_OPTS for that guest
 #   gssh a|b <cmd>         run a command on the guest as root
 #   gscp a|b <args>        scp to/from the guest (use root@127.0.0.1:path)
-#   stage_apps <names...>  strip QNX builds of our apps into $WORK/stage/apps
+#   stage_apps <names...>  strip QNX builds of the apps into $WORK/stage/apps
 #   guests_up              (re)boot both guests with the GOOSE NIC vtnet1;
 #                          set PCAP_A / PCAP_B first to record vtnet1 of each guest
 #   guests_down            stop both guests

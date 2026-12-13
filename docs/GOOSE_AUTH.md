@@ -74,11 +74,11 @@ back to 0 (high byte kept), Reserved2 set back to 0. For a frame the library
 built this is the frame the relay wrote, except the source MAC, which the guard
 always sets.
 
-### 1.3 What was verified, and what is our own choice
+### 1.3 What was verified, and what is my own choice
 
-We have not read IEC 62351-6 or IEC 61850-8-1; both are sold, not public.
+I have not read IEC 62351-6 or IEC 61850-8-1; both are sold, not public.
 "Public source" below means papers, open code and the Wireshark source (1.4).
-"Checked here" means we ran a tool or read the pinned library source.
+"Checked here" means I ran a tool or read the pinned library source.
 
 | Item | Status |
 |---|---|
@@ -86,16 +86,16 @@ We have not read IEC 62351-6 or IEC 61850-8-1; both are sold, not public.
 | The second byte of Reserved1 is the length of the extension in bytes; 0 means no extension | Public source [A], [D]. In [A]'s capture the value (56) is the length of the whole extension, wrappers included |
 | Reserved2 is a 16-bit CRC over the first 8 bytes of the EtherType PDU (EtherType, APPID, Length, Reserved1) | Public source [B], [C]. [A] words it differently ("first 8 bytes of the Extension field"), but its own two captures do not fit that wording |
 | The CRC is "as per ISO/IEC 13239" | Public source [C], name only |
-| The CRC parameters: polynomial 0x1021 reflected, initial value 0xFFFF, final XOR 0xFFFF, stored high byte first (the X.25 frame check sequence; check value 0x906E for "123456789") | Our own reading of that name. No public source gives the parameters or a usable test vector: the two CRC values in [A]'s captures match none of the common CRC-16 variants, and the open implementation [C-code] sends zero |
+| The CRC parameters: polynomial 0x1021 reflected, initial value 0xFFFF, final XOR 0xFFFF, stored high byte first (the X.25 frame check sequence; check value 0x906E for "123456789") | My own reading of that name. No public source gives the parameters or a usable test vector: the two CRC values in [A]'s captures match none of the common CRC-16 variants, and the open implementation [C-code] sends zero |
 | The extension sits directly after the APDU | Public source [A] (capture), [C-code] |
-| `Length` does not count the extension | Public sources disagree: [A]'s capture does not count it, [C-code] counts it. The standard's rule was not found. Our choice, for two reasons checked here: tshark decodes this variant with no message (section 4; its source [W] cuts the frame at `Length`), and libiec61850 ignores bytes after `Length` |
+| `Length` does not count the extension | Public sources disagree: [A]'s capture does not count it, [C-code] counts it. The standard's rule was not found. My choice, for two reasons checked here: tshark decodes this variant with no message (section 4; its source [W] cuts the frame at `Length`), and libiec61850 ignores bytes after `Length` |
 | The extension is a SEQUENCE (`30`) holding `a4` with version, TimeOfCurrentKey, TimeToNextKey, an optional initialisation vector (GMAC only), KeyID and the MAC value, in that order | Public source [A] (capture) and [C-code] agree on the two wrappers and the order |
 | The inner tag numbers `80` version, `81` TimeOfCurrentKey, `82` TimeToNextKey, `84` KeyID, `85` MAC value | From [A]'s capture only. [C-code] uses other numbers (`8b` to `8f`). Not checked against the standard; treat as our choice |
-| Field values: version 1; TimeOfCurrentKey 0 in 4 bytes; TimeToNextKey 0 in 1 byte; KeyID 1 in 4 bytes | Sizes as in [A]'s capture. The values are our own: we have no key server, so the key times mean nothing here and there is only one key |
+| Field values: version 1; TimeOfCurrentKey 0 in 4 bytes; TimeToNextKey 0 in 1 byte; KeyID 1 in 4 bytes | Sizes as in [A]'s capture. The values are my own: there is no key server, so the key times mean nothing here and there is only one key |
 | HMAC-SHA256 with a 32-byte value | Public source [B] lists HMAC-SHA256-80, -128, -256 and AES-GMAC-64, -128 for IEC 61850-90-5, and [A] says these were proposed for GOOSE. [A]'s capture carries a 32-byte value. Which of them IEC 62351-6:2020 requires was not found. No algorithm number is on the wire in either public implementation, so we send none |
 | MAC input starts at the EtherType and leaves out the MAC addresses, the 802.1Q tag and the MAC value | Public source [C], [C-code], [D] ([B] says the same of the older signature) |
-| MAC input ends after the tag and length bytes of the MAC value, and Reserved2 already holds the CRC | Our own choice. [C-code] stops one field earlier (after the KeyID) and has Reserved2 at zero; [A]'s pseudo-code signs the APDU only |
-| One pre-shared key from a file | Our own choice; the public implementations [A], [C], [E] do the same. The standard expects a key server (group keys through GDOI, IEC 62351-9) [B] |
+| MAC input ends after the tag and length bytes of the MAC value, and Reserved2 already holds the CRC | My own choice. [C-code] stops one field earlier (after the KeyID) and has Reserved2 at zero; [A]'s pseudo-code signs the APDU only |
+| One pre-shared key from a file | My own choice; the public implementations [A], [C], [E] do the same. The standard expects a key server (group keys through GDOI, IEC 62351-9) [B] |
 | Wireshark does not decode a layer-2 GOOSE security extension in any 4.x version looked at | Public source [W]; checked here with tshark 4.6.9 |
 
 Because the tag numbers, the CRC parameters and the exact MAC input are not
@@ -134,7 +134,7 @@ Read on 2026-12-12. None of them is the standard's own text.
   that both sides must agree on; and a shorter value only lowers the work of a
   blind guess. The public descriptions name truncated variants (80 and 128
   bits) next to the full one (1.4), and RFC 2104 section 5 allows truncation
-  to no less than half the hash length. We use the full value, which is also
+  to no less than half the hash length. The guard uses the full value, which is also
   what the one published HMAC capture shows (`85 20`).
 - **What is signed.** One contiguous byte range of the frame as it goes on
   the wire: from the first byte of the EtherType `88 b8` to the last byte
@@ -207,7 +207,7 @@ Read on 2026-12-12. None of them is the standard's own text.
 - **Licence.** OpenSSL 3.x is under the Apache License 2.0 (stated in the
   SDP's own `openssl/hmac.h` and `opensslv.h` headers). The FSF lists Apache
   2.0 as compatible with GPLv3 (not with GPLv2), so a GPLv3 program may link
-  to it. We copy no OpenSSL source and no SDP file into the repository; the
+  to it. No OpenSSL source and no SDP file is copied into the repository; the
   guard links dynamically to the library that is on the target. Recorded in
   `THIRD_PARTY_NOTICES.md` (name, version, licence, "linked from the QNX SDP,
   not distributed by this repository").
@@ -250,7 +250,7 @@ library, or a guard without `-k`) reads the frame as a normal GOOSE message.
 Two notes for whoever reads captures:
 
 - In a frame without an 802.1Q tag the extension is shown as `eth.trailer`,
-  and tshark took the last 4 of the 56 bytes for a frame check sequence. Our
+  and tshark took the last 4 of the 56 bytes for a frame check sequence. The
   relay always sends the tag, so the committed captures show `vlan.trailer`
   with all 56 bytes.
 - tshark has fields for an HMAC only in its R-GOOSE (routable GOOSE)
@@ -337,7 +337,7 @@ is 1462 bytes.
   the memory.
 - With `-k` the guard sets RLIMIT_CORE to 0 before it reads the key, so a
   core file of the guard cannot hold the key (`pidin rlimits` shows "Core
-  dump 0 : 0"). On our images dumper writes no core file for any process
+  dump 0 : 0"). On the project's images dumper writes no core file for any process
   (the secure policy refuses it `introspection_get_proc_info()`), so dumper
   honouring the limit could not be shown; its usage text says it keeps to
   RLIMIT_CORE unless started with `-H`, which the images do not use.
@@ -388,7 +388,7 @@ is 1462 bytes.
 
 ### 5.7 Injector (`scripts/inject/goose_inject.py`)
 
-Limited to our own QEMU socket network. `--key KEYFILE` seals every frame a
+Limited to the project's own QEMU socket network. `--key KEYFILE` seals every frame a
 command builds. Commands for the authentication test: `auth-tamper` (one APDU
 byte changed after sealing), `auth-badcrc` (Reserved2 changed), `auth-short`
 (last 8 bytes cut), `auth-simflip` (simulation bit flipped, CRC recomputed),
@@ -534,7 +534,7 @@ The four main limits, in plain words:
    security chip to hold it.
 4. **Layout not confirmed against the paid standard.** The extension was
    built from public descriptions without the standard's text, so other
-   vendors' devices may not accept our frames.
+   vendors' devices may not accept these frames.
 
 More detail:
 
@@ -546,7 +546,7 @@ More detail:
 - **Extension layout not confirmed.** The position after the APDU, the use
   of the two Reserved fields and the order of the fields follow public
   descriptions (1.3). The tag numbers come from one published capture, and
-  the CRC parameters and the exact MAC input are our own reading.
+  the CRC parameters and the exact MAC input are my own reading.
 - **Interoperability not tested** with any other implementation, and none is
   claimed.
 - **Not covered by the MAC:** destination and source MAC and the 802.1Q tag.
@@ -588,7 +588,7 @@ More detail:
 
 Whoever holds the key can sign a frame with a future t or high counters; the
 guard then refuses the real relay's frames as old until the relay's t passes
-the forged one. The same happens if the relay's clock is set back. On our
+the forged one. The same happens if the relay's clock is set back. On this
 setup the guests take their time from the host at boot, so a host clock
 stepped back between two relay boots has the same effect.
 

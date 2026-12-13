@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# goose_inject.py - send test GOOSE frames into OUR OWN QEMU socket network.
+# goose_inject.py - send test GOOSE frames into the project's own QEMU socket network.
 #
 # SCOPE: this tool sends only to the QEMU "-netdev socket,mcast=230.0.0.1:12345,
 # localaddr=127.0.0.1" network that scripts/lib-guests.sh creates for the two

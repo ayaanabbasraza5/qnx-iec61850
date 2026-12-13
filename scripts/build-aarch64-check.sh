@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ARM compile check: build the patched library and
-# our apps for QNX 8.0 aarch64le with qcc -Vgcc_ntoaarch64le.
+# the apps for QNX 8.0 aarch64le with qcc -Vgcc_ntoaarch64le.
 # Compile only: nothing here runs on ARM hardware or an ARM emulator.
 # Writes evidence/aarch64-build.txt (summary) and evidence/aarch64-build.log (full log).
 set -euo pipefail

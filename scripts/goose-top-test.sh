@@ -6,7 +6,7 @@
 # Checks: the relay's APPID 0x3001 is listed with its TAL (2000 ms) and
 # "in TAL: yes"; after the relay is stopped (SIGSTOP) for longer than the TAL
 # it shows "NO"; after SIGCONT "yes" again; a replayed old frame from the host
-# (scripts/inject/goose_inject.py, our own QEMU network only) raises the
+# (scripts/inject/goose_inject.py, the project's own QEMU network only) raises the
 # APPID's dropped count.
 # Writes evidence/goose-top.txt (the screens; no times are shown).
 set -euo pipefail

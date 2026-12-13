@@ -12,12 +12,13 @@
 
 This repository does not contain the libiec61850 source. `scripts/fetch-upstream.sh`
 downloads the archive above, checks its SHA-256 (or, if the archive changes,
-clones the tag and checks the commit), and applies our patches from `patches/`.
+clones the tag and checks the commit), and applies the patches from `patches/`.
 The patches modify libiec61850 and are distributed under GPLv3 like the library.
-Our own code in this repository is also GPLv3 (`LICENSE`).
+The project's own code in this repository is also GPLv3 (`LICENSE`). Files without their own
+licence line are covered by `LICENSE`.
 
 The upstream `third_party/` directory (mbedTLS, WinPcap, CMake modules) is not
-used: we build without TLS and only for QNX and Linux.
+used: the build has no TLS and targets only QNX and Linux.
 
 ## QNX Software Development Platform 8.0
 
@@ -41,6 +42,15 @@ images and binaries are not published (see `.gitignore` and
 - Linked from the QNX SDP, not distributed by this repository: no OpenSSL
   source, header or library is in this repository. The library is already in
   the IFS of the QEMU images that `mkqnximage` builds.
+
+## qnx-ports recipe layout
+
+`upstream/qnx-ports/` follows the recipe layout of the qnx-ports project
+(https://github.com/qnx-ports/build-files), so that the port can be offered there. Its
+top-level `Makefile` is that project's standard recursive Makefile, and `common.mk`, the
+per-target Makefiles, the workflow file and the recipe README follow that project's templates.
+That repository has no licence file of its own (checked 2026-12-13). These files are build
+files for the port only; they are not part of the library or of the programs built here.
 
 ## Tools used, not distributed
 

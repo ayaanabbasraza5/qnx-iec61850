@@ -24,7 +24,7 @@
 #
 # How the production image is made (mkqnximage's documented hooks, files in
 # $VM_DIR/local/snippets):
-#   data_files.custom  our programs, slm, server-monitor and the slm configuration under /data/demo
+#   data_files.custom  the demo programs, slm, server-monitor and the slm configuration under /data/demo
 #   post_start.custom  brings up vtnet1 and starts slm (scripts/image/post_start.custom)
 #   ifs_files.custom   libexpat.so.2 in /proc/boot (slm needs it at boot)
 #   generate.custom    regenerates startup.sh from a copy of the SDP's
@@ -48,7 +48,7 @@ case "$KIND" in
     *) echo "usage: $0 [dev|prod-a|prod-b] [mkqnximage options]"; exit 1 ;;
 esac
 
-# Root gets a random password that is not stored anywhere we read: root logs
+# Root gets a random password that is not stored anywhere: root logs
 # in over ssh with the key only (dev) or not at all (prod).
 ROOTPW="$(head -c 24 /dev/urandom | base64 | tr -d '/+=')"
 COMMON=(--noprompt --type=qemu --arch=x86_64 --hostname="$HOST" --ip=dhcp --ram="$VM_RAM"

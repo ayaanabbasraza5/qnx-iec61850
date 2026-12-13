@@ -17,7 +17,7 @@ Known gaps:
 
 ## Reporting a problem
 
-- In our code (`apps/`, `scripts/`, `patches/`): open an issue on this repository.
+- In this project's code (`apps/`, `scripts/`, `patches/`): open an issue on this repository.
 - In libiec61850 itself: report it to the upstream project as its SECURITY.md asks
   (info@libiec61850.com), not in a public issue here.
 - In QNX: report it to BlackBerry QNX.

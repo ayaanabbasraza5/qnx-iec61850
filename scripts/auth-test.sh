@@ -6,7 +6,7 @@
 # (-s): an old signed trip replayed before any relay frame is dropped, and
 # the relay is accepted afterwards (also after its own restart).
 #
-# SCOPE: injected frames go only into OUR OWN QEMU socket network
+# SCOPE: injected frames go only into the project's own QEMU socket network
 # (scripts/inject/goose_inject.py; 127.0.0.1 multicast, TTL 0).
 #
 # The key: 32 random bytes in $GOOSE_KEY_FILE (default

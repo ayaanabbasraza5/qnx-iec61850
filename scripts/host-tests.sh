@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Host (Linux) unit tests of our own portable code, built with AddressSanitizer
+# Host (Linux) unit tests of the project's own portable code, built with AddressSanitizer
 # and UndefinedBehaviorSanitizer. Needs gcc or clang; no QNX SDP.
 # Usage: scripts/host-tests.sh      (CC=clang to use clang)
 set -euo pipefail

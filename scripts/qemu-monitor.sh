@@ -7,7 +7,7 @@
 #   scripts/qemu-monitor.sh 'object_add filter-buffer,id=delay1,netdev=net1,queue=rx,interval=3000000'
 #                                                   hold received frames and release them every 3 s
 #   scripts/qemu-monitor.sh 'object_del delay1'
-# These act only on our own QEMU guests.
+# These act only on the project's own QEMU guests.
 set -euo pipefail
 source "$(dirname "$0")/env.sh" >/dev/null
 SOCK="$STATE_DIR/monitor.sock"

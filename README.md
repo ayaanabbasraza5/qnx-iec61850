@@ -17,7 +17,7 @@ raw Ethernet access inside one small, supervised program.
   both, and on Linux.
 - **Two bugs found and fixed in the library's GOOSE receiver.** A VLAN tag decoding error
   (patch 0007) and a one-byte read past the end of a frame, found by fuzzing (patch 0008).
-  See [Bugs we found in the library](#bugs-we-found-in-the-library).
+  See [Bugs found in the library](#bugs-found-in-the-library).
 - **Security.** Of the demo's programs, only `goose_guard`, a QNX resource manager, may open
   raw Ethernet; the relay and the breaker go through it. A QNX security policy enforces this,
   and a root process confined to another type is refused. The guard adds replay protection
@@ -144,18 +144,22 @@ it also reboots guest B and checks that the guard loads its saved replay state.
 
 ## Where QNX is used
 
+Each row names the QNX feature, the files and functions that use it, and the evidence file
+that shows it working.
+
 | QNX feature | Where | What it does here | Evidence |
 |---|---|---|---|
-| Resource manager | `apps/goose-guard/goose_guard.c`: `main()` (`dispatch_create`, `iofunc_func_init`, `secpol_resmgr_attach`), `ioWrite()`, `ioRead()`, `ioDevctl()` | goose_guard serves `/dev/goose`; the relay and breaker use it instead of raw Ethernet | [`secpol-test.txt`](evidence/secpol-test.txt), [`goose-top.txt`](evidence/goose-top.txt) |
-| Security policy (secpol) | `policy/secpol.txt`; `scripts/build-image.sh` (`--secpol=secure`) | each program runs non-root with its own type; of the demo's programs only the guard may open `/dev/bpf` | [`secpol-test.txt`](evidence/secpol-test.txt), [`secpol-generated-a.txt`](evidence/secpol-generated-a.txt) |
-| System Launch Manager (slm) | `scripts/guest/slm-a.xml`, `slm-b.xml`; `scripts/image/post_start.custom` | starts the guard, waits for `/dev/goose`, starts the relay or breaker, restarts any of them that dies | [`supervise-test.txt`](evidence/supervise-test.txt), [`prod-console-a.txt`](evidence/prod-console-a.txt) |
-| server-monitor | `slm-a.xml`, `slm-b.xml` (first component); `goose_guard.c` `ioUnblock()`; test hook `apps/goose-guard/goose_hang.c` | kills a guard that leaves an unblock request unanswered for 500 ms (configured) | [`supervise-test.txt`](evidence/supervise-test.txt), [`server-monitor-secpolgen.txt`](evidence/server-monitor-secpolgen.txt) |
-| Timer pulses and SCHED_FIFO | `apps/relay/qnx_rt.c`: `rt_timer_start()` (`timer_create` with a pulse), `rt_timer_wait()` (`MsgReceivePulse`), `rt_start_fifo_thread()` | the relay's protection loop and the breaker's supervision run in SCHED_FIFO 40 threads woken by a periodic timer | [`trip-priorities.txt`](evidence/trip-priorities.txt), [`relay-trip.txt`](evidence/relay-trip.txt) |
-| Message passing and priority inheritance | `goose_guard.c`: dispatch channel without a fixed priority, `armBpf()` (`ionotify` pulse at a set priority, registered with `MsgRegisterEvent`); `apps/goose-guard/hal_goosedev.c` `armTimeout()` (`TimerTimeout`) | the relay's trip `write()` is handled at the relay's priority; frames from the wire wake the guard at priority 40 | [`trip-priorities.txt`](evidence/trip-priorities.txt) |
-| slog2 | `apps/relay/qnx_rt.c` `rt_log_init()`, `rt_log()`; `goose_guard.c` `glog()` | trips, alarms, refused frames and restarts are logged | [`relay-run-slog2.txt`](evidence/relay-run-slog2.txt), [`selfheal-slog2.txt`](evidence/selfheal-slog2.txt) |
-| io-sock `/dev/bpf` | `goose_guard.c` `openBpf()`; library HAL patches 0005 and 0006 | raw GOOSE frames in and out of vtnet1 | [`goose-bpf-probe.txt`](evidence/goose-bpf-probe.txt), [`goose-2guest-tshark.txt`](evidence/goose-2guest-tshark.txt) |
-| mkqnximage | `scripts/build-image.sh`, `scripts/image/post_start.custom` | builds the development image and the two production images | [`build-image.log`](evidence/build-image.log), [`x86-image-compare.txt`](evidence/x86-image-compare.txt) |
-| qchecksec | `scripts/hardening-check.sh` | checks RELRO, stack canaries, PIE and NX of our binaries | [`hardening.txt`](evidence/hardening.txt) |
+| QNX build files (qcc) | [`cmake/qnx800-x86_64.cmake`](cmake/qnx800-x86_64.cmake), [`cmake/qnx800-aarch64le.cmake`](cmake/qnx800-aarch64le.cmake); patch [0001](patches/0001-cmake-add-QNX-platform.patch); [`scripts/build-libiec61850.sh`](scripts/build-libiec61850.sh), [`scripts/build-apps.sh`](scripts/build-apps.sh); recipe in the qnx-ports layout in [`upstream/qnx-ports/`](upstream/README.md) | build the library and the programs for QNX 8.0 x86_64 and aarch64le with qcc | [`qnx-build-summary.txt`](evidence/qnx-build-summary.txt), [`aarch64-build.txt`](evidence/aarch64-build.txt) |
+| Resource manager | [`apps/goose-guard/goose_guard.c`](apps/goose-guard/goose_guard.c): `main()` (`dispatch_create`, `iofunc_func_init`, `secpol_resmgr_attach`), `ioWrite()`, `ioRead()`, `ioDevctl()` | goose_guard serves `/dev/goose`; the relay and breaker use it instead of raw Ethernet | [`secpol-test.txt`](evidence/secpol-test.txt), [`goose-top.txt`](evidence/goose-top.txt) |
+| Security policy (secpol) | [`policy/secpol.txt`](policy/secpol.txt); [`scripts/build-image.sh`](scripts/build-image.sh) (`--secpol=secure`) | each program runs non-root with its own type; of the demo's programs only the guard may open `/dev/bpf` | [`secpol-test.txt`](evidence/secpol-test.txt), [`secpol-generated-a.txt`](evidence/secpol-generated-a.txt) |
+| System Launch Manager (slm) | [`scripts/guest/slm-a.xml`](scripts/guest/slm-a.xml), [`slm-b.xml`](scripts/guest/slm-b.xml); [`scripts/image/post_start.custom`](scripts/image/post_start.custom) | starts the guard, waits for `/dev/goose`, starts the relay or breaker, restarts any of them that dies | [`supervise-test.txt`](evidence/supervise-test.txt), [`prod-console-a.txt`](evidence/prod-console-a.txt) |
+| server-monitor | [`slm-a.xml`](scripts/guest/slm-a.xml), [`slm-b.xml`](scripts/guest/slm-b.xml) (first component); [`goose_guard.c`](apps/goose-guard/goose_guard.c) `ioUnblock()`; test hook [`apps/goose-guard/goose_hang.c`](apps/goose-guard/goose_hang.c) | kills a guard that leaves an unblock request unanswered for 500 ms (configured) | [`supervise-test.txt`](evidence/supervise-test.txt), [`server-monitor-secpolgen.txt`](evidence/server-monitor-secpolgen.txt) |
+| Timer pulses and SCHED_FIFO | [`apps/relay/qnx_rt.c`](apps/relay/qnx_rt.c): `rt_timer_start()` (`timer_create` with a pulse), `rt_timer_wait()` (`MsgReceivePulse`), `rt_start_fifo_thread()` | the relay's protection loop and the breaker's supervision run in SCHED_FIFO 40 threads woken by a periodic timer | [`trip-priorities.txt`](evidence/trip-priorities.txt), [`relay-trip.txt`](evidence/relay-trip.txt) |
+| Message passing, pulses and priority inheritance | [`goose_guard.c`](apps/goose-guard/goose_guard.c): dispatch channel without a fixed priority, `armBpf()` (`ionotify` pulse at a set priority, registered with `MsgRegisterEvent`); [`apps/goose-guard/hal_goosedev.c`](apps/goose-guard/hal_goosedev.c) `armTimeout()` (`TimerTimeout`) | the relay's trip `write()` is handled at the relay's priority; frames from the wire wake the guard at priority 40 | [`trip-priorities.txt`](evidence/trip-priorities.txt) |
+| slog2 | [`apps/relay/qnx_rt.c`](apps/relay/qnx_rt.c) `rt_log_init()`, `rt_log()`; [`goose_guard.c`](apps/goose-guard/goose_guard.c) `glog()` | trips, alarms, refused frames and restarts are logged | [`relay-run-slog2.txt`](evidence/relay-run-slog2.txt), [`selfheal-slog2.txt`](evidence/selfheal-slog2.txt) |
+| io-sock `/dev/bpf` (BPF HAL) | [`goose_guard.c`](apps/goose-guard/goose_guard.c) `openBpf()`; the library's BSD Ethernet HAL with patches [0005](patches/0005-hal-ethernet-bsd-cloning-bpf-and-nonblock.patch) and [0006](patches/0006-hal-ethernet-bsd-bpf-filter-accept-vlan-tagged.patch) | raw GOOSE frames in and out of vtnet1 | [`goose-bpf-probe.txt`](evidence/goose-bpf-probe.txt), [`goose-2guest-tshark.txt`](evidence/goose-2guest-tshark.txt) |
+| mkqnximage | [`scripts/build-image.sh`](scripts/build-image.sh), [`scripts/image/post_start.custom`](scripts/image/post_start.custom) | builds the development image and the two production images | [`build-image.log`](evidence/build-image.log), [`x86-image-compare.txt`](evidence/x86-image-compare.txt) |
+| qchecksec | [`scripts/hardening-check.sh`](scripts/hardening-check.sh) | checks RELRO, stack canaries, PIE and NX of the project's binaries | [`hardening.txt`](evidence/hardening.txt) |
 
 ## Evidence
 
@@ -217,7 +221,7 @@ measurements.
   3. The key is protected by uid and file mode only; the QEMU guests have no hardware
      security chip.
   4. The layout is not confirmed against the paid standard, so other vendors' devices may not
-     accept our frames.
+     accept these frames.
 
   Also: after a reboot, frames of the very last state can be replayed until the publisher's
   next new frame, and a publisher whose clock goes back is refused until its time passes the
@@ -230,9 +234,9 @@ measurements.
   control, the IEC 62351 or IEC 62443 idea it maps to, and what is still open. No compliance
   with either standard is claimed.
 
-## Bugs we found in the library
+## Bugs found in the library
 
-| Patch | What | How we found it |
+| Patch | What | How I found it |
 |---|---|---|
 | [0007](patches/0007-goose-receiver-vlan-priority-and-id.patch) | `parseGooseMessage()` decodes the 802.1Q VLAN priority and VLAN ID wrongly. `buffer[bufPos + 2] & 0xF8 >> 5` is `& 7` by C operator precedence, so frames sent with priority 4 were reported as 0, and the VLAN ID mask dropped bit 11. | Reading the receive code to check whether upstream issue #603 applies to v1.6.2.1. |
 | [0008](patches/0008-goose-receiver-reject-empty-apdu.patch) | A GOOSE frame whose Length field is 8 (empty APDU) passes the size check, and `parseGoosePayload()` reads one byte past the end of the frame. | The upstream fuzz target `fuzz_goose_subscriber` under ASan. The regression input is `tests/fuzz-regress/goose-empty-apdu.bin`. |

@@ -28,7 +28,7 @@ RUNS="${1:-1000000}"
 EV="${FUZZ_SUMMARY:-evidence/fuzz-summary.txt}"   # test-all.sh writes a short run to logs/
 # -fno-sanitize=function: libiec61850 calls destructors through a cast to
 # void (*)(void*) (LinkedList_destroyDeep and others). That is undefined
-# behaviour in C but works on every ABI we know; with the check on, every
+# behaviour in C but works on every ABI I know; with the check on, every
 # target stops at its first call. Recorded as an upstream finding.
 SAN="-fsanitize=address,undefined -fno-sanitize=function -fno-sanitize-recover=undefined"
 CFLAGS_LIB="-g -O1 -fno-omit-frame-pointer -fsanitize=fuzzer-no-link $SAN"

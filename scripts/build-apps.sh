@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build our apps (apps/) against the libiec61850 build made by build-libiec61850.sh.
+# Build the apps (apps/) against the libiec61850 build made by build-libiec61850.sh.
 # Usage: scripts/build-apps.sh qnx|qnx-aarch64le|host     Output: $WORK/build/apps-$TARGET
 set -euo pipefail
 cd "$(dirname "$0")/.."

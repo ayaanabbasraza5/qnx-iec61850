@@ -7,7 +7,7 @@
 # Needs: scripts/build-image.sh (image with the security policy),
 #        scripts/build-libiec61850.sh qnx|host, scripts/build-apps.sh qnx|host.
 # Options (env): DEMO_PAUSE=<s>  pause between steps (default 2).
-# The replay step sends one captured frame back into our own QEMU socket
+# The replay step sends one captured frame back into the project's own QEMU socket
 # network (scripts/inject/goose_inject.py; 127.0.0.1 multicast, TTL 0).
 # Detailed logs go to $WORK/demo/. The step lines are also saved to evidence/demo-run.txt.
 # GOOSE_AUTH=1 (authentication, docs/GOOSE_AUTH.md): both guards run

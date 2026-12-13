@@ -99,8 +99,8 @@ and in the libraries it links, comes with those powers. The fix has two parts:
 Open [`ethguard.c`](ethguard.c). The parts that matter:
 
 **Open `/dev/bpf` once, at start-up.** `openBpf()` opens the device and binds it to one
-interface with `BIOCSETIF`. `BIOCSHDRCMPLT` tells BPF that we write the full Ethernet header
-ourselves.
+interface with `BIOCSETIF`. `BIOCSHDRCMPLT` tells BPF that the guard writes the full Ethernet
+header itself.
 
 **Serve a device with the QNX resource manager library.** `main()` creates a dispatch
 structure, fills the default handlers with `iofunc_func_init()`, replaces only the write
