@@ -1,4 +1,4 @@
-# 2026-12-13 docs/codelab/README.md run again end to end (first run 2026-12-12) on two fresh QNX 8.0 guests (QEMU with KVM), commands as written in the codelab
+# 2026-12-13 docs/codelab/README.md run again end to end (first run 2026-12-12) on two fresh QNX 8.0 guests (QEMU with KVM), commands as written in the codelab, including the clean-up step
 # Codelab files and policy from a fresh clone of the GitHub repository; their sha256 values are under "clone". Paths: ~/codelab and ~/qnx-iec61850 in the codelab were
 # ~/qnx-work/codelab-run/codelab and ~/qnx-work/codelab-run/qnx-iec61850 here (this project's folder rule); nothing else changed.
 # Step 1 ran without sudo (the packages were already installed): dpkg status and tshark --version instead of the PPA and apt-get lines.
@@ -13,14 +13,14 @@ Status: install ok installed
 Package: tshark
 Status: install ok installed
 TShark (Wireshark) 4.6.9.
-crw-rw---- 1 root kvm 10, 232 Dec 13 --:-- /dev/kvm
+crw-rw---- 1 root kvm 10, 232 Dec 13 19:17 /dev/kvm
 cc: targets available in ~/qnx800/host/linux/x86_64/etc/qcc:
 	12.2.0,gcc_ntox86_64_gpp
 	12.2.0,gcc_ntoaarch64le
 ~/qnx800/host/common/bin/mkqnximage
 ~/qnx800/host/linux/x86_64/usr/bin/secpolcompile
 ### clone
-f46b6de85349fb1199d48c49974f2dafa1b47e269c307e623439a426109d8614  docs/codelab/README.md
+b47abc88e352cf4558c7824641456c7d2be841d724b5960c068fbb54004aaab2  docs/codelab/README.md
 83b5bfb70cd7d3eda58846f78ecf8d7412069a7e5c17139f16eb70cf5615fb92  docs/codelab/ethguard.c
 20e9a2cca184e48d52f95b00f7c46cfe0508939d5b7e5d615e03f123b7f03525  docs/codelab/ethprobe.c
 fcd8ef93a4e76077f324572d3ea97df0ccdf6dfce7613e8d381e62d86e876e14  docs/codelab/codelab-policy.sh
@@ -47,7 +47,7 @@ scp: 0
 start: 0
 ethguard: Demonstration only. Not for use in a real substation or any safety-related system.
 ethguard: serving /dev/ethguard for vtnet1, owner 1201:1200 mode 620 (from the policy)
-crw--w----+ 1 1201 1200 0,   1 2026-12-13 --:-- /dev/ethguard
+crw--w----+ 1 1201 1200 0,   1 2026-12-13 14:21 /dev/ethguard
 ### getfacl /dev/ethguard /dev/bpf on guest A, after the guard started
 # file: /dev/ethguard
 # owner: 1201
@@ -85,7 +85,7 @@ rc=0
 ### guard log
 ethguard: Demonstration only. Not for use in a real substation or any safety-related system.
 ethguard: serving /dev/ethguard for vtnet1, owner 1201:1200 mode 620 (from the policy)
-ethguard: refused a 60-byte write from pid 999446: not a GOOSE frame
+ethguard: refused a 60-byte write from pid 1003542: not a GOOSE frame
 ### interface names on guest A (ifconfig -l, named in section 7)
 enc0 lo0 pflog0 pfsync0 vtnet0 vtnet1
 ### Step 6: wire
@@ -95,18 +95,23 @@ rc=0
 ### all frames from A's MAC that guest B received (the DHCP, ARP and ICMPv6 frames are the guest's own system traffic, not the probe)
 1	0x86dd	ICMPv6
 6	0x86dd	ICMPv6
-9	0x0800	DHCP
-10	0x86dd	ICMPv6
-15	0x86dd	ICMPv6
-18	0x0800	DHCP
-19	0x0806	ARP
+7	0x86dd	ICMPv6
+8	0x0800	DHCP
+15	0x0800	DHCP
+16	0x86dd	ICMPv6
+21	0x0806	ARP
 22	0x0806	ARP
 27	0x86dd	ICMPv6
 28	0x0806	ARP
 31	0x0806	ARP
-36	0x86dd	ICMPv6
-39	0x0806	ARP
-40	0x0800	DHCP
+34	0x0800	DHCP
+37	0x86dd	ICMPv6
+38	0x0806	ARP
 43	0x88b8	GOOSE
 ### frames to the GOOSE multicast address 01:0c:cd:01:00:30 (eth.src, eth.type, goose.appid)
 52:54:00:61:85:0a	0x88b8	0x3fff
+### Clean up
+ls: cannot access '~/qnx-work/codelab-run/codelab/a.pid': No such file or directory
+ls: cannot access '~/qnx-work/codelab-run/codelab/b.pid': No such file or directory
+pid loop done
+codelab folder removed
