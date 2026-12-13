@@ -1,4 +1,4 @@
-# qnx-iec61850: IEC 61850 GOOSE and MMS on QNX 8.0
+# IEC 61850 GOOSE and MMS on QNX 8.0
 
 **Demonstration project, not certified for use in a real substation or any safety-related system.**
 
@@ -31,8 +31,7 @@ raw Ethernet access inside one small, supervised program.
 ## See it working
 
 - **In a browser:** the [web demo](https://ayaanabbasraza5.github.io/qnx-iec61850/demo/)
-  replays the test runs step by step, each step with the evidence line behind it. The page
-  does not run QNX.
+  replays the test runs step by step, each step with the evidence line behind it.
 - **In two minutes, without the QNX SDP:** decode the committed network captures with tshark
   ([Verify in two minutes](#verify-in-two-minutes)).
 - **On QNX 8.0:** the [codelab](https://ayaanabbasraza5.github.io/qnx-iec61850/codelab/)
