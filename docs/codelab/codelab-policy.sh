@@ -10,6 +10,8 @@
 #                         the /dev/bpf ACL does not list its uid
 #   group 1200  owner group of /dev/ethguard
 # intruder_t (root, no channel to io-sock or the guard) is already in policy/secpol.txt.
+#
+# Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 OUT="${1:-$HOME/codelab/secpol.txt}"

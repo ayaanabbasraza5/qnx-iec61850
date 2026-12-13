@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 456" width="1000" height="456" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>Codelab: ethguard owns /dev/bpf and serves /dev/ethguard; the security policy decides who reaches which device</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f3b73"/>
+    </marker>
+    <marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b42318"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1000" height="456" fill="#ffffff"/>
+
+  <!-- Guest A -->
+  <rect x="20" y="20" width="660" height="360" rx="8" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.5"/>
+  <text x="36" y="44" font-size="16" font-weight="bold" fill="#1a202c">Guest A: QNX 8.0 x86_64 (QEMU)</text>
+  <text x="36" y="62" fill="#4a5568">secpol enforced: ~/codelab/secpol.txt</text>
+
+  <rect x="40" y="80" width="240" height="56" rx="5" fill="#fff" stroke="#1f3b73" stroke-width="1.5"/>
+  <text x="52" y="101" font-weight="bold">ethprobe as the sender</text>
+  <text x="52" y="120" font-size="11" fill="#333">uid 1202, type sender_t</text>
+
+  <rect x="420" y="80" width="240" height="56" rx="5" fill="#fff" stroke="#b42318" stroke-width="1.5"/>
+  <text x="432" y="101" font-weight="bold">ethprobe as root</text>
+  <text x="432" y="120" font-size="11" fill="#333">uid 0, type intruder_t</text>
+
+  <line x1="160" y1="136" x2="160" y2="196" stroke="#1f3b73" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="170" y="171" font-size="12" fill="#1f3b73">write() to /dev/ethguard</text>
+
+  <line x1="262" y1="136" x2="330" y2="302" stroke="#b42318" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrr)"/>
+  <text x="318" y="214" font-size="11" fill="#b42318">open /dev/bpf: refused</text>
+  <text x="318" y="229" font-size="11" fill="#b42318">(uid 1202 not in its ACL)</text>
+
+  <line x1="500" y1="136" x2="500" y2="302" stroke="#b42318" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrr)"/>
+  <text x="510" y="196" font-size="11" fill="#b42318">open /dev/bpf: refused</text>
+  <text x="510" y="211" font-size="11" fill="#b42318">open /dev/ethguard: refused</text>
+  <text x="510" y="226" font-size="11" fill="#b42318">(no channel to io-sock</text>
+  <text x="510" y="241" font-size="11" fill="#b42318">or to ethguard)</text>
+
+  <rect x="40" y="198" width="240" height="72" rx="5" fill="#e8eef9" stroke="#1f3b73" stroke-width="1.5"/>
+  <text x="52" y="219" font-weight="bold">ethguard</text>
+  <text x="128" y="219" font-size="11" fill="#333">uid 1201, type ethguard_t</text>
+  <text x="52" y="237" font-size="11" fill="#333">resource manager: serves /dev/ethguard</text>
+  <text x="52" y="255" font-size="11" fill="#333">passes only GOOSE frames to /dev/bpf</text>
+
+  <line x1="160" y1="270" x2="160" y2="302" stroke="#1f3b73" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="170" y="291" font-size="12" fill="#1f3b73">/dev/bpf</text>
+
+  <rect x="40" y="304" width="620" height="56" rx="5" fill="#fff" stroke="#555"/>
+  <text x="52" y="325" font-weight="bold">io-sock</text>
+  <text x="52" y="344" font-size="11" fill="#333">serves /dev/bpf; vtnet1 is on the network shared with guest B</text>
+
+  <!-- Policy -->
+  <rect x="700" y="20" width="280" height="360" rx="8" fill="#fff" stroke="#1f3b73" stroke-width="1.5"/>
+  <text x="716" y="44" font-size="16" font-weight="bold" fill="#1a202c">Security policy</text>
+  <text x="716" y="62" fill="#4a5568">made by codelab-policy.sh</text>
+  <text x="716" y="92" font-weight="bold" font-size="12">ethguard_t (uid 1201)</text>
+  <text x="726" y="109" font-size="11" fill="#333">may attach /dev/ethguard</text>
+  <text x="726" y="124" font-size="11" fill="#333">channel to io-sock</text>
+  <text x="716" y="150" font-weight="bold" font-size="12">sender_t (uid 1202)</text>
+  <text x="726" y="167" font-size="11" fill="#333">channel to io-sock and to ethguard</text>
+  <text x="716" y="193" font-weight="bold" font-size="12">intruder_t (root)</text>
+  <text x="726" y="210" font-size="11" fill="#333">no channel to io-sock or to ethguard</text>
+  <text x="716" y="236" font-weight="bold" font-size="12">/dev/bpf (mount_point rule)</text>
+  <text x="726" y="253" font-size="11" fill="#333">read-write for uids 38, 1101, 1201 only</text>
+  <text x="716" y="279" font-weight="bold" font-size="12">/dev/ethguard (mount_point rule)</text>
+  <text x="726" y="296" font-size="11" fill="#333">owner 1201:1200; uid 1202 may write</text>
+  <text x="716" y="330" font-size="11" fill="#4a5568">The kernel checks the channels;</text>
+  <text x="716" y="345" font-size="11" fill="#4a5568">the device ACLs come from the policy.</text>
+
+  <!-- Network and guest B -->
+  <line x1="160" y1="360" x2="160" y2="398" stroke="#1f3b73" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="20" y="400" width="660" height="32" rx="4" fill="#fff" stroke="#555"/>
+  <text x="36" y="421">QEMU socket network (no root): the GOOSE frame goes to guest B</text>
+  <rect x="700" y="400" width="280" height="32" rx="4" fill="#f4f6fa" stroke="#4a5568"/>
+  <text x="716" y="421">Guest B: QEMU records b.pcap</text>
+</svg>

@@ -11,7 +11,13 @@ In this codelab you put one small QNX resource manager between your programs and
 and you use the QNX security policy (secpol) so that, of your programs, only that resource
 manager can open `/dev/bpf`. A root process confined to another type is refused too.
 
-You will:
+**Time needed:** about an hour once QNX SDP 8.0 is installed.
+
+**What you need:** a 64-bit Linux PC with hardware virtualisation (Ubuntu 24.04, native or in
+WSL2 on Windows 11), sudo rights to install packages, and a myQNX account with a QNX SDP 8.0
+licence (a free non-commercial licence is available).
+
+**What you will learn:**
 
 1. set up QNX SDP 8.0 on a Linux PC (native Ubuntu or Ubuntu in WSL2 on Windows 11);
 2. build a QNX 8.0 image with `mkqnximage` and boot two QEMU guests on a shared network,
@@ -20,6 +26,10 @@ You will:
    device that passes only GOOSE frames;
 4. add a security policy that runs each program as non-root with its own type;
 5. show that a confined process is refused, even with uid 0.
+
+At the end, guest A looks like this:
+
+![Codelab setup: ethguard owns /dev/bpf and serves /dev/ethguard; the sender may write /dev/ethguard but not open /dev/bpf; a root process of type intruder_t reaches neither](../img/codelab.svg)
 
 The code here is a cut-down version of `goose_guard` from the
 [qnx-iec61850](https://github.com/ayaanabbasraza5/qnx-iec61850) project, where the full version
@@ -32,18 +42,22 @@ Files in this folder:
 
 | File | What it is |
 |---|---|
-| [`ethguard.c`](ethguard.c) | the teaching resource manager (under 200 lines with comments) |
-| [`ethprobe.c`](ethprobe.c) | a test client: tries `/dev/bpf`, a GOOSE frame and a non-GOOSE frame |
-| [`codelab-policy.sh`](codelab-policy.sh) | makes the codelab policy from the project's policy and compiles it |
+| [`ethguard.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/docs/codelab/ethguard.c) | the teaching resource manager (under 200 lines with comments) |
+| [`ethprobe.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/docs/codelab/ethprobe.c) | a test client: tries `/dev/bpf`, a GOOSE frame and a non-GOOSE frame |
+| [`codelab-policy.sh`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/docs/codelab/codelab-policy.sh) | makes the codelab policy from the project's policy and compiles it |
 
 ## 1. Set up the host
 
 You need a 64-bit Linux PC with hardware virtualisation. On Windows 11, use Ubuntu 24.04 in
 WSL2; on many recent PCs WSL2 offers KVM to Linux (nested virtualisation). The `ls` below shows whether yours does.
 
+Ubuntu 24.04's own tshark is 4.2; the project's decodes use 4.6 from the Wireshark stable PPA,
+which the first line adds (as the project's CI does):
+
 ```bash
-sudo apt update
-sudo apt install -y git qemu-system-x86 openssh-client tshark
+sudo add-apt-repository -y ppa:wireshark-dev/stable
+sudo apt-get update
+sudo apt-get install -y git qemu-system-x86 openssh-client tshark
 ls -l /dev/kvm
 ```
 
@@ -96,7 +110,7 @@ and in the libraries it links, comes with those powers. The fix has two parts:
 
 ## 3. The resource manager
 
-Open [`ethguard.c`](ethguard.c). The parts that matter:
+Open [`ethguard.c`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/docs/codelab/ethguard.c). The parts that matter:
 
 **Open `/dev/bpf` once, at start-up.** `openBpf()` opens the device and binds it to one
 interface with `BIOCSETIF`. `BIOCSHDRCMPLT` tells BPF that the guard writes the full Ethernet
@@ -181,6 +195,9 @@ What each part does:
 - `ethguard_t` (uid 1201) may attach exactly `/dev/ethguard` and connect to io-sock.
 - `sender_t` (uid 1202) may connect to io-sock and to the guard. The `/dev/bpf` ACL does not
   list its uid, so it can write `/dev/ethguard` but not open `/dev/bpf`.
+- The `/dev/bpf` rule keeps the owner 33:33 of the project's rule and adds uid 1201 to the ACL.
+  uid 38 is the image's DHCP client, and `u:1101:rw` remains (1101 is the project's own guard
+  and stays in the list).
 - `intruder_t`, already in the project's policy, may connect only to the logger, the file
   system and pipes. No channel to io-sock means no `/dev/bpf` and no sockets, even as root.
 - The script also lets root's login start the two programs with their types and uids
@@ -201,8 +218,8 @@ policy compiles: /home/you/codelab/secpol.txt
 ## 5. Build the image and boot two guests
 
 `mkqnximage` builds a QEMU image from the SDP. `--secpol=secure` makes the kernel enforce the
-policy from the first process on. `--build` forces a rebuild; mkqnximage does not notice a
-changed policy file.
+policy from the first process on. `--build` makes mkqnximage rebuild the image, so the new
+policy file is always used.
 
 ```bash
 mkdir -p ~/codelab/vm && cd ~/codelab/vm
@@ -358,6 +375,8 @@ open /dev/ethguard O_WRONLY: refused (Operation not permitted)
 open /dev/ethguard O_WRONLY: refused (Operation not permitted)
 ```
 
+The line appears twice because the probe opens the device once for each frame.
+
 uid 0 passes every ACL, but its type has no channel to io-sock or to the guard, so the kernel
 refuses the connection before any file permission is checked. The project's run with
 goose_guard printed (probe 1 in the same file):
@@ -393,7 +412,33 @@ tshark -r ~/codelab/b.pcap -Y 'eth.dst == 01:0c:cd:01:00:30' -T fields -e eth.sr
 Expected: the same single frame, EtherType `0x88b8`. Guest B also received DHCP, ARP and IPv6
 frames from guest A's MAC address; those are the guest's own network traffic, not the probe.
 
-## 7. What this does not cover
+## 7. If something goes wrong
+
+- **`ls -l /dev/kvm` finds nothing.** The PC or WSL2 offers no KVM. The `KVM=` line in step 5
+  then picks `-cpu max`, and QEMU emulates the CPU (TCG): every step still works, only more
+  slowly.
+- **`codelab-policy.sh` prints `edit not applied: ...` and stops.** The script edits lines of
+  `policy/secpol.txt` that it expects to find. Use the script and the policy from the same
+  clone of the repository.
+- **It prints `secpolcompile not found (source qnxsdp-env.sh)`.** The SDP environment is not
+  loaded in this shell: run `source ~/qnx800/qnxsdp-env.sh` and the script again.
+- **`ls output/ifs.bin output/disk-qemu` fails.** mkqnximage stopped; its output says why.
+  Building an image needs a valid SDP licence and the x86_64 QEMU target packages.
+- **The `until ... ssh` loop never ends.** Look at `~/codelab/a-console.log` and
+  `b-console.log` to see how far the guest booted. If a QEMU from an earlier try still holds
+  host port 2222 or 2223, the new one cannot start: stop the old one with
+  `kill "$(cat ~/codelab/a.pid)" "$(cat ~/codelab/b.pid)"` and start again.
+- **`ethguard.log` shows `ethguard: open /dev/bpf: Permission denied`.** The guard did not run
+  as uid 1201, or the image does not hold the codelab policy. Check the `on -T ethguard_t -u
+  1201:1200` line, and that the image was built from `~/codelab/secpol.txt` with `--build`.
+- **`ethguard: interface vtnet1 not found`.** The guest names its second network card
+  differently; `ifconfig -l` lists the names.
+- **`ethguard: secpol_resmgr_attach /dev/ethguard: ...`.** The guard's type may not attach the
+  path: it was started without `-T ethguard_t`, or the policy lacks the `allow_attach` rule.
+- **`ls -l /dev/ethguard` shows mode 600 and `(default)` in the log line.** The policy has no
+  `mount_point` rule for `/dev/ethguard`, so the device keeps the program's own settings.
+
+## 8. What this does not cover
 
 - The teaching guard only sends. The project's guard also receives through BPF and hands GOOSE
   frames to readers of `/dev/goose`, with a replay check.
@@ -405,10 +450,21 @@ frames from guest A's MAC address; those are the guest's own network traffic, no
 - Raw-socket access through other paths (`/dev/netmap`, `network/rawsocket`) is not covered by
   this policy excerpt; check the full policy for the abilities each type has.
 
-## Status
+## What you learned
 
-Run end to end on 2026-12-12, commands as written, on Ubuntu 24.04 in WSL2 with KVM, QNX SDP
-8.0 and QEMU 8.2, on two fresh guests
+- A resource manager can own a device and offer a narrower one: `ethguard` holds `/dev/bpf`
+  and serves `/dev/ethguard`, which passes only GOOSE frames and writes its own source address.
+- `secpol_resmgr_attach()` and a `mount_point` rule let the policy, not the program, set a
+  device's owner, mode and access control list.
+- A type's `channel_connect` list decides which servers its processes can reach at all. A type
+  without a channel to io-sock is refused `/dev/bpf` even as root.
+- `on -T type -u uid:gid` starts a program with its own type and identity; `getfacl` and
+  tshark show the result.
+
+## Tested on
+
+2026-12-13 (first run 2026-12-12): run end to end, commands as written, on Ubuntu 24.04 in WSL2
+with KVM, QNX SDP 8.0, QEMU 8.2 and tshark 4.6.9 from the PPA, on two fresh guests
 ([`evidence/codelab-run.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/codelab-run.txt)).
 Every step gave the output shown above. The `sudo` commands of step 1 were not run there (the
 packages were already installed). Not tried: a host without KVM, and other Linux

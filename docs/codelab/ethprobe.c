@@ -9,6 +9,8 @@
  * Build: qcc -Vgcc_ntox86_64 -Wall -Wextra -o ethprobe ethprobe.c
  * Run:   on -T sender_t -u 1202:1200 /data/codelab/ethprobe
  *        on -T intruder_t /data/codelab/ethprobe        (root, confined type)
+ *
+ * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include <errno.h>
 #include <fcntl.h>

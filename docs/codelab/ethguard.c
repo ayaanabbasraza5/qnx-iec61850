@@ -18,6 +18,8 @@
  *
  * Build: qcc -Vgcc_ntox86_64 -Wall -Wextra -o ethguard ethguard.c -lsocket -lsecpol
  * Run:   on -T ethguard_t -u 1201:1200 /data/codelab/ethguard vtnet1
+ *
+ * Copyright 2026 Syed Ayaan Abbas. SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
