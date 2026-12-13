@@ -56,8 +56,8 @@ if not s or int(s.group(1)) > gkills:
 print("# NOTE: re-scored data. This is the first 2-hour soak run (logs/soak-run1.txt, not in git).")
 print("# Its lost-GOOSE alarm rule was wrong and was corrected AFTER the run (docs/DECISIONS.md);")
 print("# the same data was then scored again with the corrected rule by scripts/soak-rescore.py.")
-print("# Nothing was measured again. A fresh full run with the fixed scripts/soak-test.sh is planned")
-print("# for the final clean-clone re-run.")
+print("# Nothing was measured again. The committed evidence/soak-test.txt is a fresh full run with the")
+print("# corrected scripts/soak-test.sh.")
 print("#")
 for l in lines:
     if not l.startswith("FAIL"):

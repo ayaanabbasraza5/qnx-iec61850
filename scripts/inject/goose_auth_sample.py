@@ -14,9 +14,9 @@
 #                                                 output with these lines, byte for byte)
 # KEYFILE: 32 random bytes, made at test time outside the repository.
 # Frames written by `make` (frame number in the pcap):
-#   1  plain frame, no extension (what main sends today)
+#   1  plain frame, no extension (what a guard without -k sends)
 #   2  extension after the APDU, Length does not count it, Reserved1 low
-#      byte = extension length, Reserved2 = CRC          <- the design
+#      byte = extension length, Reserved2 = CRC          <- the layout used
 #   3  as 2, but Length counts the extension too
 #   4  as 2, but Reserved1 and Reserved2 left at zero
 #   5  as 2, with the simulation bit of Reserved1 set

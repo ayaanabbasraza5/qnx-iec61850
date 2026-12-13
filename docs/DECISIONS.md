@@ -56,9 +56,9 @@ Engineering decisions of this project and the reasons for them, grouped by topic
 The full table is in `patches/README.md`.
 
 - **0001** adds QNX as a CMake platform: the BSD HAL, `socket` and `m` instead of `pthread` and
-  `rt`. It tests `CMAKE_SYSTEM_NAME STREQUAL "QNX"`: the qnx-ports toolchain sets the CMake variable
-  `QNX` to TRUE, so `MATCHES "QNX"` was read as a variable, the test failed and the Linux HAL was
-  picked. With the project's toolchain the library is byte-identical with either form.
+  `rt`. It tests `CMAKE_SYSTEM_NAME STREQUAL "QNX"`: the toolchain file of the qnx-ports build files
+  (github.com/qnx-ports/build-files) sets the CMake variable `QNX` to TRUE, so with it
+  `MATCHES "QNX"` was read as a variable, the test failed and the Linux HAL was picked. With the project's toolchain the library is byte-identical with either form.
 - **0002** replaces `POLL_IN` with `POLLIN` in the BSD socket HAL. `POLL_IN` is a SIGPOLL code that
   equals `POLLIN` only by chance on Linux and FreeBSD and is not defined on QNX.
 - **0003** uses `fstatat(dirfd())` in the file provider, because QNX `struct dirent` has no
@@ -78,8 +78,7 @@ The full table is in `patches/README.md`.
   the size check and `parseGoosePayload()` read one byte past its end. Found by the upstream fuzz
   target under ASan; the fix keeps frames of exactly their declared size. Regression input:
   `tests/fuzz-regress/goose-empty-apdu.bin`.
-- Patches 0002, 0004, 0005, 0006, 0007 and 0008 fix upstream bugs. `upstream/qnx-ports/` holds a
-  build recipe for qnx-ports/build-files that uses the same patches.
+- Patches 0002, 0004, 0005, 0006, 0007 and 0008 fix upstream bugs.
 
 ## 5. Relay and breaker
 
@@ -288,7 +287,8 @@ The full table is in `patches/README.md`.
   of the guard, relay or breaker, or a planned guard hang, every five cycles. A lost-GOOSE alarm in
   a cycle with a planned guard event is expected and counted; an alarm in any other cycle fails.
   The first run had scored the expected alarm after a guard kill as a failure;
-  `scripts/soak-rescore.py` records how that run was scored again.
+  `scripts/soak-rescore.py` records how that run was scored again. The committed record is a
+  fresh run with the corrected rule.
 - ARM: the library, patches and programs compile for aarch64le, and the 25-check library test
   passes on QNX 8.0 aarch64le under qemu-system-aarch64 with TCG. The relay, breaker and guard demo
   and the security policy were not run on ARM.

@@ -8,11 +8,11 @@
 #   - breaker_t (recorded on guest B), intruder_t (negative test)
 #   - server_monitor_t (written by hand, see its rule), and slm_t may start it
 #   - user_root_t: may start the guard, relay, breaker and intruder with their
-#     types, and may bind port 102 (upstream example servers in the earlier tests)
+#     types, and may bind port 102 (upstream example servers in the library tests)
 #   - mount_point rules for /dev/bpf and /dev/goose (owner, mode, ACL)
 #
-# Our types and users (numeric uids, not in /etc/passwd):
-#   goose_guard_t  uid 1101  goose_guard: the only process that may open /dev/bpf
+# The demo's types and users (numeric uids, not in /etc/passwd):
+#   goose_guard_t  uid 1101  goose_guard: the only demo program that may open /dev/bpf
 #   relay_t        uid 1102  relay: MMS port 102, write /dev/goose
 #   breaker_t      uid 1103  breaker: MMS port 102, read /dev/goose
 #   slm_t          root      slm: starts and restarts the guard and the relay (A) or breaker (B)

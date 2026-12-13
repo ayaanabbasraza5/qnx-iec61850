@@ -6,8 +6,8 @@ receive order, the code, the tests and the limits. The relay, the breaker and
 libiec61850 are not changed by it.
 
 The implementation follows the idea of the IEC 62351-6 security extension for
-layer-2 GOOSE. It does not comply with IEC 62351-6 and must never be described
-that way. The gaps are in section 7.
+layer-2 GOOSE. It is not a compliant implementation of IEC 62351-6; the gaps
+are in section 7.
 
 ## 0. Summary
 
@@ -38,7 +38,7 @@ that way. The gaps are in section 7.
 
 ```
 dst MAC (6)                         01:0c:cd:01:00:30
-src MAC (6)                         set by the guard, as today
+src MAC (6)                         set by the guard, as without authentication
 802.1Q tag (4)                      81 00, TCI            (as the writer sent it)
 EtherType (2)                       88 b8                 <- MAC input starts here
 APPID (2)
@@ -90,9 +90,9 @@ I have not read IEC 62351-6 or IEC 61850-8-1; both are sold, not public.
 | The extension sits directly after the APDU | Public source [A] (capture), [C-code] |
 | `Length` does not count the extension | Public sources disagree: [A]'s capture does not count it, [C-code] counts it. The standard's rule was not found. My choice, for two reasons checked here: tshark decodes this variant with no message (section 4; its source [W] cuts the frame at `Length`), and libiec61850 ignores bytes after `Length` |
 | The extension is a SEQUENCE (`30`) holding `a4` with version, TimeOfCurrentKey, TimeToNextKey, an optional initialisation vector (GMAC only), KeyID and the MAC value, in that order | Public source [A] (capture) and [C-code] agree on the two wrappers and the order |
-| The inner tag numbers `80` version, `81` TimeOfCurrentKey, `82` TimeToNextKey, `84` KeyID, `85` MAC value | From [A]'s capture only. [C-code] uses other numbers (`8b` to `8f`). Not checked against the standard; treat as our choice |
+| The inner tag numbers `80` version, `81` TimeOfCurrentKey, `82` TimeToNextKey, `84` KeyID, `85` MAC value | From [A]'s capture only. [C-code] uses other numbers (`8b` to `8f`). Not checked against the standard; the numbers used here are the project's choice |
 | Field values: version 1; TimeOfCurrentKey 0 in 4 bytes; TimeToNextKey 0 in 1 byte; KeyID 1 in 4 bytes | Sizes as in [A]'s capture. The values are my own: there is no key server, so the key times mean nothing here and there is only one key |
-| HMAC-SHA256 with a 32-byte value | Public source [B] lists HMAC-SHA256-80, -128, -256 and AES-GMAC-64, -128 for IEC 61850-90-5, and [A] says these were proposed for GOOSE. [A]'s capture carries a 32-byte value. Which of them IEC 62351-6:2020 requires was not found. No algorithm number is on the wire in either public implementation, so we send none |
+| HMAC-SHA256 with a 32-byte value | Public source [B] lists HMAC-SHA256-80, -128, -256 and AES-GMAC-64, -128 for IEC 61850-90-5, and [A] says these were proposed for GOOSE. [A]'s capture carries a 32-byte value. Which of them IEC 62351-6:2020 requires was not found. No algorithm number is on the wire in either public implementation, so the guard sends none |
 | MAC input starts at the EtherType and leaves out the MAC addresses, the 802.1Q tag and the MAC value | Public source [C], [C-code], [D] ([B] says the same of the older signature) |
 | MAC input ends after the tag and length bytes of the MAC value, and Reserved2 already holds the CRC | My own choice. [C-code] stops one field earlier (after the KeyID) and has Reserved2 at zero; [A]'s pseudo-code signs the APDU only |
 | One pre-shared key from a file | My own choice; the public implementations [A], [C], [E] do the same. The standard expects a key server (group keys through GDOI, IEC 62351-9) [B] |
@@ -200,7 +200,7 @@ Read on 2026-12-12. None of them is the standard's own text.
   (`$QNX_TARGET/usr/include/openssl`, `x86_64/usr/lib/libcrypto.so.3`, also
   present for aarch64le). Functions: `HMAC()` (the one-shot call; not
   deprecated in 3.0, unlike the `HMAC_CTX` calls), `EVP_sha256()`,
-  `CRYPTO_memcmp()`. Nothing else from OpenSSL.
+  `CRYPTO_memcmp()`, `OPENSSL_cleanse()`. Nothing else from OpenSSL.
 - **Already in the images.** `libcrypto.so.3` is in the IFS (`proc/boot`) of
   the development image and both production images (sshd and others use it),
   so no file is added to an image.
@@ -211,21 +211,18 @@ Read on 2026-12-12. None of them is the standard's own text.
   guard links dynamically to the library that is on the target. Recorded in
   `THIRD_PARTY_NOTICES.md` (name, version, licence, "linked from the QNX SDP,
   not distributed by this repository").
-- **Checked on the target** (`evidence/goose-auth-libcrypto.txt`): a throwaway
+- **Checked on the target** (`evidence/goose-auth-libcrypto.txt`): a small test
   program linked to the SDP libcrypto ran on the development image under the
   guard's type and uid (`goose_guard_t`, 1101:1100) with the security policy
   unchanged. `HMAC()` gave the RFC 4231 answer and no security-policy denial
   was logged. No new ability is needed for libcrypto.
-- **Host tests.** This host has the OpenSSL 3 runtime library but no headers,
-  and installing them needs sudo. Checked: gcc and clang (with ASan/UBSan)
-  link with `-l:libcrypto.so.3` when the three prototypes are declared by
-  hand. `goose_mac_openssl.c` therefore uses
-  `#if __has_include(<openssl/hmac.h>)` and falls back to its own three
-  prototypes. CI (Ubuntu) has the same runtime library.
-- **Fallback, not needed:** a small self-contained SHA-256 and HMAC (for
-  example the RFC 6234 reference code, BSD-style licence, GPLv3-compatible)
-  could replace libcrypto behind the functions of `goose_mac.h`. libcrypto
-  worked in every image and test, so it was not written.
+- **Host builds.** The unit tests (`scripts/host-tests.sh`) run on the Linux
+  host and link to the system's `libcrypto.so.3` (`-l:libcrypto.so.3`). A host
+  can have that runtime library without the OpenSSL headers, so
+  `goose_mac_openssl.c` tests `__has_include(<openssl/hmac.h>)` and, when the
+  headers are missing, declares the prototypes of the functions it calls
+  itself. gcc and clang (with ASan/UBSan) build and link the tests with these
+  declarations. The QNX build uses the SDP's headers.
 
 
 ## 4. tshark
@@ -247,7 +244,7 @@ Decision: the layout of frame 2. It is the only signed variant with no
 tshark message, and a receiver that knows nothing of the extension (the
 library, or a guard without `-k`) reads the frame as a normal GOOSE message.
 
-Two notes for whoever reads captures:
+Two points on reading captures:
 
 - In a frame without an 802.1Q tag the extension is shown as `eth.trailer`,
   and tshark took the last 4 of the 56 bytes for a frame check sequence. The
@@ -418,7 +415,7 @@ byte changed after sealing), `auth-badcrc` (Reserved2 changed), `auth-short`
 
 ## 6. Tests
 
-No measured times in any output. Every result is pass or fail.
+The tests print no measured times; every result is pass or fail.
 
 ### 6.1 Host unit tests
 
@@ -577,7 +574,8 @@ More detail:
   can use up the relay's receive tokens of the rate limit.
 - **Work per frame.** Every received frame that passes the cheap checks costs
   one HMAC at the trip priority. `HMAC()` allocates inside libcrypto on each
-  call; its worst case was not examined. Nothing was measured (licence).
+  call; its worst case was not examined. No times were measured (QNX licence,
+  see DECISIONS).
 - **Larger frames.** 56 more bytes per frame; a plain frame above 1462 bytes
   is refused with authentication on. The trip frame is far below that.
 - **No status over MMS.** The relay and breaker do not know whether
