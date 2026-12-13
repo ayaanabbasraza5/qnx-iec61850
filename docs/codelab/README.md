@@ -137,7 +137,22 @@ default open handler check that list.
 **Check every frame in the write handler.** `ioWrite()` copies the client's bytes with
 `resmgr_msgget()`, refuses anything that is not one GOOSE frame to a GOOSE multicast address
 (`isGooseFrame()`), writes the guard's own MAC address as the source, and only then calls
-`write()` on the BPF descriptor. A refused write returns `EINVAL` to the client.
+`write()` on the BPF descriptor. A refused write returns `EINVAL` to the client. The middle of
+`ioWrite()`, as it is in `ethguard.c`:
+
+```c
+    size_t n = _IO_WRITE_GET_NBYTES(msg);
+    if (n > sizeof(frame) || resmgr_msgget(ctp, frame, n, sizeof(msg->i)) != (ssize_t) n)
+        return EINVAL;
+    if (!isGooseFrame(frame, n)) {
+        fprintf(stderr, "ethguard: refused a %zu-byte write from pid %d: not a GOOSE frame\n", n,
+                ctp->info.pid);
+        return EINVAL;
+    }
+    memcpy(frame + 6, ifMac, 6);   /* the guard's address, whatever the client wrote */
+    if (write(bpfFd, frame, n) != (ssize_t) n)
+        return errno ? errno : EIO;
+```
 
 Build both programs on the host:
 
@@ -411,6 +426,15 @@ tshark -r ~/codelab/b.pcap -Y 'eth.dst == 01:0c:cd:01:00:30' -T fields -e eth.sr
 
 Expected: the same single frame, EtherType `0x88b8`. Guest B also received DHCP, ARP and IPv6
 frames from guest A's MAC address; those are the guest's own network traffic, not the probe.
+
+**Clean up.** Stop both guests if they still run, then remove `~/codelab` if you no longer
+need the programs, the image, the key and the capture. QEMU deletes its pid file when it stops,
+so after the `kill` line above the first command finds nothing to stop:
+
+```bash
+for g in a b; do [ -f ~/codelab/$g.pid ] && kill "$(cat ~/codelab/$g.pid)"; done
+rm -rf ~/codelab
+```
 
 ## 7. If something goes wrong
 
