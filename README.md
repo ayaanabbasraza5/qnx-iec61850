@@ -29,7 +29,8 @@ waits on it. This repository shows that pattern working with an open-source IEC 
 that had no QNX build before.
 
 The pattern: one supervised QNX resource manager owns `/dev/bpf`, and the security policy
-enforces it.
+enforces it. The same pattern can apply to other protocols that run directly on Ethernet, such
+as IEC 61850 Sampled Values; this project tested it with GOOSE only.
 
 ## Where QNX is used
 
@@ -194,8 +195,10 @@ A protection relay sees a fault and sends a GOOSE trip message over Ethernet, an
 opens. MMS is the client/server side of the same standard, used to read values and send
 commands.
 
-`GOOSE_AUTH=1 scripts/demo.sh` prints one line per step. The last run is
-[`evidence/auth-on/demo-run.txt`](evidence/auth-on/demo-run.txt) (17 of 17 ok).
+`GOOSE_AUTH=1 scripts/demo.sh` prints 17 numbered lines (15 with authentication off, without the
+key id line and the forged trip); the list below groups them into 11 items. The last runs are
+[`evidence/auth-on/demo-run.txt`](evidence/auth-on/demo-run.txt) (17 of 17 ok) and
+[`evidence/demo-run.txt`](evidence/demo-run.txt) (15 of 15 ok).
 
 1. Two QNX guests boot with the security policy enforced. On guest A, slm starts
    server-monitor, goose_guard and the relay; on guest B, the script starts goose_guard and
@@ -247,7 +250,7 @@ Every result is pass/fail against configured thresholds. Files are in `evidence/
 | Demo, authentication off / on | 15/15, 17/17 | `demo-run.txt`, `auth-on/demo-run.txt` |
 | Full run, tier 3, authentication off / on | 27/27, 28/28 | `test-all.txt`, `auth-on/test-all.txt` |
 | goose_top view of the guard | 4/4 | `goose-top.txt` |
-| Soak: 2 hours, authentication on, a trip cycle every minute and a planned kill or guard hang every 5 cycles | pass: 120/120 trip cycles, 16 kills and 8 hangs each followed by a restart, no unplanned restart, no memory growth (values redacted in the record) | `soak-test.txt` |
+| Soak: 2 hours, authentication on, a trip cycle every minute and a planned kill or guard hang every 5 cycles | pass: 120/120 trip cycles, 16 kills and 8 hangs each followed by a restart, no unplanned restart; memory figures are not published under the project's no-figures rule ([`docs/DECISIONS.md`](docs/DECISIONS.md), section 14), and the growth check in `scripts/soak-test.sh` passed | `soak-test.txt` |
 | Fuzzing: five of the seven upstream targets, ASan and UBSan | 0 crashes after patch 0008 | `fuzz-summary.txt` |
 | Hardening (qchecksec, FORTIFY) | pass | `hardening.txt` |
 | Static analysis (cppcheck, gcc and qcc -fanalyzer) | 0 errors or warnings after fixes; 4 style notes kept | `static-check.txt` |
@@ -257,8 +260,10 @@ Two records need a note: the soak's `sequenceErrors=2` and the commit count in t
 are explained in [`docs/DECISIONS.md`](docs/DECISIONS.md), section 13. Why two fuzz targets
 were not run is there too. [`evidence/README.md`](evidence/README.md) lists every evidence file.
 
-This repository publishes no timing or benchmark figures. Tests report pass or fail against
-configured settings such as the 20 ms relay delay and the 2000 ms time allowed to live.
+This repository publishes no timing or benchmark figures.
+The QNX licence this project was built under does not allow publishing performance results, so tests report pass or fail against configured settings.
+The configured settings in the records include the 20 ms relay delay and the 2000 ms time
+allowed to live.
 
 ## Security
 

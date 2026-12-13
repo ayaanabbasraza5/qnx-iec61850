@@ -1,8 +1,10 @@
 # Evidence files
 
 Every result in the project's README points to a file here. The files are the output of the
-scripts in `scripts/`; each script names the files it writes. Clock times are removed
-(`scripts/notime.py`), and pcap capture times are set to the frame number.
+scripts in `scripts/`; each script names the files it writes. Clock times of events are removed
+(`scripts/notime.py`), and pcap capture times are set to the frame number. File dates printed by
+`ls -l` (date, hour and minute) are left in. Records and scripts made before the rename say
+'production image'; it is the hardened image.
 
 ## Why there are two folders
 
@@ -52,7 +54,7 @@ modes itself, so `auth-test.txt` covers both.
 | `supervise-test.txt`, `supervise-slog2.txt` | killed programs and a hung guard on both guests, restarted by slm and server-monitor |
 | `server-monitor-secpolgen.txt` | the abilities server-monitor needed, found with secpolgenerate |
 | `goose-top.txt` | the goose_top view of the guard |
-| `soak-test.txt` | the 2-hour soak test (memory values redacted) |
+| `soak-test.txt` | the 2-hour soak test; memory figures are not published under the project's no-figures rule ([`docs/DECISIONS.md`](../docs/DECISIONS.md), section 14), and the growth check in `scripts/soak-test.sh` passed |
 | `demo-run.txt` | `scripts/demo.sh` |
 
 ## Security
@@ -83,3 +85,12 @@ modes itself, so `auth-test.txt` covers both.
 | `qnx-licence-check.txt` | the statement that no timing or benchmark figures are published |
 
 `auth-on/` holds the authentication-on versions of the full-run records listed above.
+
+Both full runs were made at commit 52fbab7. Later commits changed no program logic: in
+`apps/`, `policy/` and `patches/` only comments and the patch notes changed, and `cmake/` did
+not change. The scripts the full runs use changed only in
+comments and in the wording of text they print. Four scripts outside the full runs changed in
+what they do: `scripts/soak-test.sh` (planned guard hangs added; `soak-test.txt` was made after
+that change), the before-fix mode of `scripts/replay-test.sh` (`replay-before.txt`; the full
+runs use its after mode), `scripts/build-demo-data.py` (the web demo's data) and
+`scripts/preflight.sh` (a line that reports gitleaks).

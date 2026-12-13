@@ -297,8 +297,9 @@ The full table is in [`patches/README.md`](https://github.com/ayaanabbasraza5/qn
 - Secret scan: gitleaks over the whole history and the working tree, locally and in CI. Its
   allowlist has two entries, each for exactly one line form of evidence file hashes that its
   generic rule took for keys. [`evidence/secret-scan.txt`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/evidence/secret-scan.txt) is written before it is committed, so the
-  commit count it records is one lower than the history that holds it. Its "commits scanned"
-  line is lower again, because gitleaks skips commits that change no text (a merge, a commit with
+  commit count it records is one lower than the history that holds it. The record covers the
+  history up to the commit before the one that holds it; later commits are scanned by CI on every
+  push. Its "commits scanned" line is lower again, because gitleaks skips commits that change no text (a merge, a commit with
   only a binary capture, and an empty commit).
 - Fault injection: [`scripts/inject/goose_inject.py`](https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/scripts/inject/goose_inject.py) sends replayed, forged, malformed and flood
   frames into the project's own QEMU socket network only. Frame loss and delay are made with the QEMU
@@ -310,8 +311,8 @@ The full table is in [`patches/README.md`](https://github.com/ayaanabbasraza5/qn
   while a guard is being restarted are lost, so each planned guard kill or hang may add one; the
   script fails if the count is higher than the number of planned guard events. The record's
   `sequenceErrors=2` is the count of the last breaker instance (started at cycle 110), which
-  lived through two planned guard events (cycles 115 and 120). The memory values in the committed record are
-  redacted; its first line says so and that the growth check passed.
+  lived through two planned guard events (cycles 115 and 120). Its memory figures are not
+  published (section 14); its first line says so and that the growth check passed.
 - ARM: the library, patches and programs compile for aarch64le, and the 25-check library test
   passes on QNX 8.0 aarch64le under qemu-system-aarch64 with TCG. The relay, breaker and guard demo
   and the security policy were not run on ARM.
@@ -320,12 +321,15 @@ The full table is in [`patches/README.md`](https://github.com/ayaanabbasraza5/qn
 
 ## 14. No timing figures
 
-- The repository publishes no measured times and no benchmark figures. Tests report pass or fail
-  against configured settings, programs print no elapsed times, and the breaker has no gap-time
-  counters.
+- The QNX licence this project was built under does not allow publishing performance results, so
+  tests report pass or fail against configured settings.
+- The repository publishes no measured times and no benchmark figures. Programs print no elapsed
+  times, and the breaker has no gap-time counters. The memory sizes the soak test measures are not
+  published either; its record keeps the result of the growth check (section 13).
 - `scripts/notime.py fix` strips clock times from logs (slog2 time column, clock times, UtcTime
   values, cmake durations) and sets every pcap capture time to the frame number;
-  `scripts/notime.py check` fails if any remain. Tier 1 and CI run the check over [`evidence/`](https://github.com/ayaanabbasraza5/qnx-iec61850/tree/main/evidence).
+  `scripts/notime.py check` fails if any remain. The hour and minute that ls -l prints for a file
+  are not covered and remain in a few records. Tier 1 and CI run the check over [`evidence/`](https://github.com/ayaanabbasraza5/qnx-iec61850/tree/main/evidence).
 - Configured values stay, because they are settings, not results: the 5 ms protection period, the
   20 ms definite-time pickup delay, the 1000 ms heartbeat, the 2000 ms TAL, the 500 ms
   server-monitor timeout and the 200 ms HAL timeout. Protocol fields inside the captures (GOOSE

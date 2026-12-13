@@ -5,7 +5,7 @@ Every step of every scenario quotes one line from a file under evidence/.
 The line is found by a fixed text it must contain; if a file or line is
 missing, the script stops with an error, so the page never shows a line that
 is not in the evidence. Tabs become spaces. No times are added: the evidence
-files are already free of clock times (scripts/notime.py), and the page shows
+files are already free of the clock times of events (scripts/notime.py), and the page shows
 only the order of events.
 
 Usage: scripts/build-demo-data.py           write docs/demo/data.json
