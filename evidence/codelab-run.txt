@@ -1,4 +1,4 @@
-# 2026-12-12 docs/codelab/README.md run end to end on two fresh QNX 8.0 guests (QEMU with KVM), commands as written in the codelab
+# 2026-12-13 docs/codelab/README.md run again end to end (first run 2026-12-12) on two fresh QNX 8.0 guests (QEMU with KVM), commands as written in the codelab
 # Codelab files and policy from a fresh clone of the GitHub repository; their sha256 values are under "clone". Paths: ~/codelab and ~/qnx-iec61850 in the codelab were
 # ~/qnx-work/codelab-run/codelab and ~/qnx-work/codelab-run/qnx-iec61850 here (this project's folder rule); nothing else changed.
 # Step 1 ran without sudo (the packages were already installed): dpkg status instead of apt install.
@@ -19,8 +19,8 @@ cc: targets available in ~/qnx800/host/linux/x86_64/etc/qcc:
 ~/qnx800/host/common/bin/mkqnximage
 ~/qnx800/host/linux/x86_64/usr/bin/secpolcompile
 ### clone
-4d21a0a9e11327d2a6aace299da584fbeb74c69e7aba6c555a46101e1dc0582e  docs/codelab/README.md
-4363969b1d9017ee203f7fba7fb39837df0cd6a66be9adedee1215b8a2f17d4f  docs/codelab/ethguard.c
+a52d55451cf4217eaa2698bcc8872ff68911b7d914040dfc32245698d5a61250  docs/codelab/README.md
+2249e97e706428da43a327a07807e398464d8feb155af88ce9738f2ce9d76f95  docs/codelab/ethguard.c
 1dad42bedb031e5a2b2a570b203456b2af3a9753b39914cb9f442a2d9101b8fe  docs/codelab/ethprobe.c
 a49d9274a0346f0910462a73edf8d6ebe11fe2e7c7d334c08f3dbc86b2d75ca6  docs/codelab/codelab-policy.sh
 81c840312da2b29e83b651537dc70fca9b03f479a5a9d5b115f71ca089637570  policy/secpol.txt
@@ -46,7 +46,7 @@ scp: 0
 start: 0
 ethguard: Demonstration only. Not for use in a real substation or any safety-related system.
 ethguard: serving /dev/ethguard for vtnet1, owner 1201:1200 mode 620 (from the policy)
-crw--w----+ 1 1201 1200 0,   1 2026-12-12 --:-- /dev/ethguard
+crw--w----+ 1 1201 1200 0,   1 2026-12-13 --:-- /dev/ethguard
 ### getfacl /dev/ethguard /dev/bpf on guest A, after the guard started
 # file: /dev/ethguard
 # owner: 1201
@@ -84,26 +84,26 @@ rc=0
 ### guard log
 ethguard: Demonstration only. Not for use in a real substation or any safety-related system.
 ethguard: serving /dev/ethguard for vtnet1, owner 1201:1200 mode 620 (from the policy)
-ethguard: refused a 60-byte write from pid 999446: not a GOOSE frame
+ethguard: refused a 60-byte write from pid 1003542: not a GOOSE frame
 ### Step 6: wire
 kill rc=0
 52:54:00:61:85:0a	01:0c:cd:01:00:30	0x3fff
 rc=0
 ### all frames from A's MAC that guest B received (the DHCP, ARP and ICMPv6 frames are the guest's own system traffic, not the probe)
-3	0x86dd	ICMPv6
-8	0x0800	DHCP
-9	0x86dd	ICMPv6
-12	0x86dd	ICMPv6
-17	0x0800	DHCP
-18	0x86dd	ICMPv6
+1	0x86dd	ICMPv6
+2	0x86dd	ICMPv6
+5	0x86dd	ICMPv6
+10	0x0800	DHCP
+13	0x86dd	ICMPv6
+20	0x0800	DHCP
 21	0x0806	ARP
-24	0x0806	ARP
-29	0x0806	ARP
-30	0x86dd	ICMPv6
+26	0x86dd	ICMPv6
+27	0x0806	ARP
+30	0x0806	ARP
 33	0x0806	ARP
-34	0x0800	DHCP
-41	0x0806	ARP
-42	0x86dd	ICMPv6
+36	0x86dd	ICMPv6
+41	0x0800	DHCP
+42	0x0806	ARP
 43	0x88b8	GOOSE
 ### frames to the GOOSE multicast address 01:0c:cd:01:00:30 (eth.src, eth.type, goose.appid)
 52:54:00:61:85:0a	0x88b8	0x3fff
