@@ -80,7 +80,7 @@ The full table is in [`patches/README.md`](https://github.com/ayaanabbasraza5/qn
   priority 0 for frames sent with 4. Found while checking whether upstream issue #603 applies to
   v1.6.2.1. It does not: #603 is about v1.6.2 refusing frames of exactly their declared size, and
   v1.6.2.1 has the right comparison again. The bug is still present on upstream's development
-  branch (checked 13 December 2026).
+  branch (checked 14 December 2026) and is reported in upstream issue #636.
 - **0008** makes `parseGooseMessage()` refuse a GOOSE Length of 8 (empty APDU). In the v1.6.2.1
   release such a frame passed the size check and `parseGoosePayload()` read one byte past its end.
   Fuzzing found it here, with the upstream fuzz target under ASan; upstream had already fixed it on its development branch (commit fefa708, 27 July 2026), but the fix is not in the release. The fix keeps

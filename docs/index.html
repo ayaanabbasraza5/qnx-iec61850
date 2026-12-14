@@ -83,7 +83,8 @@
       patches, and its 25-check example test (upstream MMS examples, client against server) passes 25 of 25 on both.
       <a href="https://github.com/ayaanabbasraza5/qnx-iec61850/blob/main/patches/README.md">The patches</a></li>
     <li><strong>Two bugs fixed in the library's GOOSE receiver.</strong> Patch 0007 corrects the VLAN priority
-      decoding, a bug still present on upstream's development branch (checked 13 December 2026). Patch 0008 stops a
+      decoding, a bug still present on upstream's development branch (checked 14 December 2026) and reported in
+      <a href="https://github.com/mz-automation/libiec61850/issues/636">upstream issue #636</a>. Patch 0008 stops a
       one-byte read past the end of an empty GOOSE frame in v1.6.2.1, found by fuzzing; upstream had already fixed
       it on its development branch (commit fefa708), but the fix is not in the release.
       <a href="https://github.com/ayaanabbasraza5/qnx-iec61850#bugs-found-in-the-library">Both bugs</a></li>

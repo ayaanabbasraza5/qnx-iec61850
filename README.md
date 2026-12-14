@@ -25,8 +25,8 @@ signature on it. Any program with raw Ethernet access can forge or replay a trip
 access can live in one dedicated process: every open, read and write reaches it as a message, the
 security policy decides which process types may send it messages and which users may open its
 device, and slm and server-monitor bring the process back if it dies, or hangs while a client
-waits on it. This repository shows that pattern working with an open-source IEC 61850 library
-that had no QNX build before.
+waits on it. This repository shows that pattern working with libiec61850, an open-source IEC
+61850 library whose upstream build files have no QNX platform.
 
 The pattern: one supervised QNX resource manager owns `/dev/bpf`, and the security policy
 enforces it. The same pattern can apply to other protocols that run directly on Ethernet, such
@@ -57,7 +57,8 @@ that shows it working.
   ([`patches/README.md`](patches/README.md)). The 25-check example test (upstream MMS examples,
   client against server) passes 25 of 25 on both.
 - **Two bugs fixed in the library's GOOSE receiver**: a VLAN decoding error that is still
-  present upstream (patch 0007), and a one-byte over-read in the v1.6.2.1 release, found by
+  present upstream and reported in upstream issue
+  [#636](https://github.com/mz-automation/libiec61850/issues/636) (patch 0007), and a one-byte over-read in the v1.6.2.1 release, found by
   fuzzing (patch 0008). See [Bugs found in the library](#bugs-found-in-the-library).
 - **Two full runs** of tier 3 (the builds and the tests on QNX in QEMU) passed every step, one
   with GOOSE authentication off and one with it on ([`test-all.txt`](evidence/test-all.txt),
@@ -305,7 +306,7 @@ allowed to live.
 
 | Patch | What | How I found it |
 |---|---|---|
-| [0007](patches/0007-goose-receiver-vlan-priority-and-id.patch) | `parseGooseMessage()` decodes the 802.1Q VLAN priority and VLAN ID wrongly. `buffer[bufPos + 2] & 0xF8 >> 5` is `& 7` by C operator precedence, so frames sent with priority 4 were reported as 0, and the VLAN ID mask dropped bit 11. The bug is still present on upstream's development branch (checked 13 December 2026). | Reading the receive code to check whether upstream issue #603 applies to v1.6.2.1. |
+| [0007](patches/0007-goose-receiver-vlan-priority-and-id.patch) | `parseGooseMessage()` decodes the 802.1Q VLAN priority and VLAN ID wrongly. `buffer[bufPos + 2] & 0xF8 >> 5` is `& 7` by C operator precedence, so frames sent with priority 4 were reported as 0, and the VLAN ID mask dropped bit 11. The bug is still present on upstream's development branch (checked 14 December 2026) and is reported in upstream issue [#636](https://github.com/mz-automation/libiec61850/issues/636) (14 December 2026). | Reading the receive code to check whether upstream issue #603 applies to v1.6.2.1. |
 | [0008](patches/0008-goose-receiver-reject-empty-apdu.patch) | In the v1.6.2.1 release, a GOOSE frame whose Length field is 8 (empty APDU) passes the size check, and `parseGoosePayload()` reads one byte past the end of the frame. Upstream had already fixed it on its development branch (commit fefa708, 27 July 2026), but the fix is not in the release. | Fuzzing here: the upstream fuzz target `fuzz_goose_subscriber` under ASan. The regression input is `tests/fuzz-regress/goose-empty-apdu.bin`. |
 
 After patch 0007 the library reports the priority that is on the wire
@@ -315,8 +316,19 @@ upstream fuzz targets that were run finish without a crash ([`fuzz-summary.txt`]
 Other findings, not patched: the library calls destructors through a cast to
 `void (*)(void*)`, which UBSan reports as undefined behaviour, and the upstream fuzz target
 `fuzz_goose_subscriber.c` lacks a `return` ([`scripts/fuzz.sh`](scripts/fuzz.sh) works around
-both). Patches 0002, 0004, 0005 and 0006 fix further upstream bugs found during the port
-([`patches/README.md`](patches/README.md)).
+both). Patches 0002, 0004, 0005 and 0006 fix further upstream bugs that I hit during the port
+([`patches/README.md`](patches/README.md)). Another developer found and fixed the BSD HAL
+problems behind 0002, 0005 and 0006 (POLL_IN instead of POLLIN, the cloning `/dev/bpf` device
+and non-blocking mode, the BPF filter for VLAN-tagged frames) independently. Those fixes were
+public first, in [jenzylove/gridtrip](https://github.com/jenzylove/gridtrip) on 8 December 2026,
+and were reported upstream in issue
+[#634](https://github.com/mz-automation/libiec61850/issues/634) on 12 December 2026.
+
+Patches 0007 and 0008 and the `ifa_addr` NULL check from patch 0005 are also offered to the QNX
+ports project, as patches 0008 to 0010 in pull request
+[qnx-ports/build-files#382](https://github.com/qnx-ports/build-files/pull/382). That pull request
+builds on [#380](https://github.com/qnx-ports/build-files/pull/380), another developer's
+libiec61850 port for QNX SDP 8.0, which already covers the other problems these patches fix.
 
 ## Limits
 
@@ -339,7 +351,7 @@ both). Patches 0002, 0004, 0005 and 0006 fix further upstream bugs found during 
 
 ## How this was built
 
-Built by Syed Ayaan Abbas. I used Claude Code (Anthropic) as an AI development tool for design work, coding and testing. The architecture, the security design and the testing approach are mine, and I reviewed every change. AI stays out of the running system on purpose: the relay, the breaker and the guard are plain, deterministic C, so every trip decision can be read, tested and traced to evidence. The reasons behind the engineering decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).
+Built by Syed Ayaan Abbas. The idea and the direction of this project are mine: porting libiec61850 to QNX 8.0, putting raw Ethernet behind one supervised resource manager, the security policy, GOOSE authentication, and backing every claim with a record. The development (code, scripts, tests and documentation) was done with Claude Code (Anthropic). AI stays out of the running system on purpose: the relay, the breaker and the guard are plain, deterministic C, so every trip decision can be read, tested and traced to evidence. The reasons behind the engineering decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Licence
 
